@@ -16,8 +16,8 @@ OpenRecipeBook is a local-first personal recipe manager built from a single Type
 2. **D-002 Branding isolation**: Centralized display strings and package IDs in [brand.ts](../src/config/brand.ts) so rebranding updates stay localized.
 3. **D-003 Android WebView container**: Chose AndroidX `WebViewAssetLoader` for native Share Sheet intake and URL importing inside a signed APK without a proxy server.
 4. **D-004 Standalone desktop hosts**: Chose native loopback hosts with `/api/native/*` endpoints so disk persistence stays independent of browser storage and cross-origin recipe imports succeed.
-5. **D-005 Cloud folder backups**: Implemented [backupFolder.ts](../src/domain/backup/backupFolder.ts) to write dated `.openrecipebook.zip` archives to any synced directory without OAuth secrets.
-6. **D-006 Cookbook printing**: Used CSS paged media stylesheets paired with self-contained HTML export to lean on native browser print engines without heavy PDF libraries.
+5. **D-005 Diff-based backup restore**: Implemented [backupDiff.ts](../src/domain/backup/backupDiff.ts) and [fileSaveService.ts](../src/domain/export/fileSaveService.ts) so full library backups prompt for save location and show git-style diffs with explicit overwrite/delete confirmation on restore.
+6. **D-006 Responsive print and PDF generation**: Paired responsive live print preview in [CookbookBuilderModal.tsx](../src/features/cookbook/CookbookBuilderModal.tsx) with a zero-dependency `%PDF-1.4` writer in [pdfGenerator.ts](../src/domain/export/pdfGenerator.ts) and Android `PrintManager` integration.
 7. **D-007 Reusable meal menus**: Stored `SavedMenu` templates with relative 7-day offsets in Dexie settings so weekly menus apply cleanly across any week.
 8. **D-008 Multi-format exporters**: Implemented pure TypeScript converters for schema.org JSON-LD, Markdown, and plain text to keep user libraries portable.
 9. **D-009 Ingredient unit grouping**: Partitioned grouped ingredients by volume, weight, or count families and summed mixed units via exact rational arithmetic in ml and grams.

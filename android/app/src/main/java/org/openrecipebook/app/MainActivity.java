@@ -1,10 +1,16 @@
 package org.openrecipebook.app;
 
 import android.annotation.SuppressLint;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.view.KeyEvent;
@@ -29,15 +35,18 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import org.json.JSONArray;
@@ -45,9 +54,25 @@ import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
+    private static final String PREFS_NAME = "orb_storage_prefs";
+    private static final String KEY_ACTIVE_TREE = "active_tree_uri";
+    private static final String KEY_PREV_TYPE = "prev_location_type";
+    private static final String KEY_PREV_TREE = "prev_tree_uri";
+
     private WebView webView;
+    private WebView printWebView;
+    private WebViewAssetLoader assetLoader;
     private ValueCallback<Uri[]> filePathCallback;
     private ActivityResultLauncher<Intent> fileChooserLauncher;
+    private ActivityResultLauncher<Intent> folderPickerLauncher;
+    private ActivityResultLauncher<Intent> saveFileLauncher;
+
+    @Nullable
+    private String pendingFolderReqId;
+    @Nullable
+    private String pendingSaveReqId;
+    @Nullable
+    private byte[] pendingSaveBytes;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -80,15 +105,74 @@ public class MainActivity extends AppCompatActivity {
             }
         );
 
+        folderPickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                String reqId = pendingFolderReqId;
+                pendingFolderReqId = null;
+                if (reqId == null) return;
+
+                if (result.getResultCode() != RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                    resolveNativeJson(reqId, buildCanceledJson());
+                    return;
+                }
+                Uri treeUri = result.getData().getData();
+                try {
+                    int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                    getContentResolver().takePersistableUriPermission(treeUri, takeFlags);
+                } catch (Exception ignored) {
+                    // Some providers omit persistable flag support
+                }
+
+                NativeBridge helper = new NativeBridge(this);
+                JSONObject response = helper.applyChosenTreeUri(treeUri.toString());
+                resolveNativeJson(reqId, response);
+            }
+        );
+
+        saveFileLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                String reqId = pendingSaveReqId;
+                byte[] bytes = pendingSaveBytes;
+                pendingSaveReqId = null;
+                pendingSaveBytes = null;
+                if (reqId == null) return;
+
+                if (result.getResultCode() != RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                    resolveNativeJson(reqId, buildCanceledJson());
+                    return;
+                }
+                Uri targetUri = result.getData().getData();
+                if (bytes == null) {
+                    bytes = new byte[0];
+                }
+                try (OutputStream os = getContentResolver().openOutputStream(targetUri, "wt")) {
+                    if (os == null) {
+                        resolveNativeJson(reqId, buildErrorJson("Unable to open chosen save location"));
+                        return;
+                    }
+                    os.write(bytes);
+                    os.flush();
+                    JSONObject ok = new JSONObject();
+                    ok.put("ok", true);
+                    ok.put("savedPath", targetUri.toString());
+                    resolveNativeJson(reqId, ok);
+                } catch (Exception e) {
+                    resolveNativeJson(reqId, buildErrorJson(e.getMessage() != null ? e.getMessage() : "Save failed"));
+                }
+            }
+        );
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+        assetLoader = new WebViewAssetLoader.Builder()
             .setDomain("appassets.androidplatform.net")
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
@@ -142,6 +226,7 @@ public class MainActivity extends AppCompatActivity {
 
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 intent.setType("*/*");
                 if (fileChooserParams != null && fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
                     intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -169,6 +254,130 @@ public class MainActivity extends AppCompatActivity {
         }
 
         webView.loadUrl(targetUrl);
+    }
+
+    private void resolveNativeJson(@NonNull String reqId, @NonNull JSONObject payload) {
+        runOnUiThread(() -> {
+            if (webView != null) {
+                String script = "window.__orbResolveNative && window.__orbResolveNative(" +
+                    JSONObject.quote(reqId) + ", " + payload.toString() + ");";
+                webView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    private static JSONObject buildCanceledJson() {
+        JSONObject res = new JSONObject();
+        try {
+            res.put("ok", false);
+            res.put("canceled", true);
+        } catch (Exception ignored) {
+        }
+        return res;
+    }
+
+    private static JSONObject buildErrorJson(String message) {
+        JSONObject res = new JSONObject();
+        try {
+            res.put("ok", false);
+            res.put("error", message != null ? message : "Operation failed");
+        } catch (Exception ignored) {
+        }
+        return res;
+    }
+
+    public void launchFolderPicker(@NonNull String reqId) {
+        runOnUiThread(() -> {
+            if (pendingFolderReqId != null) {
+                resolveNativeJson(pendingFolderReqId, buildCanceledJson());
+            }
+            pendingFolderReqId = reqId;
+            try {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
+                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+                );
+                folderPickerLauncher.launch(intent);
+            } catch (Exception e) {
+                pendingFolderReqId = null;
+                resolveNativeJson(reqId, buildErrorJson(e.getMessage()));
+            }
+        });
+    }
+
+    public void launchSaveFileDialog(@NonNull String reqId, String defaultName, String mimeType, String base64Data) {
+        runOnUiThread(() -> {
+            if (pendingSaveReqId != null) {
+                resolveNativeJson(pendingSaveReqId, buildCanceledJson());
+            }
+            try {
+                pendingSaveBytes = Base64.decode(base64Data != null ? base64Data : "", Base64.DEFAULT);
+            } catch (Exception e) {
+                resolveNativeJson(reqId, buildErrorJson("Invalid export payload"));
+                return;
+            }
+            pendingSaveReqId = reqId;
+            try {
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType((mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/octet-stream");
+                intent.putExtra(Intent.EXTRA_TITLE, (defaultName != null && !defaultName.isEmpty()) ? defaultName : "export.dat");
+                saveFileLauncher.launch(intent);
+            } catch (Exception e) {
+                pendingSaveReqId = null;
+                pendingSaveBytes = null;
+                resolveNativeJson(reqId, buildErrorJson(e.getMessage()));
+            }
+        });
+    }
+
+    public void launchPrintHtml(@NonNull String reqId, String title, String html) {
+        runOnUiThread(() -> {
+            try {
+                if (printWebView != null) {
+                    printWebView.destroy();
+                }
+                printWebView = new WebView(MainActivity.this);
+                WebSettings pSettings = printWebView.getSettings();
+                pSettings.setJavaScriptEnabled(false);
+                pSettings.setAllowFileAccess(false);
+                pSettings.setAllowContentAccess(false);
+                final String jobName = (title != null && !title.trim().isEmpty()) ? title.trim() : "OpenRecipeBook Print";
+                printWebView.setWebViewClient(new WebViewClient() {
+                    @Nullable
+                    @Override
+                    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                        if (assetLoader != null) {
+                            return assetLoader.shouldInterceptRequest(request.getUrl());
+                        }
+                        return null;
+                    }
+
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        if (printManager == null) {
+                            resolveNativeJson(reqId, buildErrorJson("Android Print service unavailable"));
+                            return;
+                        }
+                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                        printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
+                        JSONObject ok = new JSONObject();
+                        try {
+                            ok.put("ok", true);
+                        } catch (Exception ignored) {
+                        }
+                        resolveNativeJson(reqId, ok);
+                    }
+                });
+                printWebView.loadDataWithBaseURL(APP_ORIGIN + "/", html != null ? html : "", "text/html", "UTF-8", null);
+            } catch (Exception e) {
+                resolveNativeJson(reqId, buildErrorJson(e.getMessage() != null ? e.getMessage() : "Print failed"));
+            }
+        });
     }
 
     @Override
@@ -209,6 +418,14 @@ public class MainActivity extends AppCompatActivity {
     private void injectNativeBridge(@NonNull WebView view) {
         String js = "(function() {" +
             "  if (window.nativeApi && window.nativeApi.isAndroid) return;" +
+            "  window.__orbNativePending = window.__orbNativePending || {};" +
+            "  window.__orbResolveNative = function(reqId, payload) {" +
+            "    var entry = window.__orbNativePending[reqId];" +
+            "    if (entry) {" +
+            "      delete window.__orbNativePending[reqId];" +
+            "      entry.resolve(payload);" +
+            "    }" +
+            "  };" +
             "  function callBridge(fnName, args) {" +
             "    if (window.AndroidBridge && typeof window.AndroidBridge[fnName] === 'function') {" +
             "      try {" +
@@ -220,6 +437,22 @@ public class MainActivity extends AppCompatActivity {
             "    }" +
             "    return Promise.resolve({ ok: false, error: 'AndroidBridge unavailable' });" +
             "  }" +
+            "  function callBridgeAsync(fnName, args) {" +
+            "    return new Promise(function(resolve) {" +
+            "      if (!(window.AndroidBridge && typeof window.AndroidBridge[fnName] === 'function')) {" +
+            "        resolve({ ok: false, error: 'AndroidBridge unavailable' });" +
+            "        return;" +
+            "      }" +
+            "      var reqId = 'orb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);" +
+            "      window.__orbNativePending[reqId] = { resolve: resolve };" +
+            "      try {" +
+            "        window.AndroidBridge[fnName].apply(window.AndroidBridge, [reqId].concat(args || []));" +
+            "      } catch (e) {" +
+            "        delete window.__orbNativePending[reqId];" +
+            "        resolve({ ok: false, error: String(e) });" +
+            "      }" +
+            "    });" +
+            "  }" +
             "  window.nativeApi = {" +
             "    isAndroid: true," +
             "    isDesktop: false," +
@@ -227,10 +460,14 @@ public class MainActivity extends AppCompatActivity {
             "    fetchPage: function(url) { return callBridge('fetchUrl', [url]); }," +
             "    getStorageInfo: function() { return callBridge('getStorageInfo', []); }," +
             "    openStorageFolder: function() { return callBridge('openStorageFolder', []); }," +
+            "    chooseStorageFolder: function() { return callBridgeAsync('chooseStorageFolderAsync', []); }," +
+            "    transferStorageFiles: function(opts) { return callBridge('transferStorageFiles', [Boolean(opts && opts.removeSource)]); }," +
             "    writeStorageFile: function(name, content) { return callBridge('writeStorageFile', [name, content]); }," +
             "    writeStorageFileBase64: function(name, b64) { return callBridge('writeStorageFileBase64', [name, b64]); }," +
             "    readStorageFile: function(name) { return callBridge('readStorageFile', [name]); }," +
-            "    deleteStorageFile: function(name) { return callBridge('deleteStorageFile', [name]); }" +
+            "    deleteStorageFile: function(name) { return callBridge('deleteStorageFile', [name]); }," +
+            "    saveExportFile: function(opts) { return callBridgeAsync('saveExportFileAsync', [opts && opts.defaultName || 'export.dat', opts && opts.mimeType || 'application/octet-stream', opts && opts.base64Data || '']); }," +
+            "    printHtmlDocument: function(opts) { return callBridgeAsync('printHtmlAsync', [opts && opts.title || 'OpenRecipeBook', opts && opts.html || '']); }" +
             "  };" +
             "})();";
         view.evaluateJavascript(js, null);
@@ -252,7 +489,18 @@ public class MainActivity extends AppCompatActivity {
             this.context = context;
         }
 
-        private File getRecipesDir() {
+        private SharedPreferences prefs() {
+            return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        }
+
+        @Nullable
+        private Uri getActiveTreeUri() {
+            String raw = prefs().getString(KEY_ACTIVE_TREE, null);
+            if (raw == null || raw.trim().isEmpty()) return null;
+            return Uri.parse(raw);
+        }
+
+        private File getDefaultRecipesDir() {
             File base = context.getExternalFilesDir("recipes");
             if (base == null) {
                 base = new File(context.getFilesDir(), "recipes");
@@ -261,6 +509,17 @@ public class MainActivity extends AppCompatActivity {
                 base.mkdirs();
             }
             return base;
+        }
+
+        private static String describeTreeUri(@NonNull Uri treeUri) {
+            try {
+                String docId = DocumentsContract.getTreeDocumentId(treeUri);
+                if (docId != null && !docId.isEmpty()) {
+                    return docId;
+                }
+            } catch (Exception ignored) {
+            }
+            return treeUri.toString();
         }
 
         private static String sanitizeFilename(String rawName) {
@@ -287,16 +546,20 @@ public class MainActivity extends AppCompatActivity {
             return sdf.format(new Date(epochMillis));
         }
 
-        private static String readAllUtf8(File file) throws Exception {
-            FileInputStream fis = new FileInputStream(file);
+        private static byte[] readAllBytes(InputStream is) throws Exception {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int len;
-            while ((len = fis.read(buf)) != -1) {
+            while ((len = is.read(buf)) != -1) {
                 out.write(buf, 0, len);
             }
-            fis.close();
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return out.toByteArray();
+        }
+
+        private static String readAllUtf8(File file) throws Exception {
+            try (FileInputStream fis = new FileInputStream(file)) {
+                return new String(readAllBytes(fis), StandardCharsets.UTF_8);
+            }
         }
 
         private static String buildErrorResponse(String message) {
@@ -310,48 +573,351 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        private static class SafFileMeta {
+            final String name;
+            final Uri uri;
+            final long sizeBytes;
+            final long lastModified;
+
+            SafFileMeta(String name, Uri uri, long sizeBytes, long lastModified) {
+                this.name = name;
+                this.uri = uri;
+                this.sizeBytes = sizeBytes;
+                this.lastModified = lastModified;
+            }
+        }
+
+        private List<SafFileMeta> listSafFiles(@NonNull Uri treeUri) {
+            List<SafFileMeta> items = new ArrayList<>();
+            ContentResolver cr = context.getContentResolver();
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri)
+            );
+            String[] projection = new String[] {
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED
+            };
+            try (Cursor cursor = cr.query(childrenUri, projection, null, null, null)) {
+                if (cursor == null) return items;
+                while (cursor.moveToNext()) {
+                    String docId = cursor.getString(0);
+                    String name = cursor.getString(1);
+                    String mime = cursor.getString(2);
+                    long size = cursor.isNull(3) ? 0L : cursor.getLong(3);
+                    long mod = cursor.isNull(4) ? System.currentTimeMillis() : cursor.getLong(4);
+                    if (name == null || DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                        continue;
+                    }
+                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+                    items.add(new SafFileMeta(name, docUri, size, mod));
+                }
+            } catch (Exception ignored) {
+                // Unreadable or revoked SAF permission
+            }
+            return items;
+        }
+
+        @Nullable
+        private Uri findSafFile(@NonNull Uri treeUri, @NonNull String filename) {
+            for (SafFileMeta item : listSafFiles(treeUri)) {
+                if (filename.equals(item.name)) {
+                    return item.uri;
+                }
+            }
+            return null;
+        }
+
+        private String writeBytesToActive(@NonNull String safeName, @NonNull byte[] bytes) throws Exception {
+            Uri treeUri = getActiveTreeUri();
+            if (treeUri != null) {
+                ContentResolver cr = context.getContentResolver();
+                Uri existing = findSafFile(treeUri, safeName);
+                Uri targetUri = existing;
+                if (targetUri == null) {
+                    Uri parentDocUri = DocumentsContract.buildDocumentUriUsingTree(
+                        treeUri,
+                        DocumentsContract.getTreeDocumentId(treeUri)
+                    );
+                    targetUri = DocumentsContract.createDocument(cr, parentDocUri, "application/octet-stream", safeName);
+                }
+                if (targetUri == null) {
+                    throw new IllegalStateException("Could not create document in chosen folder");
+                }
+                try (OutputStream os = cr.openOutputStream(targetUri, "wt")) {
+                    if (os == null) {
+                        throw new IllegalStateException("Unable to open document output stream");
+                    }
+                    os.write(bytes);
+                    os.flush();
+                }
+                return targetUri.toString();
+            }
+            File target = new File(getDefaultRecipesDir(), safeName);
+            try (FileOutputStream fos = new FileOutputStream(target, false)) {
+                fos.write(bytes);
+                fos.flush();
+            }
+            return target.getAbsolutePath();
+        }
+
+        private int countFilesInLocation(@Nullable String locationType, @Nullable String treeStr) {
+            if ("default".equals(locationType)) {
+                File[] list = getDefaultRecipesDir().listFiles();
+                int count = 0;
+                if (list != null) {
+                    for (File f : list) {
+                        if (f.isFile()) count++;
+                    }
+                }
+                return count;
+            }
+            if ("tree".equals(locationType) && treeStr != null && !treeStr.isEmpty()) {
+                return listSafFiles(Uri.parse(treeStr)).size();
+            }
+            return 0;
+        }
+
+        public JSONObject applyChosenTreeUri(@NonNull String nextTreeStr) {
+            SharedPreferences p = prefs();
+            String oldTree = p.getString(KEY_ACTIVE_TREE, null);
+            String currentDisplay = oldTree != null ? describeTreeUri(Uri.parse(oldTree)) : getDefaultRecipesDir().getAbsolutePath();
+            String nextDisplay = describeTreeUri(Uri.parse(nextTreeStr));
+
+            if (oldTree == null || !oldTree.equals(nextTreeStr)) {
+                String prevType = (oldTree != null && !oldTree.isEmpty()) ? "tree" : "default";
+                p.edit()
+                    .putString(KEY_PREV_TYPE, prevType)
+                    .putString(KEY_PREV_TREE, oldTree != null ? oldTree : "")
+                    .putString(KEY_ACTIVE_TREE, nextTreeStr)
+                    .apply();
+            }
+
+            JSONObject res = new JSONObject();
+            try {
+                res.put("ok", true);
+                res.put("storagePath", nextDisplay);
+                String prevType = p.getString(KEY_PREV_TYPE, "none");
+                String prevTree = p.getString(KEY_PREV_TREE, "");
+                if (!"none".equals(prevType) && !currentDisplay.equals(nextDisplay)) {
+                    res.put("previousStoragePath", currentDisplay);
+                    res.put("previousFileCount", countFilesInLocation(prevType, prevTree));
+                }
+            } catch (Exception ignored) {
+            }
+            return res;
+        }
+
+        @JavascriptInterface
+        public void chooseStorageFolderAsync(String reqId) {
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).launchFolderPicker(reqId);
+            }
+        }
+
+        @JavascriptInterface
+        public void saveExportFileAsync(String reqId, String defaultName, String mimeType, String base64Data) {
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).launchSaveFileDialog(reqId, defaultName, mimeType, base64Data);
+            }
+        }
+
+        @JavascriptInterface
+        public void printHtmlAsync(String reqId, String title, String html) {
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).launchPrintHtml(reqId, title, html);
+            }
+        }
+
+        @JavascriptInterface
+        public String transferStorageFiles(boolean removeSource) {
+            try {
+                SharedPreferences p = prefs();
+                String prevType = p.getString(KEY_PREV_TYPE, "none");
+                String prevTree = p.getString(KEY_PREV_TREE, "");
+                Uri activeTree = getActiveTreeUri();
+                String toDisplay = activeTree != null ? describeTreeUri(activeTree) : getDefaultRecipesDir().getAbsolutePath();
+
+                if ("none".equals(prevType)) {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("transferredCount", 0);
+                    res.put("skippedCount", 0);
+                    res.put("toPath", toDisplay);
+                    return res.toString();
+                }
+
+                int transferred = 0;
+                int skipped = 0;
+                String fromDisplay = "default".equals(prevType)
+                    ? getDefaultRecipesDir().getAbsolutePath()
+                    : describeTreeUri(Uri.parse(prevTree));
+
+                if (fromDisplay.equals(toDisplay)) {
+                    p.edit().putString(KEY_PREV_TYPE, "none").remove(KEY_PREV_TREE).apply();
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("transferredCount", 0);
+                    res.put("skippedCount", 0);
+                    res.put("fromPath", fromDisplay);
+                    res.put("toPath", toDisplay);
+                    return res.toString();
+                }
+
+                if ("default".equals(prevType)) {
+                    File[] list = getDefaultRecipesDir().listFiles();
+                    if (list != null) {
+                        for (File f : list) {
+                            if (!f.isFile()) continue;
+                            byte[] bytes;
+                            try (FileInputStream fis = new FileInputStream(f)) {
+                                bytes = readAllBytes(fis);
+                            }
+                            writeBytesToActive(f.getName(), bytes);
+                            transferred++;
+                            if (removeSource) {
+                                f.delete();
+                            }
+                        }
+                    }
+                } else if ("tree".equals(prevType) && prevTree != null && !prevTree.isEmpty()) {
+                    ContentResolver cr = context.getContentResolver();
+                    for (SafFileMeta item : listSafFiles(Uri.parse(prevTree))) {
+                        String safe = sanitizeFilename(item.name);
+                        if (safe.isEmpty()) {
+                            skipped++;
+                            continue;
+                        }
+                        byte[] bytes;
+                        try (InputStream is = cr.openInputStream(item.uri)) {
+                            if (is == null) {
+                                skipped++;
+                                continue;
+                            }
+                            bytes = readAllBytes(is);
+                        }
+                        writeBytesToActive(safe, bytes);
+                        transferred++;
+                        if (removeSource) {
+                            try {
+                                DocumentsContract.deleteDocument(cr, item.uri);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                }
+
+                p.edit().putString(KEY_PREV_TYPE, "none").remove(KEY_PREV_TREE).apply();
+
+                JSONObject res = new JSONObject();
+                res.put("ok", true);
+                res.put("transferredCount", transferred);
+                res.put("skippedCount", skipped);
+                res.put("fromPath", fromDisplay);
+                res.put("toPath", toDisplay);
+                return res.toString();
+            } catch (Exception e) {
+                return buildErrorResponse(e.getMessage() != null ? e.getMessage() : "Transfer failed");
+            }
+        }
+
+        private void populateRecipeJsonMeta(JSONObject item, String kind, String text) {
+            if (!"recipe".equals(kind)) return;
+            try {
+                JSONObject parsed = new JSONObject(text);
+                if ("openrecipebook-recipe".equals(parsed.optString("format")) && parsed.has("recipe")) {
+                    JSONObject rec = parsed.getJSONObject("recipe");
+                    item.put("recipeId", rec.optString("id", ""));
+                    item.put("recipeTitle", rec.optString("title", ""));
+                } else if (parsed.has("title")) {
+                    item.put("recipeId", parsed.optString("id", ""));
+                    item.put("recipeTitle", parsed.optString("title", ""));
+                }
+            } catch (Exception ignored) {
+                // Ignore non-recipe JSON metadata
+            }
+        }
+
         @JavascriptInterface
         public String getStorageInfo() {
             try {
-                File dir = getRecipesDir();
-                File[] list = dir.listFiles();
+                Uri activeTree = getActiveTreeUri();
                 JSONArray filesArray = new JSONArray();
-                if (list != null) {
-                    Arrays.sort(list, Comparator.comparingLong(File::lastModified).reversed());
-                    for (File f : list) {
-                        if (!f.isFile()) continue;
-                        String name = f.getName();
-                        String kind = classifyFile(name);
+                String storagePath;
+
+                if (activeTree != null) {
+                    storagePath = describeTreeUri(activeTree);
+                    ContentResolver cr = context.getContentResolver();
+                    List<SafFileMeta> safItems = listSafFiles(activeTree);
+                    safItems.sort((a, b) -> Long.compare(b.lastModified, a.lastModified));
+                    for (SafFileMeta f : safItems) {
+                        String kind = classifyFile(f.name);
                         JSONObject item = new JSONObject();
-                        item.put("name", name);
-                        item.put("path", f.getAbsolutePath());
-                        item.put("sizeBytes", f.length());
-                        item.put("updatedAt", formatIsoUtc(f.lastModified()));
+                        item.put("name", f.name);
+                        item.put("path", f.uri.toString());
+                        item.put("sizeBytes", f.sizeBytes);
+                        item.put("updatedAt", formatIsoUtc(f.lastModified));
                         item.put("kind", kind);
-                        if ("recipe".equals(kind) && f.length() < 1024 * 1024) {
-                            try {
-                                JSONObject parsed = new JSONObject(readAllUtf8(f));
-                                if ("openrecipebook-recipe".equals(parsed.optString("format")) && parsed.has("recipe")) {
-                                    JSONObject rec = parsed.getJSONObject("recipe");
-                                    item.put("recipeId", rec.optString("id", ""));
-                                    item.put("recipeTitle", rec.optString("title", ""));
-                                } else if (parsed.has("title")) {
-                                    item.put("recipeId", parsed.optString("id", ""));
-                                    item.put("recipeTitle", parsed.optString("title", ""));
+                        if ("recipe".equals(kind) && f.sizeBytes < 1024 * 1024) {
+                            try (InputStream is = cr.openInputStream(f.uri)) {
+                                if (is != null) {
+                                    populateRecipeJsonMeta(item, kind, new String(readAllBytes(is), StandardCharsets.UTF_8));
                                 }
                             } catch (Exception ignored) {
-                                // Ignore non-recipe JSON metadata
                             }
                         }
                         filesArray.put(item);
                     }
+                } else {
+                    File dir = getDefaultRecipesDir();
+                    storagePath = dir.getAbsolutePath();
+                    File[] list = dir.listFiles();
+                    if (list != null) {
+                        Arrays.sort(list, Comparator.comparingLong(File::lastModified).reversed());
+                        for (File f : list) {
+                            if (!f.isFile()) continue;
+                            String name = f.getName();
+                            String kind = classifyFile(name);
+                            JSONObject item = new JSONObject();
+                            item.put("name", name);
+                            item.put("path", f.getAbsolutePath());
+                            item.put("sizeBytes", f.length());
+                            item.put("updatedAt", formatIsoUtc(f.lastModified()));
+                            item.put("kind", kind);
+                            if ("recipe".equals(kind) && f.length() < 1024 * 1024) {
+                                try {
+                                    populateRecipeJsonMeta(item, kind, readAllUtf8(f));
+                                } catch (Exception ignored) {
+                                }
+                            }
+                            filesArray.put(item);
+                        }
+                    }
                 }
+
                 JSONObject res = new JSONObject();
                 res.put("ok", true);
                 res.put("platform", "android");
-                res.put("storagePath", dir.getAbsolutePath());
+                res.put("storagePath", storagePath);
                 res.put("canOpenSystemFolder", true);
-                res.put("canChooseFolder", false);
+                res.put("canChooseFolder", true);
+
+                SharedPreferences p = prefs();
+                String prevType = p.getString(KEY_PREV_TYPE, "none");
+                String prevTree = p.getString(KEY_PREV_TREE, "");
+                if (!"none".equals(prevType)) {
+                    String prevDisplay = "default".equals(prevType)
+                        ? getDefaultRecipesDir().getAbsolutePath()
+                        : describeTreeUri(Uri.parse(prevTree));
+                    if (!prevDisplay.equals(storagePath)) {
+                        res.put("previousStoragePath", prevDisplay);
+                        res.put("previousFileCount", countFilesInLocation(prevType, prevTree));
+                    }
+                }
+
                 res.put("files", filesArray);
                 return res.toString();
             } catch (Exception e) {
@@ -364,13 +930,11 @@ public class MainActivity extends AppCompatActivity {
             try {
                 String safe = sanitizeFilename(filename);
                 if (safe.isEmpty()) return buildErrorResponse("Invalid filename");
-                File target = new File(getRecipesDir(), safe);
-                FileOutputStream fos = new FileOutputStream(target, false);
-                fos.write((content != null ? content : "").getBytes(StandardCharsets.UTF_8));
-                fos.close();
+                byte[] bytes = (content != null ? content : "").getBytes(StandardCharsets.UTF_8);
+                String savedPath = writeBytesToActive(safe, bytes);
                 JSONObject res = new JSONObject();
                 res.put("ok", true);
-                res.put("path", target.getAbsolutePath());
+                res.put("path", savedPath);
                 return res.toString();
             } catch (Exception e) {
                 return buildErrorResponse(e.getMessage() != null ? e.getMessage() : "Write failed");
@@ -383,13 +947,10 @@ public class MainActivity extends AppCompatActivity {
                 String safe = sanitizeFilename(filename);
                 if (safe.isEmpty()) return buildErrorResponse("Invalid filename");
                 byte[] decoded = Base64.decode(base64Data != null ? base64Data : "", Base64.DEFAULT);
-                File target = new File(getRecipesDir(), safe);
-                FileOutputStream fos = new FileOutputStream(target, false);
-                fos.write(decoded);
-                fos.close();
+                String savedPath = writeBytesToActive(safe, decoded);
                 JSONObject res = new JSONObject();
                 res.put("ok", true);
-                res.put("path", target.getAbsolutePath());
+                res.put("path", savedPath);
                 return res.toString();
             } catch (Exception e) {
                 return buildErrorResponse(e.getMessage() != null ? e.getMessage() : "Binary write failed");
@@ -401,7 +962,19 @@ public class MainActivity extends AppCompatActivity {
             try {
                 String safe = sanitizeFilename(filename);
                 if (safe.isEmpty()) return buildErrorResponse("Invalid filename");
-                File target = new File(getRecipesDir(), safe);
+                Uri activeTree = getActiveTreeUri();
+                if (activeTree != null) {
+                    Uri targetUri = findSafFile(activeTree, safe);
+                    if (targetUri == null) return buildErrorResponse("File not found");
+                    try (InputStream is = context.getContentResolver().openInputStream(targetUri)) {
+                        if (is == null) return buildErrorResponse("Unable to read document");
+                        JSONObject res = new JSONObject();
+                        res.put("ok", true);
+                        res.put("content", new String(readAllBytes(is), StandardCharsets.UTF_8));
+                        return res.toString();
+                    }
+                }
+                File target = new File(getDefaultRecipesDir(), safe);
                 if (!target.exists() || !target.isFile()) {
                     return buildErrorResponse("File not found");
                 }
@@ -419,8 +992,15 @@ public class MainActivity extends AppCompatActivity {
             try {
                 String safe = sanitizeFilename(filename);
                 if (safe.isEmpty()) return buildErrorResponse("Invalid filename");
-                File target = new File(getRecipesDir(), safe);
-                boolean deleted = !target.exists() || target.delete();
+                Uri activeTree = getActiveTreeUri();
+                boolean deleted;
+                if (activeTree != null) {
+                    Uri targetUri = findSafFile(activeTree, safe);
+                    deleted = targetUri == null || DocumentsContract.deleteDocument(context.getContentResolver(), targetUri);
+                } else {
+                    File target = new File(getDefaultRecipesDir(), safe);
+                    deleted = !target.exists() || target.delete();
+                }
                 JSONObject res = new JSONObject();
                 res.put("ok", deleted);
                 return res.toString();
@@ -431,13 +1011,17 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String openStorageFolder() {
-            File dir = getRecipesDir();
+            Uri activeTree = getActiveTreeUri();
+            File dir = getDefaultRecipesDir();
+            String displayPath = activeTree != null ? describeTreeUri(activeTree) : dir.getAbsolutePath();
             boolean launched = false;
             try {
-                Uri docUri = Uri.parse(
-                    "content://com.android.externalstorage.documents/document/" +
-                    URLEncoder.encode("primary:Android/data/org.openrecipebook.app/files/recipes", "UTF-8")
-                );
+                Uri docUri = activeTree != null
+                    ? DocumentsContract.buildDocumentUriUsingTree(activeTree, DocumentsContract.getTreeDocumentId(activeTree))
+                    : Uri.parse(
+                        "content://com.android.externalstorage.documents/document/" +
+                        URLEncoder.encode("primary:Android/data/org.openrecipebook.app/files/recipes", "UTF-8")
+                    );
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -457,12 +1041,12 @@ public class MainActivity extends AppCompatActivity {
             try {
                 JSONObject res = new JSONObject();
                 res.put("ok", true);
-                res.put("storagePath", dir.getAbsolutePath());
+                res.put("storagePath", displayPath);
                 res.put(
                     "message",
                     launched
-                        ? "Opened folder: " + dir.getAbsolutePath()
-                        : "Storage folder: " + dir.getAbsolutePath()
+                        ? "Opened folder: " + displayPath
+                        : "Storage folder: " + displayPath
                 );
                 return res.toString();
             } catch (Exception e) {

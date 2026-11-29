@@ -13,6 +13,8 @@ import {
   addFilesToStorage,
   readStorageFileText,
   deleteStorageFile,
+  changeSaveLocation,
+  transferFilesFromOldLocation,
   clearVirtualStorageMemoryForTests
 } from "../src/domain/storage/recipeStorageService";
 
@@ -183,5 +185,34 @@ describe("Recipe Storage Service", (): void => {
     expect(info.canChooseFolder).toBe(true);
     expect(info.files).toHaveLength(1);
     expect(info.files[0].recipeTitle).toBe("Brownies");
+  });
+
+  it("changes save location and transfers files from old location cleanly", async (): Promise<void> => {
+    const soup = makeRecipe("rec-soup", "French Onion Soup");
+    await writeRecipeToStorage(soup);
+    const initialInfo = await getStorageLocationInfo([soup]);
+    const oldPath = initialInfo.storagePath;
+    expect(initialInfo.files.length).toBeGreaterThanOrEqual(1);
+
+    const switched = await changeSaveLocation("Synced/KitchenRecipes");
+    expect(switched.ok).toBe(true);
+    expect(switched.storagePath).toBe("Synced/KitchenRecipes");
+    expect(switched.previousStoragePath).toBe(oldPath);
+
+    const afterSwitchInfo = await getStorageLocationInfo([soup]);
+    expect(afterSwitchInfo.storagePath).toBe("Synced/KitchenRecipes");
+    expect(afterSwitchInfo.previousStoragePath).toBe(oldPath);
+    expect(afterSwitchInfo.files).toHaveLength(0);
+
+    const transferRes = await transferFilesFromOldLocation([soup], true);
+    expect(transferRes.ok).toBe(true);
+    expect(transferRes.transferredCount).toBeGreaterThanOrEqual(1);
+    expect(transferRes.toPath).toBe("Synced/KitchenRecipes");
+
+    const afterTransferInfo = await getStorageLocationInfo([soup]);
+    expect(afterTransferInfo.previousStoragePath).toBeUndefined();
+    expect(
+      afterTransferInfo.files.some((f): boolean => f.recipeId === "rec-soup" && f.recipeTitle === "French Onion Soup")
+    ).toBe(true);
   });
 });

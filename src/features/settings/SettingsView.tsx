@@ -7,32 +7,31 @@ import { applyThemeAndAccent } from "../../styles/themeManager";
 import { TRUSTED_CONVERSION_SOURCES } from "../../domain/scaling/customConversions";
 import { UnitConversionsManagerModal } from "./UnitConversionsManagerModal";
 import { SyncGuideModal } from "../storage/SyncGuideModal";
-import {
-  FileSystemFolderBackupDestination,
-  clearStoredDirectoryHandle,
-  type AutoBackupResult
-} from "../../domain/backup/backupFolder";
+import { ChangeSaveLocationModal } from "../storage/ChangeSaveLocationModal";
 import {
   getStorageLocationInfo,
   openSystemStorageFolder,
+  changeSaveLocation,
+  transferFilesFromOldLocation,
+  dismissPendingLocationTransfer,
   isBrowserDemoMode,
   type StorageLocationInfo
 } from "../../domain/storage/recipeStorageService";
 import styles from "./SettingsView.module.css";
 
 export interface SettingsViewProps {
-  onExportFullBackup: () => void;
-  onRestoreFullBackup: (file: File) => void;
-  onImportRecipes?: (file: File) => void;
+  onExportFullBackup: () => void | Promise<void>;
+  onRestoreFullBackup: (file: File) => void | Promise<void>;
+  onImportRecipes?: (file: File) => void | Promise<void>;
   onOpenUserIngredients: () => void;
   onOpenStorageModal?: () => void;
+  onSyncFromStorage?: () => Promise<void>;
   recipes?: Recipe[];
   recipeCount: number;
   trashedRecipes?: Recipe[];
   onRestoreRecipe?: (id: string) => void;
   onPermanentDeleteRecipe?: (id: string) => void;
   onEmptyTrash?: () => void;
-  onRunAutoFolderBackup?: () => Promise<AutoBackupResult>;
 }
 
 export const SettingsView: FC<SettingsViewProps> = ({
@@ -41,13 +40,13 @@ export const SettingsView: FC<SettingsViewProps> = ({
   onImportRecipes,
   onOpenUserIngredients,
   onOpenStorageModal,
+  onSyncFromStorage,
   recipes = [],
   recipeCount,
   trashedRecipes = [],
   onRestoreRecipe,
   onPermanentDeleteRecipe,
-  onEmptyTrash,
-  onRunAutoFolderBackup
+  onEmptyTrash
 }): ReactElement => {
   const [theme, setTheme] = useState<string>(() => localStorage.getItem("orb_theme") || "system");
   const [accent, setAccent] = useState<string>(() => localStorage.getItem("accentTheme") || "sage");
@@ -57,30 +56,26 @@ export const SettingsView: FC<SettingsViewProps> = ({
   });
   const [showConversionsModal, setShowConversionsModal] = useState<boolean>(false);
   const [showSyncGuideModal, setShowSyncGuideModal] = useState<boolean>(false);
+  const [showChangeLocationModal, setShowChangeLocationModal] = useState<boolean>(false);
   const [storageInfo, setStorageInfo] = useState<StorageLocationInfo | null>(null);
   const [folderStatus, setFolderStatus] = useState<string | null>(null);
-  const [folderName, setFolderName] = useState<string | null>(null);
-  const [isFolderBackupAvailable, setIsFolderBackupAvailable] = useState<boolean>(false);
-  const [backupFeedback, setBackupFeedback] = useState<string | null>(null);
-  const [isBackingUp, setIsBackingUp] = useState<boolean>(false);
+  const [removeOldAfterTransfer, setRemoveOldAfterTransfer] = useState<boolean>(false);
+  const [isTransferring, setIsTransferring] = useState<boolean>(false);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const browserDemo = isBrowserDemoMode();
 
-  useEffect(() => {
-    const destination = new FileSystemFolderBackupDestination();
-    setIsFolderBackupAvailable(destination.isAvailable());
-    if (destination.isAvailable()) {
-      destination.getFolderName().then((name: string | null): void => {
-        setFolderName(name);
-      });
+  const reloadStorageInfo = async (): Promise<void> => {
+    try {
+      const info = await getStorageLocationInfo(recipes);
+      setStorageInfo(info);
+    } catch {
+      setStorageInfo(null);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    getStorageLocationInfo(recipes)
-      .then((info: StorageLocationInfo): void => setStorageInfo(info))
-      .catch((): void => setStorageInfo(null));
+    void reloadStorageInfo();
   }, [recipes]);
 
   const handleOpenSystemFolder = async (): Promise<void> => {
@@ -88,7 +83,48 @@ export const SettingsView: FC<SettingsViewProps> = ({
     if (res.message) {
       setFolderStatus(res.message);
     } else if (res.storagePath) {
-      setFolderStatus(`Storage path: ${res.storagePath}`);
+      setFolderStatus(`Save location: ${res.storagePath}`);
+    }
+  };
+
+  const applyLocationChange = async (customPath?: string): Promise<void> => {
+    const res = await changeSaveLocation(customPath);
+    if (res.requiresPrompt) {
+      setShowChangeLocationModal(true);
+      return;
+    }
+    if (res.canceled) {
+      return;
+    }
+    if (!res.ok) {
+      setFolderStatus(res.error || "Unable to change save location.");
+      return;
+    }
+    setFolderStatus(
+      res.previousStoragePath
+        ? `Save location changed to: ${res.storagePath}. Click "Transfer Files from Old Location" below to copy existing files.`
+        : `Save location set to: ${res.storagePath}`
+    );
+    await reloadStorageInfo();
+  };
+
+  const handleTransferFromOldLocation = async (): Promise<void> => {
+    setIsTransferring(true);
+    try {
+      const res = await transferFilesFromOldLocation(recipes, removeOldAfterTransfer);
+      if (!res.ok) {
+        setFolderStatus(res.error || "Failed to transfer files from old location.");
+        return;
+      }
+      setFolderStatus(
+        `Transferred ${res.transferredCount} file(s) from ${res.fromPath || "old location"} to ${res.toPath || "new location"}.`
+      );
+      if (onSyncFromStorage) {
+        await onSyncFromStorage();
+      }
+      await reloadStorageInfo();
+    } finally {
+      setIsTransferring(false);
     }
   };
 
@@ -104,43 +140,10 @@ export const SettingsView: FC<SettingsViewProps> = ({
     applyThemeAndAccent(theme, newAccent);
   };
 
-  const handlePickFolder = async (): Promise<void> => {
-    const destination = new FileSystemFolderBackupDestination();
-    const result = await destination.pickFolder();
-    if (result.success && result.folderName) {
-      setFolderName(result.folderName);
-      setBackupFeedback(`Linked folder: ${result.folderName}`);
-    }
-  };
-
-  const handleDisconnectFolder = async (): Promise<void> => {
-    await clearStoredDirectoryHandle();
-    setFolderName(null);
-    setBackupFeedback("Disconnected backup folder");
-  };
-
-  const handleTriggerFolderBackup = async (): Promise<void> => {
-    if (!onRunAutoFolderBackup) return;
-    setIsBackingUp(true);
-    setBackupFeedback("Writing backup...");
-    try {
-      const res = await onRunAutoFolderBackup();
-      if (res.success) {
-        setBackupFeedback(`Backup saved: ${res.filename}${res.prunedCount ? ` (pruned ${res.prunedCount} old)` : ""}`);
-      } else {
-        setBackupFeedback(`Backup failed: ${res.error || "Unknown error"}`);
-      }
-    } catch {
-      setBackupFeedback("Backup failed unexpectedly");
-    } finally {
-      setIsBackingUp(false);
-    }
-  };
-
   const handleFileInput = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
     if (file) {
-      onRestoreFullBackup(file);
+      void onRestoreFullBackup(file);
     }
     e.target.value = "";
   };
@@ -149,9 +152,9 @@ export const SettingsView: FC<SettingsViewProps> = ({
     const file = e.target.files?.[0];
     if (file) {
       if (onImportRecipes) {
-        onImportRecipes(file);
+        void onImportRecipes(file);
       } else {
-        onRestoreFullBackup(file);
+        void onRestoreFullBackup(file);
       }
     }
     e.target.value = "";
@@ -254,15 +257,16 @@ export const SettingsView: FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Recipe Storage Location Section */}
+      {/* Recipe Save Location Section */}
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Recipe Storage Location</h2>
+        <h2 className={styles.sectionTitle}>Recipe Save Location</h2>
         <p className={styles.sectionText}>
           {browserDemo
-            ? "Web demo stores recipes privately inside this browser's IndexedDB. Install the Windows, macOS, Linux, or Android app to store plain .recipe.json files directly in local folders."
+            ? "Recipes are stored locally in this browser's IndexedDB or a chosen folder. Choose a new save location anytime and transfer existing files over."
             : "Recipes are stored directly on your device as .recipe.json files, independent of browser cookies or cache."}
         </p>
         <div
+          data-testid="settings-storage-path"
           style={{
             padding: "var(--space-3)",
             borderRadius: "var(--radius-md)",
@@ -273,18 +277,30 @@ export const SettingsView: FC<SettingsViewProps> = ({
             wordBreak: "break-all"
           }}
         >
-          {storageInfo ? storageInfo.storagePath : "Loading storage folder..."}
+          {storageInfo ? storageInfo.storagePath : "Loading save location..."}
         </div>
-        <div style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
+        <div data-testid="settings-storage-file-count" style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
           {storageInfo
-            ? `${storageInfo.files.length} file(s) in ${browserDemo ? "browser storage" : "storage folder"}`
+            ? `${storageInfo.files.length} file(s) in current save location`
             : ""}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            data-testid="settings-change-save-location-btn"
+            icon={<FolderIcon width={15} height={15} />}
+            onClick={(): void => {
+              void applyLocationChange();
+            }}
+          >
+            Change Save Location
+          </Button>
           {onOpenStorageModal && (
             <Button
               type="button"
-              variant="primary"
+              variant="secondary"
               size="sm"
               icon={<FolderIcon width={15} height={15} />}
               onClick={onOpenStorageModal}
@@ -314,8 +330,70 @@ export const SettingsView: FC<SettingsViewProps> = ({
             Sync Across Devices
           </Button>
         </div>
+
+        {storageInfo?.previousStoragePath && (
+          <div
+            data-testid="settings-transfer-banner"
+            style={{
+              marginTop: "var(--space-2)",
+              padding: "var(--space-3)",
+              borderRadius: "var(--radius-md)",
+              border: "1px solid var(--accent)",
+              background: "var(--surface-alt)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-2)"
+            }}
+          >
+            <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>
+              Previous Save Location Detected
+            </div>
+            <div style={{ fontSize: "0.8125rem", color: "var(--muted)", wordBreak: "break-all" }}>
+              Old location: <code>{storageInfo.previousStoragePath}</code>
+              {typeof storageInfo.previousFileCount === "number"
+                ? ` (${storageInfo.previousFileCount} file(s))`
+                : ""}
+            </div>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "0.8125rem", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                data-testid="settings-transfer-remove-old"
+                checked={removeOldAfterTransfer}
+                onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)}
+              />
+              Remove files from old location after transfer
+            </label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                data-testid="settings-transfer-files-btn"
+                disabled={isTransferring}
+                onClick={(): void => {
+                  void handleTransferFromOldLocation();
+                }}
+              >
+                {isTransferring ? "Transferring..." : "Transfer Files from Old Location"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="settings-transfer-dismiss-btn"
+                disabled={isTransferring}
+                onClick={(): void => {
+                  void dismissPendingLocationTransfer().then(reloadStorageInfo);
+                }}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        )}
+
         {folderStatus && (
-          <div style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>
+          <div data-testid="settings-folder-status" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>
             {folderStatus}
           </div>
         )}
@@ -325,28 +403,33 @@ export const SettingsView: FC<SettingsViewProps> = ({
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Data Backup & Import</h2>
         <p className={styles.sectionText}>
-          Export full zip backups of your recipes, folders, meal plans, and shopping lists, or import collections from Paprika (.paprikarecipes), Recipe Keeper (.zip), JSON, or text files.
+          Export full zip backups of your recipes, folders, meal plans, and shopping lists, review differences before restoring a backup archive, or import collections from Paprika, Recipe Keeper, JSON, or text files.
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
           <Button
             type="button"
             variant="primary"
-            onClick={onExportFullBackup}
+            data-testid="settings-export-backup-btn"
+            onClick={(): void => {
+              void onExportFullBackup();
+            }}
           >
             <DownloadIcon width={16} height={16} /> Export Full Library (.zip)
           </Button>
 
           <input
             ref={restoreInputRef}
+            data-testid="settings-restore-backup-input"
             type="file"
-            accept=".zip,.openrecipebook.zip,.json"
+            accept=".zip,.openrecipebook.zip"
             onChange={handleFileInput}
             style={{ display: "none" }}
           />
           <Button
             type="button"
             variant="secondary"
+            data-testid="settings-restore-backup-btn"
             onClick={(): void => restoreInputRef.current?.click()}
           >
             <UploadIcon width={16} height={16} /> Restore from Backup (.zip)
@@ -354,6 +437,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
 
           <input
             ref={importInputRef}
+            data-testid="settings-import-recipes-input"
             type="file"
             accept=".paprikarecipes,.zip,.openrecipebook.zip,.recipe.json,.json,.jsonld,.txt,.md"
             onChange={handleImportRecipesInput}
@@ -362,80 +446,11 @@ export const SettingsView: FC<SettingsViewProps> = ({
           <Button
             type="button"
             variant="secondary"
+            data-testid="settings-import-recipes-btn"
             onClick={(): void => importInputRef.current?.click()}
           >
             <UploadIcon width={16} height={16} /> Import Paprika / Recipe Keeper / File
           </Button>
-        </div>
-
-        {/* Synced Backup Folder */}
-        <div
-          style={{
-            marginTop: "var(--space-3)",
-            padding: "var(--space-4)",
-            background: "var(--surface-alt)",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-2)"
-          }}
-        >
-          <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>
-            Local Folder Snapshots
-          </div>
-          <p style={{ margin: 0, fontSize: "0.8125rem", color: "var(--muted)" }}>
-            Link a local or synced folder on your computer to save rotating stamped backup archives whenever you click Backup Now.
-          </p>
-
-          {isFolderBackupAvailable ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
-              {folderName ? (
-                <>
-                  <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--accent)" }}>
-                    Linked Folder: {folderName}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={isBackingUp}
-                    onClick={handleTriggerFolderBackup}
-                  >
-                    {isBackingUp ? "Saving..." : "Backup Now"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleDisconnectFolder}
-                  >
-                    Disconnect
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  icon={<FolderIcon width={16} height={16} />}
-                  onClick={handlePickFolder}
-                >
-                  Link Synced Folder
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
-              Use Export Full Library (.zip) or your device recipe storage folder above to back up recipes.
-            </div>
-          )}
-
-          {backupFeedback && (
-            <div style={{ fontSize: "0.8125rem", color: "var(--accent)", marginTop: "4px" }}>
-              {backupFeedback}
-            </div>
-          )}
         </div>
       </section>
 
@@ -497,6 +512,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           <Button
             type="button"
             variant="secondary"
+            data-testid="settings-manage-ingredients-btn"
             onClick={onOpenUserIngredients}
           >
             Manage Custom Ingredients
@@ -651,6 +667,16 @@ export const SettingsView: FC<SettingsViewProps> = ({
           storagePath={storageInfo?.storagePath}
           initialTab={storageInfo?.platform === "android" ? "android" : "windows"}
           onClose={(): void => setShowSyncGuideModal(false)}
+        />
+      )}
+
+      {showChangeLocationModal && (
+        <ChangeSaveLocationModal
+          currentPath={storageInfo?.storagePath || ""}
+          onConfirmPath={async (nextPath: string): Promise<void> => {
+            await applyLocationChange(nextPath);
+          }}
+          onClose={(): void => setShowChangeLocationModal(false)}
         />
       )}
     </div>

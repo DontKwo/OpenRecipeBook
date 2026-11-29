@@ -12,7 +12,9 @@ import type { Recipe } from "../../domain/recipe/types";
 import {
   getStorageLocationInfo,
   openSystemStorageFolder,
-  chooseSystemStorageFolder,
+  changeSaveLocation,
+  transferFilesFromOldLocation,
+  dismissPendingLocationTransfer,
   addFilesToStorage,
   pickAndAddNativeFiles,
   deleteStorageFile,
@@ -23,6 +25,8 @@ import {
   type StorageLocationInfo,
   type AddStorageFilesResult
 } from "../../domain/storage/recipeStorageService";
+import { saveFileWithPrompt } from "../../domain/export/fileSaveService";
+import { ChangeSaveLocationModal } from "./ChangeSaveLocationModal";
 import {
   FolderIcon,
   PlusIcon,
@@ -72,6 +76,8 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [fileToDelete, setFileToDelete] = useState<StorageFileEntry | null>(null);
   const [showSyncGuide, setShowSyncGuide] = useState<boolean>(false);
+  const [showChangeLocationModal, setShowChangeLocationModal] = useState<boolean>(false);
+  const [removeOldAfterTransfer, setRemoveOldAfterTransfer] = useState<boolean>(false);
   const browserDemo = isBrowserDemoMode();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -117,18 +123,44 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     }
   };
 
-  const handleChooseFolder = async (): Promise<void> => {
+  const handleChooseFolder = async (customPath?: string): Promise<void> => {
     setBusy(true);
     setErrorMessage(null);
     try {
-      const res = await chooseSystemStorageFolder(recipes);
+      const res = await changeSaveLocation(customPath);
+      if (res.requiresPrompt) {
+        setShowChangeLocationModal(true);
+        return;
+      }
       if (res.ok && res.storagePath) {
-        await onSyncFromStorage();
+        setStatusMessage(
+          res.previousStoragePath
+            ? `Save location changed to ${res.storagePath}. Use "Transfer Files from Old Location" to copy existing files.`
+            : `Save location set to: ${res.storagePath}`
+        );
         await loadStorageInfo();
-        setStatusMessage(`Storage folder set to: ${res.storagePath}`);
       } else if (!res.canceled && res.error) {
         setErrorMessage(res.error);
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTransferOldFiles = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      const res = await transferFilesFromOldLocation(recipes, removeOldAfterTransfer);
+      if (!res.ok) {
+        setErrorMessage(res.error || "Transfer failed");
+        return;
+      }
+      setStatusMessage(
+        `Transferred ${res.transferredCount} file(s) from ${res.fromPath || "old location"} to ${res.toPath || "new location"}.`
+      );
+      await onSyncFromStorage();
+      await loadStorageInfo();
     } finally {
       setBusy(false);
     }
@@ -233,13 +265,18 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
       setErrorMessage(`Unable to read ${entry.name}`);
       return;
     }
-    const blob = new Blob([text], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = entry.name;
-    link.click();
-    URL.revokeObjectURL(url);
+    const saveRes = await saveFileWithPrompt({
+      suggestedName: entry.name,
+      mimeType: "application/json;charset=utf-8",
+      data: text,
+      description: "Recipe File",
+      extensions: [".json"]
+    });
+    if (saveRes.ok) {
+      setStatusMessage(`Saved ${entry.name}`);
+    } else if (!saveRes.canceled && saveRes.error) {
+      setErrorMessage(saveRes.error);
+    }
   };
 
   const handleConfirmDeleteFile = async (): Promise<void> => {
@@ -333,12 +370,13 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                 <Button
                   variant="secondary"
                   size="sm"
+                  data-testid="storage-change-location-btn"
                   disabled={busy}
                   onClick={(): void => {
                     void handleChooseFolder();
                   }}
                 >
-                  Change Folder...
+                  Change Save Location...
                 </Button>
               )}
               <Button
@@ -404,6 +442,60 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
 
           {statusMessage && <div className={styles.statusBanner}>{statusMessage}</div>}
           {errorMessage && <div className={styles.errorBanner}>{errorMessage}</div>}
+
+          {info?.previousStoragePath && (
+            <div
+              data-testid="storage-modal-transfer-banner"
+              style={{
+                padding: "10px 12px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--accent)",
+                background: "var(--surface-alt)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                fontSize: "0.8125rem"
+              }}
+            >
+              <div>
+                <strong>Old location:</strong> <code>{info.previousStoragePath}</code>
+                {typeof info.previousFileCount === "number" ? ` (${info.previousFileCount} file(s))` : ""}
+              </div>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={removeOldAfterTransfer}
+                  onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)}
+                />
+                Remove files from old location after transfer
+              </label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  data-testid="storage-modal-transfer-btn"
+                  disabled={busy}
+                  onClick={(): void => {
+                    void handleTransferOldFiles();
+                  }}
+                >
+                  Transfer Files from Old Location
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={(): void => {
+                    void dismissPendingLocationTransfer().then(loadStorageInfo);
+                  }}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div
             className={styles.filterRow}
@@ -515,6 +607,16 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
           storagePath={info?.storagePath}
           initialTab={info?.platform === "android" ? "android" : "windows"}
           onClose={(): void => setShowSyncGuide(false)}
+        />
+      )}
+
+      {showChangeLocationModal && (
+        <ChangeSaveLocationModal
+          currentPath={info?.storagePath || ""}
+          onConfirmPath={async (nextPath: string): Promise<void> => {
+            await handleChooseFolder(nextPath);
+          }}
+          onClose={(): void => setShowChangeLocationModal(false)}
         />
       )}
     </>

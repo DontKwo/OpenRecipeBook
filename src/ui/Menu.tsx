@@ -22,6 +22,7 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   dividerBefore?: boolean;
+  testId?: string;
 }
 
 export interface MenuProps {
@@ -163,6 +164,7 @@ export function Menu({
                   <button
                     type="button"
                     role="menuitem"
+                    data-testid={item.testId}
                     disabled={item.disabled}
                     className={`${styles.item} ${item.danger ? styles.danger : ""}`.trim()}
                     onClick={(): void => {

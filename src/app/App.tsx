@@ -45,6 +45,10 @@ import { ComponentGallery } from "../features/gallery/ComponentGallery";
 import { ImportReviewModal } from "../features/import/ImportReviewModal";
 import { CookbookBuilderModal } from "../features/cookbook/CookbookBuilderModal";
 import { StorageLocationModal } from "../features/storage/StorageLocationModal";
+import { BackupRestoreDiffModal } from "../features/settings/BackupRestoreDiffModal";
+import { saveFileWithPrompt } from "../domain/export/fileSaveService";
+import { mergeUserIngredients } from "../domain/ingredients/ingredientInterop";
+import type { BackupRestoreExecutionPlan } from "../domain/backup/backupDiff";
 import {
   syncLibraryWithStorage,
   writeRecipeToStorage,
@@ -52,10 +56,6 @@ import {
   writeLibraryMetadataToStorage,
   type AddStorageFilesResult
 } from "../domain/storage/recipeStorageService";
-import {
-  FileSystemFolderBackupDestination,
-  type AutoBackupResult
-} from "../domain/backup/backupFolder";
 import {
   BookOpenIcon,
   CalculatorIcon,
@@ -106,6 +106,10 @@ function AppContent(): ReactElement {
   const [cookModeRecipe, setCookModeRecipe] = useState<Recipe | null>(null);
   const [cookModeMultiplier, setCookModeMultiplier] = useState<number>(1);
   const [importCandidates, setImportCandidates] = useState<Recipe[] | null>(null);
+  const [pendingBackupRestore, setPendingBackupRestore] = useState<{
+    backupData: BackupArchiveData;
+    archiveFilename: string;
+  } | null>(null);
 
   const persistMetadataToStorage = async (): Promise<void> => {
     try {
@@ -597,17 +601,23 @@ function AppContent(): ReactElement {
     showToast(`Tagged ${recipeIds.length} recipes`);
   };
 
-  const handleBatchExport = (recipeIds: string[]): void => {
+  const handleBatchExport = async (recipeIds: string[]): Promise<void> => {
     const targetRecipes = recipes.filter((r: Recipe): boolean => recipeIds.includes(r.id));
     if (targetRecipes.length === 0) return;
     const backupBytes = exportRecipesBatchZip(targetRecipes);
-    const blob = new Blob([new Uint8Array(backupBytes)], { type: "application/zip" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `openrecipebook-batch-${targetRecipes.length}-recipes.zip`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const filename = `openrecipebook-batch-${targetRecipes.length}-recipes.zip`;
+    const res = await saveFileWithPrompt({
+      suggestedName: filename,
+      mimeType: "application/zip",
+      data: backupBytes,
+      description: "OpenRecipeBook Recipe Batch (.zip)",
+      extensions: [".zip"]
+    });
+    if (res.ok) {
+      showToast(`Exported ${targetRecipes.length} recipes to ${res.savedPath || filename}`);
+    } else if (!res.canceled && res.error) {
+      showToast(`Export failed: ${res.error}`);
+    }
   };
 
   const handleSaveCollection = async (collection: Collection): Promise<void> => {
@@ -1028,15 +1038,21 @@ function AppContent(): ReactElement {
             onDelete={(): void => {
               void handleDeleteRecipe(activeRecipe.id);
             }}
-            onExport={(): void => {
+            onExport={async (): Promise<void> => {
               const jsonText = exportRecipeToJson(activeRecipe);
-              const blob = new Blob([jsonText], { type: "application/json" });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = `${activeRecipe.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.recipe.json`;
-              link.click();
-              URL.revokeObjectURL(url);
+              const suggested = `${activeRecipe.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.recipe.json`;
+              const res = await saveFileWithPrompt({
+                suggestedName: suggested,
+                mimeType: "application/json;charset=utf-8",
+                data: jsonText,
+                description: "OpenRecipeBook Recipe JSON",
+                extensions: [".json"]
+              });
+              if (res.ok) {
+                showToast(`Exported "${activeRecipe.title}" to ${res.savedPath || suggested}`);
+              } else if (!res.canceled && res.error) {
+                showToast(`Export failed: ${res.error}`);
+              }
             }}
             onToggleFavorite={(): void => {
               void handleToggleFavorite(activeRecipe.id);
@@ -1166,54 +1182,86 @@ function AppContent(): ReactElement {
 
         {activeTab === "settings" && (
           <SettingsView
-            onExportFullBackup={(): void => {
-              const payload: BackupArchiveData = {
-                manifest: {
-                  format: "openrecipebook-library",
-                  version: 1,
-                  exportedAt: new Date().toISOString(),
-                  appVersion: "0.1.3",
-                  counts: {
-                    recipes: recipes.length,
-                    photos: 0
+            onExportFullBackup={async (): Promise<void> => {
+              try {
+                const [storedRecipes, storedPhotos, storedCols, storedMeals, storedLists, storedCombos, storedIngs] =
+                  await Promise.all([
+                    db.recipes.toArray(),
+                    db.photos.toArray(),
+                    db.collections.toArray(),
+                    db.mealPlan.toArray(),
+                    db.shoppingLists.toArray(),
+                    db.combos.toArray(),
+                    db.userIngredients.toArray()
+                  ]);
+                const activeExportRecipes = storedRecipes.filter((r: Recipe): boolean => !r.deletedAt);
+                const serializedPhotos: Array<{ id: string; blob: Uint8Array }> = [];
+                for (const photo of storedPhotos) {
+                  try {
+                    const blobSource = photo.hero || photo.thumb;
+                    if (blobSource && typeof blobSource.arrayBuffer === "function") {
+                      serializedPhotos.push({
+                        id: photo.id,
+                        blob: new Uint8Array(await blobSource.arrayBuffer())
+                      });
+                    }
+                  } catch {
+                    // Skip unreadable photo blob without failing backup
                   }
-                },
-                recipes,
-                photos: [],
-                collections,
-                mealPlan: mealPlanEntries,
-                shoppingLists,
-                combos,
-                userIngredients
-              };
-              const data = exportBackupZip(payload);
-              const blob = new Blob([new Uint8Array(data)], { type: "application/zip" });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = `openrecipebook-backup-${new Date().toISOString().split("T")[0]}.openrecipebook.zip`;
-              link.click();
-              URL.revokeObjectURL(url);
+                }
+                const payload: BackupArchiveData = {
+                  manifest: {
+                    format: "openrecipebook-library",
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    appVersion: "0.1.3",
+                    counts: {
+                      recipes: activeExportRecipes.length,
+                      photos: serializedPhotos.length
+                    }
+                  },
+                  recipes: activeExportRecipes,
+                  photos: serializedPhotos,
+                  collections: storedCols,
+                  mealPlan: storedMeals,
+                  shoppingLists: storedLists,
+                  combos: storedCombos,
+                  userIngredients: storedIngs
+                };
+                const data = exportBackupZip(payload);
+                const suggested = `openrecipebook-backup-${new Date().toISOString().split("T")[0]}.openrecipebook.zip`;
+                const res = await saveFileWithPrompt({
+                  suggestedName: suggested,
+                  mimeType: "application/zip",
+                  data,
+                  description: "OpenRecipeBook Full Library Backup",
+                  extensions: [".zip"]
+                });
+                if (res.canceled) {
+                  showToast("Library backup export canceled");
+                  return;
+                }
+                if (!res.ok) {
+                  showToast(`Backup export failed: ${res.error || "Unable to save file"}`);
+                  return;
+                }
+                showToast(`Exported ${activeExportRecipes.length} recipe(s) to ${res.savedPath || suggested}`);
+              } catch (err: unknown) {
+                showToast(`Backup export failed: ${err instanceof Error ? err.message : String(err)}`);
+              }
             }}
             onRestoreFullBackup={async (file: File): Promise<void> => {
               try {
                 const buffer = await file.arrayBuffer();
                 const backupData = importBackupZip(new Uint8Array(buffer));
-                await saveImportedPhotosToDb(backupData.photos || []);
-                for (const r of backupData.recipes) {
-                  const saved = await saveRecipe(r);
-                  await writeRecipeToStorage(saved);
-                }
-                for (const c of backupData.collections) await db.collections.put(c);
-                for (const m of backupData.mealPlan || []) await db.mealPlan.put(m);
-                for (const s of backupData.shoppingLists || []) await db.shoppingLists.put(s);
-                for (const combo of backupData.combos || []) await db.combos.put(combo);
-                for (const ing of backupData.userIngredients || []) await db.userIngredients.put(ing);
-                await persistMetadataToStorage();
-                await refreshAllData();
-                showToast("Backup restored successfully");
-              } catch {
-                await processImportFile(file);
+                setPendingBackupRestore({
+                  backupData,
+                  archiveFilename: file.name
+                });
+              } catch (err: unknown) {
+                showToast(
+                  `Invalid OpenRecipeBook backup archive (${err instanceof Error ? err.message : String(err)}). Use Import File for third-party archives.`
+                );
               }
             }}
             onImportRecipes={async (file: File): Promise<void> => {
@@ -1221,36 +1269,13 @@ function AppContent(): ReactElement {
             }}
             onOpenUserIngredients={(): void => setShowUserIngredientsModal(true)}
             onOpenStorageModal={(): void => setShowStorageModal(true)}
+            onSyncFromStorage={refreshAllData}
             recipes={recipes}
             recipeCount={recipes.length}
             trashedRecipes={trashedRecipes}
             onRestoreRecipe={handleRestoreRecipe}
             onPermanentDeleteRecipe={handlePermanentDeleteRecipe}
             onEmptyTrash={handleEmptyTrash}
-            onRunAutoFolderBackup={async (): Promise<AutoBackupResult> => {
-              const destination = new FileSystemFolderBackupDestination();
-              const payload: BackupArchiveData = {
-                manifest: {
-                  format: "openrecipebook-library",
-                  version: 1,
-                  exportedAt: new Date().toISOString(),
-                  appVersion: "0.1.3",
-                  counts: {
-                    recipes: recipes.length,
-                    photos: 0
-                  }
-                },
-                recipes,
-                photos: [],
-                collections,
-                mealPlan: mealPlanEntries,
-                shoppingLists,
-                combos,
-                userIngredients
-              };
-              const zipBytes = exportBackupZip(payload);
-              return destination.saveBackupWithRotation(zipBytes);
-            }}
           />
         )}
 
@@ -1338,11 +1363,70 @@ function AppContent(): ReactElement {
             await refreshAllData();
           }}
           onImportUserIngredients={async (items: DictionaryIngredient[]): Promise<void> => {
-            for (const item of items) await db.userIngredients.put(item);
+            const existing = await db.userIngredients.toArray();
+            const { merged } = mergeUserIngredients(existing, items);
+            for (const item of merged) {
+              await db.userIngredients.put(item);
+            }
             await persistMetadataToStorage();
             await refreshAllData();
           }}
           onClose={(): void => setShowUserIngredientsModal(false)}
+        />
+      )}
+
+      {pendingBackupRestore && (
+        <BackupRestoreDiffModal
+          currentRecipes={recipes}
+          backupData={pendingBackupRestore.backupData}
+          archiveFilename={pendingBackupRestore.archiveFilename}
+          onApplyRestore={async (
+            plan: BackupRestoreExecutionPlan,
+            backupData: BackupArchiveData
+          ): Promise<void> => {
+            if (plan.mergeMetadata) {
+              await saveImportedPhotosToDb(backupData.photos || []);
+              for (const col of backupData.collections || []) await db.collections.put(col);
+              for (const meal of backupData.mealPlan || []) await db.mealPlan.put(meal);
+              for (const list of backupData.shoppingLists || []) await db.shoppingLists.put(list);
+              for (const combo of backupData.combos || []) await db.combos.put(combo);
+              const existingIngs = await db.userIngredients.toArray();
+              const mergedIngs = mergeUserIngredients(existingIngs, backupData.userIngredients || []).merged;
+              for (const ing of mergedIngs) await db.userIngredients.put(ing);
+            }
+            for (const rec of plan.toAdd) {
+              const saved = await saveRecipe(rec);
+              await writeRecipeToStorage(saved);
+            }
+            for (const item of plan.toOverwrite) {
+              await db.recipeVersions.put({
+                id: `ver-restore-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                recipeId: item.existing.id,
+                timestamp: new Date().toISOString(),
+                summary: "Pre-restore backup snapshot",
+                snapshot: item.existing
+              });
+              const saved = await saveRecipe(item.replacement);
+              await writeRecipeToStorage(saved);
+            }
+            for (const rec of plan.toDelete) {
+              await db.recipes.delete(rec.id);
+              await deleteRecipeFromStorage(rec.id, rec.title);
+            }
+            await persistMetadataToStorage();
+            await refreshAllData();
+            setPendingBackupRestore(null);
+            const parts = [
+              `+${plan.toAdd.length} added`,
+              `~${plan.toOverwrite.length} updated`,
+              `=${plan.toSkipCount} skipped`
+            ];
+            if (plan.toDelete.length > 0) {
+              parts.push(`-${plan.toDelete.length} deleted`);
+            }
+            showToast(`Restore complete (${parts.join(", ")})`);
+          }}
+          onCancel={(): void => setPendingBackupRestore(null)}
         />
       )}
 

@@ -148,6 +148,24 @@ async function run() {
     assert.strictEqual(JSON.parse(delRes.body).ok, true);
     assert.strictEqual(fs.existsSync(path.join(storageDir, "skillet-cornbread__rec-test-1.recipe.json")), false);
 
+    // 7. Transfer files from an external old folder into active storageDir
+    const oldFolder = path.join(tempRoot, "old-recipes");
+    fs.mkdirSync(oldFolder, { recursive: true });
+    fs.writeFileSync(
+      path.join(oldFolder, "transferred__rec-xfer-1.recipe.json"),
+      JSON.stringify({ id: "rec-xfer-1", title: "Transferred Recipe" }),
+      "utf8"
+    );
+    const xferRes = await httpRequest(`${baseUrl}api/native/transfer-storage-files`, "POST", {
+      fromPath: oldFolder,
+      removeSource: true
+    });
+    const xferJson = JSON.parse(xferRes.body);
+    assert.strictEqual(xferJson.ok, true);
+    assert.strictEqual(xferJson.transferredCount, 1);
+    assert.ok(fs.existsSync(path.join(storageDir, "transferred__rec-xfer-1.recipe.json")));
+    assert.strictEqual(fs.existsSync(path.join(oldFolder, "transferred__rec-xfer-1.recipe.json")), false);
+
     console.log("Desktop executable verification passed.");
   } finally {
     child.kill();

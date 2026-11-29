@@ -1,4 +1,5 @@
 import type { Recipe } from "../recipe/types";
+import { printHtmlDocument, type PrintDocumentResult } from "./cookbookGenerator";
 
 export function getRecipePrintHtml(recipe: Recipe): string {
   const metaParts: string[] = [];
@@ -175,18 +176,7 @@ export function getRecipePrintHtml(recipe: Recipe): string {
 </html>`;
 }
 
-export function printRecipeDocument(recipe: Recipe): void {
+export async function printRecipeDocument(recipe: Recipe): Promise<PrintDocumentResult> {
   const html = getRecipePrintHtml(recipe);
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-    }, 250);
-  } else {
-    // Fall back to direct print if popup blocked
-    window.print();
-  }
+  return printHtmlDocument(recipe.title, html);
 }

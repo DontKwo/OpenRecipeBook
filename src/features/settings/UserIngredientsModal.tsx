@@ -1,7 +1,12 @@
-import { useState, useMemo, type FC, type ReactElement, type ChangeEvent, type FormEvent } from "react";
+import { useState, useMemo, useRef, type FC, type ReactElement, type ChangeEvent, type FormEvent } from "react";
 import type { DictionaryIngredient, UnitFamily, IngredientSubstitution } from "../../domain/recipe/types";
 import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
 import { getSubstitutionsForIngredient } from "../../domain/ingredients/substitutions";
+import { saveFileWithPrompt } from "../../domain/export/fileSaveService";
+import {
+  parseImportedIngredientsJson,
+  serializeUserIngredientsJson
+} from "../../domain/ingredients/ingredientInterop";
 import { PlusIcon, TrashIcon, DownloadIcon, UploadIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -9,9 +14,9 @@ import { useToast } from "../../ui/Toast";
 
 export interface UserIngredientsModalProps {
   userIngredients: DictionaryIngredient[];
-  onSaveIngredient: (item: DictionaryIngredient) => void;
-  onDeleteIngredient: (id: string) => void;
-  onImportUserIngredients: (items: DictionaryIngredient[]) => void;
+  onSaveIngredient: (item: DictionaryIngredient) => void | Promise<void>;
+  onDeleteIngredient: (id: string) => void | Promise<void>;
+  onImportUserIngredients: (items: DictionaryIngredient[]) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -28,6 +33,8 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [expandedSubId, setExpandedSubId] = useState<string | null>(null);
   const [onlyWithSubs, setOnlyWithSubs] = useState<boolean>(false);
+  const [ioStatus, setIoStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   // New ingredient form state
   const [name, setName] = useState<string>("");
@@ -64,7 +71,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
     });
   }, [allIngredients, searchQuery, onlyWithSubs]);
 
-  const handleCreate = (e: FormEvent): void => {
+  const handleCreate = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     if (!name.trim()) return;
 
@@ -83,43 +90,71 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
       user: true
     };
 
-    onSaveIngredient(newItem);
+    await onSaveIngredient(newItem);
     setName("");
     setAliases("");
     setGramsPerMl("");
     setShowAddForm(false);
+    setIoStatus({ kind: "ok", text: `Added custom ingredient "${newItem.name}"` });
     showToast(`Added custom ingredient "${newItem.name}"`);
   };
 
-  const handleExportJson = (): void => {
-    const blob = new Blob([JSON.stringify(userIngredients, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `my-custom-ingredients-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Exported custom ingredients JSON");
+  const handleExportJson = async (): Promise<void> => {
+    const jsonText = serializeUserIngredientsJson(userIngredients);
+    const res = await saveFileWithPrompt({
+      suggestedName: `my-custom-ingredients-${new Date().toISOString().slice(0, 10)}.json`,
+      mimeType: "application/json;charset=utf-8",
+      data: jsonText,
+      description: "Custom Ingredients JSON",
+      extensions: [".json"]
+    });
+    if (res.canceled) {
+      setIoStatus({ kind: "ok", text: "Ingredients export canceled." });
+      return;
+    }
+    if (!res.ok) {
+      const msg = res.error || "Failed to export custom ingredients.";
+      setIoStatus({ kind: "error", text: msg });
+      showToast(msg);
+      return;
+    }
+    const msg = `Exported ${userIngredients.length} custom ingredient(s) to ${res.savedPath || "file"}`;
+    setIoStatus({ kind: "ok", text: msg });
+    showToast(msg);
   };
 
-  const handleImportJson = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handleImportJson = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event: ProgressEvent<FileReader>): void => {
-      try {
-        const text = String(event.target?.result || "");
-        const parsed = JSON.parse(text) as DictionaryIngredient[];
-        if (Array.isArray(parsed)) {
-          onImportUserIngredients(parsed);
-          showToast(`Successfully imported ${parsed.length} custom ingredients`);
-        }
-      } catch {
-        showToast("Failed to parse ingredients JSON file");
-      }
-    };
-    reader.readAsText(file);
     e.target.value = "";
+    if (!file) return;
+    try {
+      const text = typeof file.text === "function"
+        ? await file.text()
+        : await new Promise<string>((resolve, reject): void => {
+            const reader = new FileReader();
+            reader.onload = (): void => resolve(String(reader.result || ""));
+            reader.onerror = (): void => reject(reader.error || new Error("Read failed"));
+            reader.readAsText(file);
+          });
+
+      const parsed = parseImportedIngredientsJson(text);
+      if (!parsed.ok) {
+        const errMsg = parsed.error || "Failed to parse ingredients JSON file";
+        setIoStatus({ kind: "error", text: errMsg });
+        showToast(errMsg);
+        return;
+      }
+      await onImportUserIngredients(parsed.items);
+      const okMsg = `Imported ${parsed.items.length} custom ingredient(s)${
+        parsed.skippedCount > 0 ? ` (${parsed.skippedCount} skipped)` : ""
+      }`;
+      setIoStatus({ kind: "ok", text: okMsg });
+      showToast(okMsg);
+    } catch (err: unknown) {
+      const msg = `Failed to read ingredients JSON file: ${err instanceof Error ? err.message : String(err)}`;
+      setIoStatus({ kind: "error", text: msg });
+      showToast(msg);
+    }
   };
 
   return (
@@ -155,6 +190,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
             type="button"
             variant="primary"
             size="sm"
+            data-testid="ingredients-add-btn"
             onClick={(): void => setShowAddForm(!showAddForm)}
           >
             <PlusIcon width={14} height={14} /> Add Ingredient
@@ -169,37 +205,63 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
             {onlyWithSubs ? "All Ingredients" : "Has Substitutions"}
           </Button>
 
-          <IconButton
-            icon={<DownloadIcon width={16} height={16} />}
-            aria-label="Export custom ingredients JSON"
+          <Button
+            type="button"
+            variant="secondary"
             size="sm"
-            onClick={handleExportJson}
-          />
-
-          <label
-            style={{ cursor: "pointer", display: "inline-flex" }}
-            title="Import custom ingredients JSON"
+            data-testid="ingredients-export-btn"
+            icon={<DownloadIcon width={15} height={15} />}
+            onClick={(): void => {
+              void handleExportJson();
+            }}
           >
-            <span style={{ display: "none" }}>Import</span>
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImportJson}
-              style={{ display: "none" }}
-            />
-            <IconButton
-              icon={<UploadIcon width={16} height={16} />}
-              aria-label="Import custom ingredients JSON"
-              size="sm"
-              onClick={(): void => {}}
-            />
-          </label>
+            Export JSON
+          </Button>
+
+          <input
+            ref={importInputRef}
+            data-testid="ingredients-import-input"
+            type="file"
+            accept=".json,application/json"
+            onChange={(e): void => {
+              void handleImportJson(e);
+            }}
+            style={{ display: "none" }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="ingredients-import-btn"
+            icon={<UploadIcon width={15} height={15} />}
+            onClick={(): void => importInputRef.current?.click()}
+          >
+            Import JSON
+          </Button>
         </div>
+
+        {ioStatus && (
+          <div
+            data-testid="ingredients-status-banner"
+            style={{
+              padding: "8px 12px",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "0.8125rem",
+              background: ioStatus.kind === "error" ? "rgba(184, 76, 42, 0.14)" : "rgba(46, 125, 50, 0.12)",
+              color: ioStatus.kind === "error" ? "#b84c2a" : "#2e7d32",
+              border: `1px solid ${ioStatus.kind === "error" ? "#b84c2a" : "#2e7d32"}`
+            }}
+          >
+            {ioStatus.text}
+          </div>
+        )}
 
         {/* Add Form Drawer */}
         {showAddForm && (
           <form
-            onSubmit={handleCreate}
+            onSubmit={(e): void => {
+              void handleCreate(e);
+            }}
             style={{
               background: "var(--surface-alt)",
               padding: "var(--space-4)",
@@ -218,6 +280,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 <input
                   required
                   type="text"
+                  data-testid="ingredient-name-input"
                   value={name}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.target.value)}
                   placeholder="e.g. oat milk"
@@ -326,6 +389,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 type="submit"
                 variant="primary"
                 size="sm"
+                data-testid="ingredient-save-btn"
               >
                 Save Ingredient
               </Button>
@@ -403,7 +467,9 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                         icon={<TrashIcon width={16} height={16} />}
                         aria-label={`Delete custom ingredient ${item.name}`}
                         size="sm"
-                        onClick={(): void => onDeleteIngredient(item.id)}
+                        onClick={(): void => {
+                          void onDeleteIngredient(item.id);
+                        }}
                       />
                     )}
                   </div>

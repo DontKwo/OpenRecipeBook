@@ -3,7 +3,7 @@
     <color name="primary">#263E28</color>
     <color name="primary_dark">#1B2E1D</color>
     <color name="accent">#CA6531</color>
-    <color name="ic_launcher_background">#FCF7E4</color>
+    <color name="ic_launcher_background">#FBF6E3</color>
     <color name="background_light">#FAF8F5</color>
     <color name="background_dark">#181512</color>
 </resources>

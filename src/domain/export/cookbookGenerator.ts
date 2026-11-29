@@ -456,24 +456,101 @@ export function generateCookbookText(
   return lines.join("\n");
 }
 
-export function printCookbookDocument(recipes: Recipe[], options: CookbookOptions): void {
-  const html = generateCookbookHtml(recipes, options);
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-    }, 300);
-  } else {
-    // Popup fallback
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${options.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-cookbook.html`;
-    link.click();
-    URL.revokeObjectURL(url);
+export interface PrintDocumentResult {
+  ok: boolean;
+  method: "android" | "iframe";
+  error?: string;
+}
+
+interface NativePrintBridge {
+  printHtmlDocument?: (options: { title: string; html: string }) => Promise<{ ok: boolean; error?: string }>;
+}
+
+// Print standalone HTML via Android PrintManager or hidden iframe without popup blockers.
+export async function printHtmlDocument(title: string, html: string): Promise<PrintDocumentResult> {
+  const win = typeof window !== "undefined"
+    ? (window as unknown as { nativeApi?: NativePrintBridge })
+    : null;
+
+  if (win?.nativeApi?.printHtmlDocument) {
+    try {
+      const res = await win.nativeApi.printHtmlDocument({ title, html });
+      return {
+        ok: Boolean(res.ok),
+        method: "android",
+        error: res.error
+      };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        method: "android",
+        error: err instanceof Error ? err.message : String(err)
+      };
+    }
   }
+
+  if (typeof document === "undefined") {
+    return { ok: false, method: "iframe", error: "Document unavailable for printing" };
+  }
+
+  return await new Promise<PrintDocumentResult>((resolve): void => {
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.setAttribute("aria-hidden", "true");
+
+    let settled = false;
+    const cleanup = (): void => {
+      setTimeout((): void => {
+        if (iframe.parentNode) {
+          iframe.parentNode.removeChild(iframe);
+        }
+      }, 1000);
+    };
+
+    const finish = (result: PrintDocumentResult): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    iframe.onload = (): void => {
+      try {
+        const frameWin = iframe.contentWindow;
+        if (frameWin) {
+          frameWin.focus();
+          frameWin.print();
+          finish({ ok: true, method: "iframe" });
+        } else {
+          window.print();
+          finish({ ok: true, method: "iframe" });
+        }
+      } catch (err: unknown) {
+        finish({
+          ok: false,
+          method: "iframe",
+          error: err instanceof Error ? err.message : String(err)
+        });
+      }
+    };
+
+    iframe.srcdoc = html;
+    document.body.appendChild(iframe);
+    setTimeout((): void => {
+      finish({ ok: true, method: "iframe" });
+    }, 1500);
+  });
+}
+
+export async function printCookbookDocument(
+  recipes: Recipe[],
+  options: CookbookOptions
+): Promise<PrintDocumentResult> {
+  const html = generateCookbookHtml(recipes, options);
+  return printHtmlDocument(options.title || "OpenRecipeBook Cookbook", html);
 }

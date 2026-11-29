@@ -8,26 +8,44 @@ function getConfigPath() {
   return path.join(app.getPath("userData"), "storage-config.json");
 }
 
-function getRecipesDirectory() {
-  let configured = path.join(app.getPath("documents"), "OpenRecipeBook", "recipes");
+function readStorageConfig() {
   try {
     const configPath = getConfigPath();
     if (fs.existsSync(configPath)) {
-      const parsed = JSON.parse(fs.readFileSync(configPath, "utf8"));
-      if (parsed && typeof parsed.storagePath === "string" && parsed.storagePath.trim()) {
-        configured = parsed.storagePath.trim();
-      }
+      return JSON.parse(fs.readFileSync(configPath, "utf8")) || {};
     }
   } catch {
-    // Use default Documents path
+    // Use empty config fallback
+  }
+  return {};
+}
+
+function getRecipesDirectory() {
+  let configured = path.join(app.getPath("documents"), "OpenRecipeBook", "recipes");
+  const parsed = readStorageConfig();
+  if (parsed && typeof parsed.storagePath === "string" && parsed.storagePath.trim()) {
+    configured = parsed.storagePath.trim();
   }
   fs.mkdirSync(configured, { recursive: true });
   return configured;
 }
 
-function setRecipesDirectory(nextPath) {
+function getPreviousRecipesDirectory(activeDir) {
+  const parsed = readStorageConfig();
+  const prev = parsed && typeof parsed.previousStoragePath === "string" ? parsed.previousStoragePath.trim() : "";
+  if (!prev || path.resolve(prev) === path.resolve(activeDir) || !fs.existsSync(prev)) {
+    return "";
+  }
+  return prev;
+}
+
+function setRecipesDirectory(nextPath, previousPath = "") {
   fs.mkdirSync(nextPath, { recursive: true });
-  fs.writeFileSync(getConfigPath(), JSON.stringify({ storagePath: nextPath }, null, 2), "utf8");
+  const payload = { storagePath: nextPath };
+  if (previousPath && path.resolve(previousPath) !== path.resolve(nextPath)) {
+    payload.previousStoragePath = previousPath;
+  }
+  fs.writeFileSync(getConfigPath(), JSON.stringify(payload, null, 2), "utf8");
 }
 
 function sanitizeFilename(rawName) {
@@ -126,12 +144,16 @@ ipcMain.handle("get-storage-info", async () => {
       });
     }
     files.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const prevDir = getPreviousRecipesDirectory(dir);
+    const prevCount = prevDir ? fs.readdirSync(prevDir, { withFileTypes: true }).filter((e) => e.isFile()).length : 0;
     return {
       ok: true,
       platform: "desktop",
       storagePath: dir,
       canOpenSystemFolder: true,
       canChooseFolder: true,
+      previousStoragePath: prevDir || undefined,
+      previousFileCount: prevDir ? prevCount : undefined,
       files
     };
   } catch (error) {
@@ -150,17 +172,67 @@ ipcMain.handle("open-storage-folder", async () => {
 
 ipcMain.handle("choose-storage-folder", async () => {
   if (!mainWindow) return { ok: false, canceled: true };
+  const currentDir = getRecipesDirectory();
   const result = await dialog.showOpenDialog(mainWindow, {
     title: "Select Recipe Storage Folder",
-    defaultPath: getRecipesDirectory(),
+    defaultPath: currentDir,
     properties: ["openDirectory", "createDirectory"]
   });
   if (result.canceled || result.filePaths.length === 0) {
     return { ok: false, canceled: true };
   }
   const chosen = result.filePaths[0];
-  setRecipesDirectory(chosen);
-  return { ok: true, storagePath: chosen };
+  setRecipesDirectory(chosen, currentDir);
+  const prevCount = fs.readdirSync(currentDir, { withFileTypes: true }).filter((e) => e.isFile()).length;
+  return {
+    ok: true,
+    storagePath: chosen,
+    previousStoragePath: path.resolve(chosen) !== path.resolve(currentDir) ? currentDir : undefined,
+    previousFileCount: path.resolve(chosen) !== path.resolve(currentDir) ? prevCount : undefined
+  };
+});
+
+ipcMain.handle("transfer-storage-files", async (_event, options = {}) => {
+  const targetDir = getRecipesDirectory();
+  const fromPath = (options && options.fromPath) ? String(options.fromPath).trim() : getPreviousRecipesDirectory(targetDir);
+  const removeSource = Boolean(options && options.removeSource);
+  if (!fromPath || !fs.existsSync(fromPath)) {
+    return { ok: true, transferredCount: 0, skippedCount: 0, fromPath, toPath: targetDir };
+  }
+  if (path.resolve(fromPath) === path.resolve(targetDir)) {
+    setRecipesDirectory(targetDir, "");
+    return { ok: true, transferredCount: 0, skippedCount: 0, fromPath, toPath: targetDir };
+  }
+  let transferredCount = 0;
+  let skippedCount = 0;
+  for (const entry of fs.readdirSync(fromPath, { withFileTypes: true })) {
+    if (!entry.isFile()) {
+      skippedCount += 1;
+      continue;
+    }
+    const srcFile = path.join(fromPath, entry.name);
+    const destFile = path.join(targetDir, entry.name);
+    fs.copyFileSync(srcFile, destFile);
+    transferredCount += 1;
+    if (removeSource) {
+      fs.unlinkSync(srcFile);
+    }
+  }
+  setRecipesDirectory(targetDir, "");
+  return { ok: true, transferredCount, skippedCount, fromPath, toPath: targetDir };
+});
+
+ipcMain.handle("save-export-file", async (_event, { defaultName, base64Data, filters }) => {
+  if (!mainWindow) return { ok: false, canceled: true };
+  const result = await dialog.showSaveDialog(mainWindow, {
+    defaultPath: defaultName,
+    filters
+  });
+  if (result.canceled || !result.filePath) {
+    return { ok: false, canceled: true };
+  }
+  fs.writeFileSync(result.filePath, Buffer.from(String(base64Data || ""), "base64"));
+  return { ok: true, savedPath: result.filePath };
 });
 
 ipcMain.handle("write-storage-file", async (_event, { filename, content }) => {

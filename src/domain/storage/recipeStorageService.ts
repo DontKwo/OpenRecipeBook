@@ -9,6 +9,7 @@ import type {
 } from "../recipe/types";
 import { normalizeRecipe } from "../recipe/normalize";
 import { exportRecipeToJson, importBackupZip, importRecipeFromJson } from "../export/ownFormat";
+import { uint8ArrayToBase64 } from "../export/fileSaveService";
 import { parseSchemaRecipeJsonLd } from "../import/jsonld";
 import { parsePaprikaRecipesZip } from "../import/paprika";
 import { parseRecipeKeeperZip, type ImportedPhotoRecord } from "../import/recipeKeeper";
@@ -31,7 +32,29 @@ export interface StorageLocationInfo {
   storagePath: string;
   canOpenSystemFolder: boolean;
   canChooseFolder: boolean;
+  hasNativePicker: boolean;
+  previousStoragePath?: string;
+  previousFileCount?: number;
   files: StorageFileEntry[];
+}
+
+export interface TransferStorageFilesResult {
+  ok: boolean;
+  transferredCount: number;
+  skippedCount: number;
+  fromPath?: string;
+  toPath?: string;
+  error?: string;
+}
+
+export interface ChangeSaveLocationResult {
+  ok: boolean;
+  storagePath?: string;
+  previousStoragePath?: string;
+  previousFileCount?: number;
+  canceled?: boolean;
+  requiresPrompt?: boolean;
+  error?: string;
 }
 
 export interface LibraryMetadataSnapshot {
@@ -64,6 +87,8 @@ interface NativeStorageInfoResponse {
   storagePath?: string;
   canOpenSystemFolder?: boolean;
   canChooseFolder?: boolean;
+  previousStoragePath?: string;
+  previousFileCount?: number;
   files?: StorageFileEntry[];
   error?: string;
 }
@@ -80,7 +105,15 @@ interface NativeApiBridge {
   isAndroid?: boolean;
   getStorageInfo?: () => Promise<NativeStorageInfoResponse>;
   openStorageFolder?: () => Promise<{ ok: boolean; storagePath?: string; message?: string; error?: string }>;
-  chooseStorageFolder?: () => Promise<{ ok: boolean; storagePath?: string; canceled?: boolean; error?: string }>;
+  chooseStorageFolder?: (options?: { targetPath?: string }) => Promise<{
+    ok: boolean;
+    storagePath?: string;
+    previousStoragePath?: string;
+    previousFileCount?: number;
+    canceled?: boolean;
+    error?: string;
+  }>;
+  transferStorageFiles?: (options?: { removeSource?: boolean; fromPath?: string }) => Promise<TransferStorageFilesResult>;
   writeStorageFile?: (filename: string, content: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
   writeStorageFileBase64?: (
     filename: string,
@@ -94,6 +127,13 @@ interface NativeApiBridge {
     files?: NativePickedFile[];
     error?: string;
   }>;
+  saveExportFile?: (options: {
+    defaultName: string;
+    mimeType: string;
+    base64Data: string;
+    filters?: Array<{ name: string; extensions: string[] }>;
+  }) => Promise<{ ok: boolean; canceled?: boolean; savedPath?: string; error?: string }>;
+  printHtmlDocument?: (options: { title: string; html: string }) => Promise<{ ok: boolean; error?: string }>;
   saveFileDialog?: (options: {
     defaultName?: string;
     filters?: Array<{ name: string; extensions: string[] }>;
@@ -118,12 +158,18 @@ interface VirtualStorageRecord {
 
 const VIRTUAL_FILES_KEY = "virtualStorageFiles";
 const VIRTUAL_PATH_KEY = "virtualStoragePath";
+const VIRTUAL_PREV_PATH_KEY = "virtualPreviousStoragePath";
+const VIRTUAL_LOCATIONS_KEY = "virtualStorageLocations";
 const DEFAULT_DESKTOP_FALLBACK_PATH = "Documents\\OpenRecipeBook\\recipes";
 const DEFAULT_ANDROID_FALLBACK_PATH = "Android/data/org.openrecipebook.app/files/recipes";
 const METADATA_FILENAME = "library-metadata.json";
 
 const memoryVirtualFiles = new Map<string, VirtualStorageRecord>();
+const memoryVirtualLocations = new Map<string, Record<string, VirtualStorageRecord>>();
 let memoryVirtualPath = "";
+let memoryPreviousPath = "";
+let activeBrowserDirHandle: FileSystemDirectoryHandle | null = null;
+let previousBrowserDirHandle: FileSystemDirectoryHandle | null = null;
 
 function getWindowRef(): (Window & { nativeApi?: NativeApiBridge; AndroidBridge?: AndroidBridgeGlobal }) | null {
   if (typeof window === "undefined") {
@@ -247,16 +293,54 @@ function extractRecipeMetadataFromText(text: string): { recipeId?: string; recip
   return {};
 }
 
-async function readVirtualFileMap(): Promise<Record<string, VirtualStorageRecord>> {
+async function readSettingValue<T>(key: string): Promise<T | null> {
   if (typeof indexedDB !== "undefined") {
     try {
-      const setting = await db.settings.get(VIRTUAL_FILES_KEY);
-      if (setting && typeof setting.value === "object" && setting.value !== null) {
-        return setting.value as Record<string, VirtualStorageRecord>;
+      const setting = await db.settings.get(key);
+      if (setting && setting.value !== undefined) {
+        return setting.value as T;
       }
     } catch {
-      // Fall back to in-memory map
+      // Ignore IndexedDB unavailability
     }
+  }
+  return null;
+}
+
+async function writeSettingValue(key: string, value: unknown): Promise<void> {
+  if (typeof indexedDB !== "undefined") {
+    try {
+      await db.settings.put({ key, value });
+    } catch {
+      // Ignore IndexedDB unavailability
+    }
+  }
+}
+
+async function readVirtualLocations(): Promise<Record<string, Record<string, VirtualStorageRecord>>> {
+  const stored = await readSettingValue<Record<string, Record<string, VirtualStorageRecord>>>(VIRTUAL_LOCATIONS_KEY);
+  if (stored && typeof stored === "object") {
+    return stored;
+  }
+  const out: Record<string, Record<string, VirtualStorageRecord>> = {};
+  for (const [locPath, files] of memoryVirtualLocations.entries()) {
+    out[locPath] = { ...files };
+  }
+  return out;
+}
+
+async function writeVirtualLocations(locations: Record<string, Record<string, VirtualStorageRecord>>): Promise<void> {
+  memoryVirtualLocations.clear();
+  for (const [locPath, files] of Object.entries(locations)) {
+    memoryVirtualLocations.set(locPath, { ...files });
+  }
+  await writeSettingValue(VIRTUAL_LOCATIONS_KEY, locations);
+}
+
+async function readVirtualFileMap(): Promise<Record<string, VirtualStorageRecord>> {
+  const stored = await readSettingValue<Record<string, VirtualStorageRecord>>(VIRTUAL_FILES_KEY);
+  if (stored && typeof stored === "object") {
+    return stored;
   }
   const result: Record<string, VirtualStorageRecord> = {};
   for (const [k, v] of memoryVirtualFiles.entries()) {
@@ -270,25 +354,17 @@ async function writeVirtualFileMap(fileMap: Record<string, VirtualStorageRecord>
   for (const [k, v] of Object.entries(fileMap)) {
     memoryVirtualFiles.set(k, v);
   }
-  if (typeof indexedDB !== "undefined") {
-    try {
-      await db.settings.put({ key: VIRTUAL_FILES_KEY, value: fileMap });
-    } catch {
-      // Ignore IndexedDB unavailability
-    }
-  }
+  await writeSettingValue(VIRTUAL_FILES_KEY, fileMap);
+  const currentPath = await getVirtualStoragePath();
+  const locations = await readVirtualLocations();
+  locations[currentPath] = { ...fileMap };
+  await writeVirtualLocations(locations);
 }
 
 async function getVirtualStoragePath(): Promise<string> {
-  if (typeof indexedDB !== "undefined") {
-    try {
-      const setting = await db.settings.get(VIRTUAL_PATH_KEY);
-      if (setting && typeof setting.value === "string" && setting.value.trim()) {
-        return setting.value;
-      }
-    } catch {
-      // Fall back to memory
-    }
+  const stored = await readSettingValue<string>(VIRTUAL_PATH_KEY);
+  if (typeof stored === "string" && stored.trim()) {
+    return stored;
   }
   if (memoryVirtualPath) {
     return memoryVirtualPath;
@@ -301,26 +377,45 @@ async function getVirtualStoragePath(): Promise<string> {
 
 async function setVirtualStoragePath(nextPath: string): Promise<void> {
   memoryVirtualPath = nextPath;
-  if (typeof indexedDB !== "undefined") {
-    try {
-      await db.settings.put({ key: VIRTUAL_PATH_KEY, value: nextPath });
-    } catch {
-      // Ignore IndexedDB unavailability
-    }
+  await writeSettingValue(VIRTUAL_PATH_KEY, nextPath);
+}
+
+async function getVirtualPreviousPath(): Promise<string> {
+  const stored = await readSettingValue<string>(VIRTUAL_PREV_PATH_KEY);
+  if (typeof stored === "string") {
+    return stored;
+  }
+  return memoryPreviousPath;
+}
+
+async function setVirtualPreviousPath(prevPath: string): Promise<void> {
+  memoryPreviousPath = prevPath;
+  await writeSettingValue(VIRTUAL_PREV_PATH_KEY, prevPath);
+}
+
+async function writeFileToDirectoryHandle(
+  dirHandle: FileSystemDirectoryHandle | null,
+  filename: string,
+  payload: string | Uint8Array
+): Promise<void> {
+  if (!dirHandle) return;
+  try {
+    const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(typeof payload === "string" ? payload : new Uint8Array(payload));
+    await writable.close();
+  } catch {
+    // Ignore browser handle permission revocation
   }
 }
 
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(bytes).toString("base64");
+async function deleteFileFromDirectoryHandle(dirHandle: FileSystemDirectoryHandle | null, filename: string): Promise<void> {
+  if (!dirHandle) return;
+  try {
+    await dirHandle.removeEntry(filename);
+  } catch {
+    // Ignore missing entry or permission error
   }
-  let binary = "";
-  const chunkSize = 8192;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
 }
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -379,6 +474,7 @@ export async function writeStorageFileText(filename: string, content: string): P
     updatedAt: new Date().toISOString()
   };
   await writeVirtualFileMap(virtualMap);
+  await writeFileToDirectoryHandle(activeBrowserDirHandle, safeName, content);
   return true;
 }
 
@@ -401,6 +497,7 @@ async function writeStorageBinary(filename: string, bytes: Uint8Array): Promise<
     updatedAt: new Date().toISOString()
   };
   await writeVirtualFileMap(virtualMap);
+  await writeFileToDirectoryHandle(activeBrowserDirHandle, safeName, bytes);
   return true;
 }
 
@@ -424,7 +521,15 @@ export async function deleteStorageFile(filename: string): Promise<{ ok: boolean
     delete virtualMap[safeName];
     await writeVirtualFileMap(virtualMap);
   }
+  await deleteFileFromDirectoryHandle(activeBrowserDirHandle, safeName);
   return { ok: true, recipeId: meta.recipeId };
+}
+
+export function hasNativeFolderPicker(): boolean {
+  const api = getNativeApi();
+  if (api?.chooseStorageFolder) return true;
+  const win = typeof window !== "undefined" ? (window as unknown as { showDirectoryPicker?: unknown }) : null;
+  return Boolean(win && typeof win.showDirectoryPicker === "function");
 }
 
 export async function getStorageLocationInfo(recipes: Recipe[] = []): Promise<StorageLocationInfo> {
@@ -442,6 +547,9 @@ export async function getStorageLocationInfo(recipes: Recipe[] = []): Promise<St
           storagePath: res.storagePath,
           canOpenSystemFolder: res.canOpenSystemFolder ?? true,
           canChooseFolder: res.canChooseFolder ?? false,
+          hasNativePicker: hasNativeFolderPicker(),
+          previousStoragePath: res.previousStoragePath,
+          previousFileCount: res.previousFileCount,
           files
         };
       }
@@ -451,27 +559,34 @@ export async function getStorageLocationInfo(recipes: Recipe[] = []): Promise<St
   }
 
   const storagePath = await getVirtualStoragePath();
+  const prevPath = await getVirtualPreviousPath();
+  const hasPendingTransfer = Boolean(prevPath && prevPath !== storagePath);
   const virtualMap = await readVirtualFileMap();
 
-  // Seed virtual entries for existing active recipes when empty
-  let changed = false;
-  for (const recipe of recipes) {
-    if (recipe.deletedAt) continue;
-    const filename = getRecipeStorageFilename(recipe);
-    if (!virtualMap[filename]) {
-      const json = exportRecipeToJson(recipe);
-      virtualMap[filename] = {
-        name: filename,
-        content: json,
-        sizeBytes: utf8ByteLength(json),
-        updatedAt: recipe.updatedAt || new Date().toISOString()
-      };
-      changed = true;
+  // Seed virtual entries for initial storage when no transfer is pending
+  if (!hasPendingTransfer) {
+    let changed = false;
+    for (const recipe of recipes) {
+      if (recipe.deletedAt) continue;
+      const filename = getRecipeStorageFilename(recipe);
+      if (!virtualMap[filename]) {
+        const json = exportRecipeToJson(recipe);
+        virtualMap[filename] = {
+          name: filename,
+          content: json,
+          sizeBytes: utf8ByteLength(json),
+          updatedAt: recipe.updatedAt || new Date().toISOString()
+        };
+        changed = true;
+      }
+    }
+    if (changed) {
+      await writeVirtualFileMap(virtualMap);
     }
   }
-  if (changed) {
-    await writeVirtualFileMap(virtualMap);
-  }
+
+  const locations = await readVirtualLocations();
+  const previousFileCount = hasPendingTransfer ? Object.keys(locations[prevPath] || {}).length : undefined;
 
   const sep = storagePath.includes("\\") ? "\\" : "/";
   const files: StorageFileEntry[] = Object.values(virtualMap)
@@ -494,7 +609,10 @@ export async function getStorageLocationInfo(recipes: Recipe[] = []): Promise<St
     platform: detectPlatform(),
     storagePath,
     canOpenSystemFolder: Boolean(api?.openStorageFolder),
-    canChooseFolder: Boolean(api?.chooseStorageFolder),
+    canChooseFolder: true,
+    hasNativePicker: hasNativeFolderPicker(),
+    previousStoragePath: hasPendingTransfer ? prevPath : undefined,
+    previousFileCount,
     files
   };
 }
@@ -633,11 +751,14 @@ export async function syncLibraryWithStorage(existingRecipes: Recipe[]): Promise
     }
   }
 
-  // Mirror any active recipes missing on disk
-  for (const recipe of existingRecipes) {
-    if (recipe.deletedAt) continue;
-    if (!existingFileIds.has(recipe.id)) {
-      await writeRecipeToStorage(recipe);
+  // Mirror any active recipes missing on disk unless waiting for manual transfer
+  const shouldMirror = !info.previousStoragePath || info.previousStoragePath === info.storagePath;
+  if (shouldMirror) {
+    for (const recipe of existingRecipes) {
+      if (recipe.deletedAt) continue;
+      if (!existingFileIds.has(recipe.id)) {
+        await writeRecipeToStorage(recipe);
+      }
     }
   }
 
@@ -690,30 +811,167 @@ export async function openSystemStorageFolder(): Promise<{ ok: boolean; storageP
   };
 }
 
-export async function chooseSystemStorageFolder(
-  activeRecipes: Recipe[]
-): Promise<{ ok: boolean; storagePath?: string; canceled?: boolean; error?: string }> {
+export async function changeSaveLocation(customPath?: string): Promise<ChangeSaveLocationResult> {
   const api = getNativeApi();
-  if (!api?.chooseStorageFolder) {
-    return {
-      ok: false,
-      error: "Changing folders is available in the Windows Desktop app."
-    };
-  }
-  const res = await api.chooseStorageFolder();
-  if (res.canceled) {
-    return { ok: false, canceled: true };
-  }
-  if (res.ok && res.storagePath) {
-    await setVirtualStoragePath(res.storagePath);
-    for (const recipe of activeRecipes) {
-      if (!recipe.deletedAt) {
-        await writeRecipeToStorage(recipe);
-      }
+  if (api?.chooseStorageFolder) {
+    const res = await api.chooseStorageFolder(customPath ? { targetPath: customPath } : undefined);
+    if (res.canceled) {
+      return { ok: false, canceled: true };
     }
-    return { ok: true, storagePath: res.storagePath };
+    if (res.ok && res.storagePath) {
+      await setVirtualStoragePath(res.storagePath);
+      return {
+        ok: true,
+        storagePath: res.storagePath,
+        previousStoragePath: res.previousStoragePath,
+        previousFileCount: res.previousFileCount
+      };
+    }
+    return { ok: false, error: res.error || "Could not switch save location" };
   }
-  return { ok: false, error: res.error || "Could not switch storage folder" };
+
+  let nextPath = (customPath || "").trim();
+  const win = getWindowRef() as (Window & {
+    showDirectoryPicker?: (opts?: { mode?: string }) => Promise<FileSystemDirectoryHandle>;
+  }) | null;
+
+  if (!nextPath) {
+    if (win && typeof win.showDirectoryPicker === "function") {
+      try {
+        const picked = await win.showDirectoryPicker({ mode: "readwrite" });
+        previousBrowserDirHandle = activeBrowserDirHandle;
+        activeBrowserDirHandle = picked;
+        nextPath = picked.name || "Chosen Folder";
+      } catch (err: unknown) {
+        const errName = err instanceof Error ? err.name : "";
+        if (errName === "AbortError") {
+          return { ok: false, canceled: true };
+        }
+        return { ok: false, requiresPrompt: true };
+      }
+    } else {
+      return { ok: false, requiresPrompt: true };
+    }
+  }
+
+  const oldPath = await getVirtualStoragePath();
+  const currentMap = await readVirtualFileMap();
+  const locations = await readVirtualLocations();
+  locations[oldPath] = { ...currentMap };
+
+  if (oldPath !== nextPath) {
+    await setVirtualPreviousPath(oldPath);
+  }
+  await setVirtualStoragePath(nextPath);
+  const existingNextMap = locations[nextPath] ? { ...locations[nextPath] } : {};
+  locations[nextPath] = existingNextMap;
+  await writeVirtualLocations(locations);
+  await writeVirtualFileMap(existingNextMap);
+
+  return {
+    ok: true,
+    storagePath: nextPath,
+    previousStoragePath: oldPath !== nextPath ? oldPath : undefined,
+    previousFileCount: oldPath !== nextPath ? Object.keys(currentMap).length : 0
+  };
+}
+
+export async function transferFilesFromOldLocation(
+  activeRecipes: Recipe[] = [],
+  removeSource: boolean = false
+): Promise<TransferStorageFilesResult> {
+  const api = getNativeApi();
+  if (api?.transferStorageFiles) {
+    try {
+      const res = await api.transferStorageFiles({ removeSource });
+      if (res.ok) {
+        for (const rec of activeRecipes) {
+          if (!rec.deletedAt) {
+            await writeRecipeToStorage(rec);
+          }
+        }
+      }
+      return res;
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        transferredCount: 0,
+        skippedCount: 0,
+        error: err instanceof Error ? err.message : String(err)
+      };
+    }
+  }
+
+  const fromPath = await getVirtualPreviousPath();
+  const toPath = await getVirtualStoragePath();
+  if (!fromPath || fromPath === toPath) {
+    return { ok: true, transferredCount: 0, skippedCount: 0, fromPath, toPath };
+  }
+
+  const locations = await readVirtualLocations();
+  const sourceMap = { ...(locations[fromPath] || {}) };
+  const destMap = { ...(locations[toPath] || {}) };
+
+  let transferredCount = 0;
+  let skippedCount = 0;
+
+  for (const [name, record] of Object.entries(sourceMap)) {
+    if (!record) {
+      skippedCount += 1;
+      continue;
+    }
+    destMap[name] = { ...record, updatedAt: new Date().toISOString() };
+    await writeFileToDirectoryHandle(activeBrowserDirHandle, name, record.content);
+    transferredCount += 1;
+    if (removeSource) {
+      await deleteFileFromDirectoryHandle(previousBrowserDirHandle, name);
+    }
+  }
+
+  for (const recipe of activeRecipes) {
+    if (recipe.deletedAt) continue;
+    const filename = getRecipeStorageFilename(recipe);
+    if (!destMap[filename]) {
+      const json = exportRecipeToJson(recipe);
+      destMap[filename] = {
+        name: filename,
+        content: json,
+        sizeBytes: utf8ByteLength(json),
+        updatedAt: recipe.updatedAt || new Date().toISOString()
+      };
+      await writeFileToDirectoryHandle(activeBrowserDirHandle, filename, json);
+    }
+  }
+
+  if (removeSource) {
+    locations[fromPath] = {};
+    previousBrowserDirHandle = null;
+  }
+  locations[toPath] = destMap;
+  await writeVirtualLocations(locations);
+  await writeSettingValue(VIRTUAL_FILES_KEY, destMap);
+  memoryVirtualFiles.clear();
+  for (const [k, v] of Object.entries(destMap)) {
+    memoryVirtualFiles.set(k, v);
+  }
+  await setVirtualPreviousPath("");
+
+  return {
+    ok: true,
+    transferredCount,
+    skippedCount,
+    fromPath,
+    toPath
+  };
+}
+
+export async function dismissPendingLocationTransfer(): Promise<void> {
+  previousBrowserDirHandle = null;
+  await setVirtualPreviousPath("");
+}
+
+export async function chooseSystemStorageFolder(): Promise<ChangeSaveLocationResult> {
+  return changeSaveLocation();
 }
 
 async function processRawFilePayload(
@@ -814,5 +1072,9 @@ export async function pickAndAddNativeFiles(): Promise<AddStorageFilesResult | n
 
 export function clearVirtualStorageMemoryForTests(): void {
   memoryVirtualFiles.clear();
+  memoryVirtualLocations.clear();
   memoryVirtualPath = "";
+  memoryPreviousPath = "";
+  activeBrowserDirHandle = null;
+  previousBrowserDirHandle = null;
 }

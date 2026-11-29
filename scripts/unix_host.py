@@ -53,23 +53,50 @@ def get_config_path(data_dir: Path) -> Path:
     return data_dir / "storage-config.json"
 
 
+def read_storage_config(data_dir: Path) -> dict[str, Any]:
+    """Read desktop storage configuration JSON."""
+    cfg_path = get_config_path(data_dir)
+    if cfg_path.exists():
+        try:
+            loaded = json.loads(cfg_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                return loaded
+        except (OSError, ValueError):
+            sys.stderr.write("Ignoring unreadable storage-config.json\n")
+    return {}
+
+
+def save_storage_config(data_dir: Path, next_dir: Path, prev_dir: Path | None) -> None:
+    """Persist updated active and previous storage paths."""
+    next_dir.mkdir(parents=True, exist_ok=True)
+    payload: dict[str, Any] = {"storagePath": str(next_dir)}
+    if prev_dir is not None and prev_dir.resolve() != next_dir.resolve():
+        payload["previousStoragePath"] = str(prev_dir)
+    get_config_path(data_dir).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def get_previous_recipes_dir(data_dir: Path, active_dir: Path) -> Path | None:
+    """Return valid previous recipes directory if different from active."""
+    raw_prev = str(read_storage_config(data_dir).get("previousStoragePath", "")).strip()
+    if not raw_prev:
+        return None
+    prev = Path(raw_prev)
+    if not prev.is_dir() or prev.resolve() == active_dir.resolve():
+        return None
+    return prev
+
+
 def ensure_recipes_dir(data_dir: Path, storage_override: str | None) -> Path:
     """Resolve and create the active on-disk recipe directory."""
     if storage_override:
         target = Path(storage_override)
         target.mkdir(parents=True, exist_ok=True)
         return target
-    cfg_path = get_config_path(data_dir)
-    if cfg_path.exists():
-        try:
-            loaded = json.loads(cfg_path.read_text(encoding="utf-8"))
-            raw_path = str(loaded.get("storagePath", "")).strip()
-            if raw_path:
-                chosen = Path(raw_path)
-                chosen.mkdir(parents=True, exist_ok=True)
-                return chosen
-        except (OSError, ValueError):
-            sys.stderr.write("Ignoring unreadable storage-config.json\n")
+    raw_path = str(read_storage_config(data_dir).get("storagePath", "")).strip()
+    if raw_path:
+        chosen = Path(raw_path)
+        chosen.mkdir(parents=True, exist_ok=True)
+        return chosen
     default_dir = Path.home() / "Documents" / APP_TITLE / "recipes"
     default_dir.mkdir(parents=True, exist_ok=True)
     return default_dir
@@ -108,7 +135,7 @@ def open_folder_in_os(target: Path) -> None:
         subprocess.Popen([opener, str(target)])
 
 
-def build_storage_info(recipes_dir: Path) -> dict[str, Any]:
+def build_storage_info(recipes_dir: Path, data_dir: Path | None = None) -> dict[str, Any]:
     """Enumerate files and metadata inside the active recipe folder."""
     entries: list[dict[str, Any]] = []
     paths = sorted(
@@ -141,14 +168,20 @@ def build_storage_info(recipes_dir: Path) -> dict[str, Any]:
             except (OSError, ValueError):
                 record["readError"] = True
         entries.append(record)
-    return {
+    payload: dict[str, Any] = {
         "ok": True,
         "platform": "desktop",
         "storagePath": str(recipes_dir),
         "canOpenSystemFolder": True,
-        "canChooseFolder": False,
+        "canChooseFolder": True,
         "files": entries,
     }
+    if data_dir is not None:
+        prev_dir = get_previous_recipes_dir(data_dir, recipes_dir)
+        if prev_dir is not None:
+            payload["previousStoragePath"] = str(prev_dir)
+            payload["previousFileCount"] = sum(1 for p in prev_dir.iterdir() if p.is_file())
+    return payload
 
 
 def build_native_bridge_script() -> str:
@@ -163,12 +196,14 @@ def build_native_bridge_script() -> str:
         "fetchPage:function(url){return apiPost('/api/native/fetch-page',{url:url});},"
         "getStorageInfo:function(){return apiGet('/api/native/storage-info');},"
         "openStorageFolder:function(){return apiPost('/api/native/open-folder',{});},"
-        "chooseStorageFolder:function(){return apiPost('/api/native/choose-folder',{});},"
+        "chooseStorageFolder:function(opts){return apiPost('/api/native/choose-folder',opts||{});},"
+        "transferStorageFiles:function(opts){return apiPost('/api/native/transfer-storage-files',opts||{});},"
         "writeStorageFile:function(filename,content){return apiPost('/api/native/write-file',{filename:filename,content:content});},"
         "writeStorageFileBase64:function(filename,base64Data){return apiPost('/api/native/write-file-base64',{filename:filename,base64Data:base64Data});},"
         "readStorageFile:function(filename){return apiPost('/api/native/read-file',{filename:filename});},"
         "deleteStorageFile:function(filename){return apiPost('/api/native/delete-file',{filename:filename});},"
         "pickAndAddFiles:function(){return apiPost('/api/native/pick-files',{});},"
+        "saveExportFile:function(opts){return apiPost('/api/native/save-export-file',opts||{});},"
         "saveFileDialog:async function(){return null;}"
         "};"
         "})();</script>"
@@ -204,7 +239,7 @@ class AppHandler(BaseHTTPRequestHandler):
         req_path = urlparse(self.path).path
         if req_path == "/api/native/storage-info":
             recipes_dir = ensure_recipes_dir(self.data_dir, self.storage_override)
-            self._send_json(build_storage_info(recipes_dir))
+            self._send_json(build_storage_info(recipes_dir, self.data_dir))
             return
         rel = unquote(req_path.lstrip("/")) or "index.html"
         target = (self.dist_dir / rel).resolve()
@@ -231,15 +266,104 @@ class AppHandler(BaseHTTPRequestHandler):
         except ValueError:
             body = {}
         recipes_dir = ensure_recipes_dir(self.data_dir, self.storage_override)
-        self._send_json(handle_native_post(req_path, body, recipes_dir))
+        self._send_json(handle_native_post(req_path, body, recipes_dir, self.data_dir))
 
 
-def handle_native_post(req_path: str, body: dict[str, Any], recipes_dir: Path) -> dict[str, Any]:
+def _run_dialog_command(cmd: list[str]) -> str | None:
+    """Execute native OS file-dialog CLI command and return trimmed stdout."""
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=120)
+        if proc.returncode == 0:
+            selected = proc.stdout.strip()
+            return selected or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def _prompt_unix_directory(initial_dir: Path) -> str | None:
+    """Open native macOS or Linux folder picker."""
+    if sys.platform == "darwin" and shutil.which("osascript"):
+        safe_init = str(initial_dir).replace('"', '\\"')
+        script = f'POSIX path of (choose folder with prompt "Choose Recipe Save Location" default location POSIX file "{safe_init}")'
+        return _run_dialog_command(["osascript", "-e", script])
+    if shutil.which("zenity"):
+        return _run_dialog_command(
+            ["zenity", "--file-selection", "--directory", f"--filename={initial_dir}/", "--title=Choose Recipe Save Location"]
+        )
+    if shutil.which("kdialog"):
+        return _run_dialog_command(["kdialog", "--getexistingdirectory", str(initial_dir), "--title", "Choose Recipe Save Location"])
+    return None
+
+
+def _prompt_unix_save_file(default_name: str) -> str | None:
+    """Open native macOS or Linux save-file dialog."""
+    if sys.platform == "darwin" and shutil.which("osascript"):
+        safe_name = default_name.replace('"', '\\"')
+        script = f'POSIX path of (choose file name with prompt "Save Export File" default name "{safe_name}")'
+        return _run_dialog_command(["osascript", "-e", script])
+    if shutil.which("zenity"):
+        return _run_dialog_command(
+            ["zenity", "--file-selection", "--save", "--confirm-overwrite", f"--filename={default_name}", "--title=Save Export File"]
+        )
+    if shutil.which("kdialog"):
+        return _run_dialog_command(["kdialog", "--getsavefilename", default_name, "--title", "Save Export File"])
+    return None
+
+
+def handle_native_post(
+    req_path: str,
+    body: dict[str, Any],
+    recipes_dir: Path,
+    data_dir: Path | None = None,
+) -> dict[str, Any]:
     """Dispatch POST /api/native/* commands against local storage."""
     if req_path == "/api/native/open-folder":
         open_folder_in_os(recipes_dir)
         return {"ok": True, "storagePath": str(recipes_dir), "message": f"Opened {recipes_dir}"}
-    if req_path in ("/api/native/choose-folder", "/api/native/pick-files"):
+    if req_path == "/api/native/choose-folder":
+        requested = str(body.get("targetPath", "")).strip()
+        chosen_raw = requested or _prompt_unix_directory(recipes_dir)
+        if not chosen_raw:
+            return {"ok": False, "canceled": True}
+        next_dir = Path(chosen_raw).expanduser()
+        if data_dir is not None:
+            save_storage_config(data_dir, next_dir, recipes_dir)
+        prev_count = sum(1 for p in recipes_dir.iterdir() if p.is_file())
+        resp: dict[str, Any] = {"ok": True, "storagePath": str(next_dir)}
+        if next_dir.resolve() != recipes_dir.resolve():
+            resp["previousStoragePath"] = str(recipes_dir)
+            resp["previousFileCount"] = prev_count
+        return resp
+    if req_path == "/api/native/transfer-storage-files":
+        raw_from = str(body.get("fromPath", "")).strip()
+        from_dir = Path(raw_from) if raw_from else (get_previous_recipes_dir(data_dir, recipes_dir) if data_dir else None)
+        remove_source = bool(body.get("removeSource", False))
+        if from_dir is None or not from_dir.is_dir() or from_dir.resolve() == recipes_dir.resolve():
+            if data_dir is not None:
+                save_storage_config(data_dir, recipes_dir, None)
+            return {"ok": True, "transferredCount": 0, "skippedCount": 0, "fromPath": str(from_dir or ""), "toPath": str(recipes_dir)}
+        transferred = 0
+        skipped = 0
+        for item in from_dir.iterdir():
+            if not item.is_file():
+                skipped += 1
+                continue
+            shutil.copy2(item, recipes_dir / item.name)
+            transferred += 1
+            if remove_source:
+                item.unlink()
+        if data_dir is not None:
+            save_storage_config(data_dir, recipes_dir, None)
+        return {"ok": True, "transferredCount": transferred, "skippedCount": skipped, "fromPath": str(from_dir), "toPath": str(recipes_dir)}
+    if req_path == "/api/native/save-export-file":
+        default_name = str(body.get("defaultName", "export.dat") or "export.dat")
+        target = _prompt_unix_save_file(default_name)
+        if not target:
+            return {"ok": False, "canceled": True}
+        Path(target).write_bytes(base64.b64decode(str(body.get("base64Data", ""))))
+        return {"ok": True, "savedPath": target}
+    if req_path == "/api/native/pick-files":
         return {"ok": False, "canceled": True}
     if req_path == "/api/native/write-file":
         safe = sanitize_filename(str(body.get("filename", "")))

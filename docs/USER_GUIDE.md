@@ -18,7 +18,7 @@ Learn how to organize recipes, plan meals, scale ingredients, and move your cook
 
 - **Web URLs**: Paste any recipe webpage URL into the importer to extract structured recipe data automatically. If a site requires a subscription or blocks automated requests, paste copied recipe text directly into the fallback box. On Android, use your browser's **Share** menu and pick **OpenRecipeBook**.
 - **Archives & Text**: Import `.recipe.json`, `.openrecipebook.zip` backups, Recipe Keeper zip archives, `.paprikarecipes` exports, JSON-LD files, or plain text.
-- **Full Library Backups**: Export a `.openrecipebook.zip` archive from **Settings** or pick a local cloud-synced backup folder for one-click snapshots.
+- **Full Library Backups**: Export a `.openrecipebook.zip` archive from **Settings**, and review added/modified/unchanged differences before restoring with explicit overwrite confirmation.
 
 ## Migrating from Paprika and Recipe Keeper
 
@@ -31,7 +31,7 @@ Learn how to organize recipes, plan meals, scale ingredients, and move your cook
 
 ## Syncing Across Devices
 
-- Open **Settings** -> **Recipe Storage Location** -> click **Sync Across Devices** inside the app for step-by-step Windows, macOS/Linux, and Android instructions using Syncthing, cloud-synced folders, or portable `.openrecipebook.zip` backups.
+- Open **Settings** -> **Recipe Save Location** -> click **Change Save Location** to choose where `.recipe.json` files live, transfer files from the old location in one click, or click **Sync Across Devices** for Syncthing and `.openrecipebook.zip` workflows.
 
 ## Meal Planner, Ingredient Totals & Shopping List
 

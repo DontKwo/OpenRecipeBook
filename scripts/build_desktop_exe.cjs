@@ -279,7 +279,34 @@ namespace OpenRecipeBookHost
             }
         }
 
-        private static void SaveRecipesDirectory(string nextDir)
+        private static string GetPreviousStorageDirectory(string activeDir)
+        {
+            lock (ConfigLock)
+            {
+                string cfg = GetConfigPath();
+                if (!File.Exists(cfg)) return string.Empty;
+                try
+                {
+                    var ser = new JavaScriptSerializer();
+                    var obj = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(cfg, Encoding.UTF8));
+                    if (obj != null && obj.ContainsKey("previousStoragePath") && obj["previousStoragePath"] != null)
+                    {
+                        string prev = obj["previousStoragePath"].ToString().Trim();
+                        if (!string.IsNullOrEmpty(prev) && !string.Equals(Path.GetFullPath(prev), Path.GetFullPath(activeDir), StringComparison.OrdinalIgnoreCase))
+                        {
+                            return prev;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Ignore unreadable previous location
+                }
+                return string.Empty;
+            }
+        }
+
+        private static void SaveRecipesDirectory(string nextDir, string previousDir)
         {
             lock (ConfigLock)
             {
@@ -287,6 +314,10 @@ namespace OpenRecipeBookHost
                 _overrideStorageDir = null;
                 var ser = new JavaScriptSerializer();
                 var payload = new Dictionary<string, object> { { "storagePath", nextDir } };
+                if (!string.IsNullOrEmpty(previousDir) && !string.Equals(Path.GetFullPath(previousDir), Path.GetFullPath(nextDir), StringComparison.OrdinalIgnoreCase))
+                {
+                    payload["previousStoragePath"] = previousDir;
+                }
                 File.WriteAllText(GetConfigPath(), ser.Serialize(payload), Encoding.UTF8);
             }
         }
@@ -568,11 +599,13 @@ namespace OpenRecipeBookHost
                 "getStorageInfo:function(){return apiGet('/api/native/storage-info');}," +
                 "openStorageFolder:function(){return apiPost('/api/native/open-folder',{});}," +
                 "chooseStorageFolder:function(){return apiPost('/api/native/choose-folder',{});}," +
+                "transferStorageFiles:function(opts){return apiPost('/api/native/transfer-storage-files',opts||{});}," +
                 "writeStorageFile:function(filename,content){return apiPost('/api/native/write-file',{filename:filename,content:content});}," +
                 "writeStorageFileBase64:function(filename,base64Data){return apiPost('/api/native/write-file-base64',{filename:filename,base64Data:base64Data});}," +
                 "readStorageFile:function(filename){return apiPost('/api/native/read-file',{filename:filename});}," +
                 "deleteStorageFile:function(filename){return apiPost('/api/native/delete-file',{filename:filename});}," +
                 "pickAndAddFiles:function(){return apiPost('/api/native/pick-files',{});}," +
+                "saveExportFile:function(opts){return apiPost('/api/native/save-export-file',opts||{});}," +
                 "saveFileDialog:async function(opts){var res=await apiPost('/api/native/save-file-dialog',opts||{});return res&&res.filePath?res.filePath:null;}" +
                 "};" +
                 "})();</script>";
@@ -626,8 +659,110 @@ namespace OpenRecipeBookHost
                     {
                         return ser.Serialize(new Dictionary<string, object> { { "ok", false }, { "canceled", true } });
                     }
-                    SaveRecipesDirectory(chosen);
-                    return ser.Serialize(new Dictionary<string, object> { { "ok", true }, { "storagePath", chosen } });
+                    SaveRecipesDirectory(chosen, currentDir);
+                    int prevCount = Directory.Exists(currentDir) ? Directory.GetFiles(currentDir).Length : 0;
+                    var chooseResp = new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "storagePath", chosen }
+                    };
+                    if (!string.Equals(Path.GetFullPath(currentDir), Path.GetFullPath(chosen), StringComparison.OrdinalIgnoreCase))
+                    {
+                        chooseResp["previousStoragePath"] = currentDir;
+                        chooseResp["previousFileCount"] = prevCount;
+                    }
+                    return ser.Serialize(chooseResp);
+                }
+
+                if (reqPath.Equals("/api/native/transfer-storage-files", StringComparison.OrdinalIgnoreCase))
+                {
+                    string targetDir = EnsureRecipesDirectory();
+                    string fromPath = GetStr(payload, "fromPath").Trim();
+                    if (string.IsNullOrEmpty(fromPath))
+                    {
+                        fromPath = GetPreviousStorageDirectory(targetDir);
+                    }
+                    bool removeSource = payload.ContainsKey("removeSource") && payload["removeSource"] is bool && (bool)payload["removeSource"];
+                    if (string.IsNullOrEmpty(fromPath) || !Directory.Exists(fromPath))
+                    {
+                        return ser.Serialize(new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "transferredCount", 0 },
+                            { "skippedCount", 0 },
+                            { "fromPath", fromPath },
+                            { "toPath", targetDir }
+                        });
+                    }
+                    if (string.Equals(Path.GetFullPath(fromPath), Path.GetFullPath(targetDir), StringComparison.OrdinalIgnoreCase))
+                    {
+                        SaveRecipesDirectory(targetDir, string.Empty);
+                        return ser.Serialize(new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "transferredCount", 0 },
+                            { "skippedCount", 0 },
+                            { "fromPath", fromPath },
+                            { "toPath", targetDir }
+                        });
+                    }
+                    int transferred = 0;
+                    int skipped = 0;
+                    foreach (string srcFile in Directory.GetFiles(fromPath))
+                    {
+                        string fileName = Path.GetFileName(srcFile);
+                        if (string.IsNullOrEmpty(fileName))
+                        {
+                            skipped++;
+                            continue;
+                        }
+                        string destFile = Path.Combine(targetDir, fileName);
+                        File.Copy(srcFile, destFile, true);
+                        transferred++;
+                        if (removeSource)
+                        {
+                            File.Delete(srcFile);
+                        }
+                    }
+                    SaveRecipesDirectory(targetDir, string.Empty);
+                    return ser.Serialize(new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "transferredCount", transferred },
+                        { "skippedCount", skipped },
+                        { "fromPath", fromPath },
+                        { "toPath", targetDir }
+                    });
+                }
+
+                if (reqPath.Equals("/api/native/save-export-file", StringComparison.OrdinalIgnoreCase))
+                {
+                    string defaultName = GetStr(payload, "defaultName");
+                    string base64Data = GetStr(payload, "base64Data");
+                    byte[] rawBytes = Convert.FromBase64String(base64Data);
+                    string chosen = RunSta(() =>
+                    {
+                        using (Form owner = CreateTopMostOwner())
+                        using (SaveFileDialog dlg = new SaveFileDialog())
+                        {
+                            dlg.FileName = string.IsNullOrEmpty(defaultName) ? "export.dat" : defaultName;
+                            string ext = Path.GetExtension(dlg.FileName);
+                            dlg.Filter = string.IsNullOrEmpty(ext)
+                                ? "All Files|*.*"
+                                : (ext.TrimStart('.').ToUpperInvariant() + " Files|*" + ext + "|All Files|*.*");
+                            if (dlg.ShowDialog(owner) == DialogResult.OK)
+                            {
+                                return dlg.FileName;
+                            }
+                            return null;
+                        }
+                    });
+                    if (string.IsNullOrEmpty(chosen))
+                    {
+                        return ser.Serialize(new Dictionary<string, object> { { "ok", false }, { "canceled", true } });
+                    }
+                    File.WriteAllBytes(chosen, rawBytes);
+                    return ser.Serialize(new Dictionary<string, object> { { "ok", true }, { "savedPath", chosen } });
                 }
 
                 if (reqPath.Equals("/api/native/pick-files", StringComparison.OrdinalIgnoreCase))
@@ -820,7 +955,7 @@ namespace OpenRecipeBookHost
                 files.Add(entry);
             }
 
-            return new Dictionary<string, object>
+            var result = new Dictionary<string, object>
             {
                 { "ok", true },
                 { "platform", "desktop" },
@@ -829,6 +964,13 @@ namespace OpenRecipeBookHost
                 { "canChooseFolder", true },
                 { "files", files }
             };
+            string prevDir = GetPreviousStorageDirectory(dir);
+            if (!string.IsNullOrEmpty(prevDir) && Directory.Exists(prevDir))
+            {
+                result["previousStoragePath"] = prevDir;
+                result["previousFileCount"] = Directory.GetFiles(prevDir).Length;
+            }
+            return result;
         }
 
         private static string ClassifyFile(string filename)
