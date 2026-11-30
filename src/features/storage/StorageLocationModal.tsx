@@ -78,6 +78,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
   const [showSyncGuide, setShowSyncGuide] = useState<boolean>(false);
   const [showChangeLocationModal, setShowChangeLocationModal] = useState<boolean>(false);
   const [removeOldAfterTransfer, setRemoveOldAfterTransfer] = useState<boolean>(false);
+  const [isTransferring, setIsTransferring] = useState<boolean>(false);
   const browserDemo = isBrowserDemoMode();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -148,6 +149,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
   };
 
   const handleTransferOldFiles = async (): Promise<void> => {
+    setIsTransferring(true);
     setBusy(true);
     setErrorMessage(null);
     try {
@@ -162,6 +164,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
       await onSyncFromStorage();
       await loadStorageInfo();
     } finally {
+      setIsTransferring(false);
       setBusy(false);
     }
   };
@@ -230,7 +233,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
   };
 
   const handleOpenFileEntry = async (entry: StorageFileEntry): Promise<void> => {
-    if (entry.recipeId && recipes.some((r: Recipe): boolean => r.id === entry.recipeId)) {
+    if (entry.recipeId && recipes.some((targetRecipe: Recipe): boolean => targetRecipe.id === entry.recipeId)) {
       onOpenRecipe(entry.recipeId);
       onClose();
       return;
@@ -475,24 +478,93 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                   variant="primary"
                   size="sm"
                   data-testid="storage-modal-transfer-btn"
-                  disabled={busy}
+                  disabled={busy || isTransferring}
                   onClick={(): void => {
+                    setIsTransferring(true);
                     void handleTransferOldFiles();
                   }}
                 >
-                  Transfer Files from Old Location
+                  {isTransferring ? "Transferring..." : "Transfer Files from Old Location"}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || isTransferring}
                   onClick={(): void => {
                     void dismissPendingLocationTransfer().then(loadStorageInfo);
                   }}
                 >
                   Dismiss
                 </Button>
+              </div>
+            </div>
+          )}
+
+          {info?.locationHistory && info.locationHistory.length > 0 && (
+            <div
+              data-testid="storage-modal-location-history"
+              style={{
+                padding: "10px 12px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border)",
+                background: "var(--surface-alt)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 6,
+                fontSize: "0.8125rem"
+              }}
+            >
+              <div style={{ fontWeight: 600, color: "var(--muted)" }}>
+                Saved Location History ({info.locationHistory.length})
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {info.locationHistory.map((item) => (
+                  <div
+                    key={item.path}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      padding: "4px 6px",
+                      borderRadius: "var(--radius-sm)",
+                      background: item.path === info.storagePath
+                        ? "color-mix(in srgb, var(--accent) 10%, var(--surface))"
+                        : "var(--surface)"
+                    }}
+                  >
+                    <code style={{ fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {item.path}
+                      {item.path === info.storagePath ? " (Current)" : ""}
+                    </code>
+                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={(): void => {
+                          void navigator.clipboard?.writeText(item.path);
+                          setStatusMessage(`Copied: ${item.path}`);
+                        }}
+                      >
+                        Copy
+                      </Button>
+                      {item.path !== info.storagePath && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={(): void => {
+                            void handleChooseFolder(item.path);
+                          }}
+                        >
+                          Switch
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

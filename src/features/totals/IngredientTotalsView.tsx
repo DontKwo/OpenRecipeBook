@@ -1,5 +1,5 @@
 import { useState, useMemo, type FC, type ReactElement, type FormEvent } from "react";
-import type { Recipe, Combo, Collection } from "../../domain/recipe/types";
+import type { Recipe, Combo, Collection, DictionaryIngredient } from "../../domain/recipe/types";
 import { computeIngredientTotals, type TotalsSelectionItem } from "../../domain/ingredients/totals";
 import { parseIngredient } from "../../domain/scaling/parseIngredient";
 import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
@@ -22,6 +22,8 @@ export interface IngredientTotalsViewProps {
   recipes: Recipe[];
   collections?: Collection[];
   combos?: Combo[];
+  userIngredients?: DictionaryIngredient[];
+  onOpenUserIngredients?: () => void;
   onSaveCombo?: (combo: Combo) => void;
   onDeleteCombo?: (comboId: string) => void;
   onAddTotalsToShoppingList?: (
@@ -33,6 +35,8 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
   recipes,
   collections = [],
   combos = [],
+  userIngredients = [],
+  onOpenUserIngredients,
   onSaveCombo,
   onDeleteCombo,
   onAddTotalsToShoppingList
@@ -124,9 +128,13 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
     return list;
   }, [recipes, selectedMultipliers]);
 
+  const mergedDictionary = useMemo((): DictionaryIngredient[] => {
+    return [...userIngredients, ...BUILT_IN_INGREDIENTS];
+  }, [userIngredients]);
+
   const totalsResult = useMemo(() => {
-    return computeIngredientTotals(selectionItems, BUILT_IN_INGREDIENTS);
-  }, [selectionItems]);
+    return computeIngredientTotals(selectionItems, mergedDictionary);
+  }, [selectionItems, mergedDictionary]);
 
   const toggleTrace = (key: string): void => {
     setExpandedTraces((prev: Record<string, boolean>): Record<string, boolean> => ({
@@ -264,6 +272,16 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
             >
               <PlusIcon width={14} height={14} /> Add Recipe
             </Button>
+            {onOpenUserIngredients && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onOpenUserIngredients}
+              >
+                Custom Ingredients
+              </Button>
+            )}
           </div>
         </div>
 

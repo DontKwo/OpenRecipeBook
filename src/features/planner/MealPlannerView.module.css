@@ -63,8 +63,8 @@
 
 @media (max-width: 899px) {
   .weekGrid {
-    grid-template-columns: 80px repeat(7, minmax(148px, 1fr));
-    min-width: calc(80px + 7 * 148px);
+    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    min-width: calc(7 * 140px);
   }
 
   .stickySlotColumn {

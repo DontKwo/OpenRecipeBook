@@ -62,6 +62,26 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
     densitySource: "USDA FoodData Central"
   },
   {
+    id: "raw-sugar",
+    name: "raw sugar",
+    aliases: ["turbinado sugar","demerara sugar","demerara","turbinado"],
+    family: "raw-sugar",
+    aisle: "Baking",
+    unitFamily: "volume",
+    gramsPerMl: 0.96,
+    densitySource: "USDA FoodData Central"
+  },
+  {
+    id: "coconut-sugar",
+    name: "coconut sugar",
+    aliases: ["coconut palm sugar"],
+    family: "coconut-sugar",
+    aisle: "Baking",
+    unitFamily: "volume",
+    gramsPerMl: 0.8,
+    densitySource: "USDA FoodData Central"
+  },
+  {
     id: "baking-powder",
     name: "baking powder",
     aliases: [],
@@ -245,6 +265,34 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
     name: "black pepper",
     aliases: ["pepper","ground black pepper","freshly ground black pepper"],
     aisle: "Spices & Seasonings",
+    unitFamily: "volume"
+  },
+  {
+    id: "salt-and-pepper",
+    name: "salt and pepper",
+    aliases: ["salt & pepper","salt and black pepper","salt pepper and cayenne pepper"],
+    aisle: "Spices & Seasonings",
+    unitFamily: "volume"
+  },
+  {
+    id: "chicken-seasoning",
+    name: "chicken seasoning",
+    aliases: ["seasoning for chicken","poultry seasoning"],
+    aisle: "Spices & Seasonings",
+    unitFamily: "volume"
+  },
+  {
+    id: "rice-krispies-cereal",
+    name: "rice krispies cereal",
+    aliases: ["rice krispies","crispy rice cereal"],
+    aisle: "Cereal",
+    unitFamily: "volume"
+  },
+  {
+    id: "cashews",
+    name: "cashews",
+    aliases: ["cashew","salted cashews","roasted cashews"],
+    aisle: "Pantry",
     unitFamily: "volume"
   },
   {
@@ -1070,8 +1118,16 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
   {
     id: "italian-sausage",
     name: "italian sausage",
-    aliases: ["sweet italian sausage","hot italian sausage"],
-    family: "sausage",
+    aliases: ["bulk italian sausage"],
+    family: "italian-sausage",
+    aisle: "Meat & Seafood",
+    unitFamily: "weight"
+  },
+  {
+    id: "italian-sausage-hot",
+    name: "hot Italian sausage",
+    aliases: ["spicy italian sausage"],
+    family: "italian-sausage-hot",
     aisle: "Meat & Seafood",
     unitFamily: "weight"
   },
@@ -1334,7 +1390,7 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
   {
     id: "green-chilies",
     name: "green chilies",
-    aliases: ["green chiles","canned green chilies","canned green chiles"],
+    aliases: ["green chiles","canned green chilies","canned green chiles","green chile pepper","green chili pepper"],
     aisle: "Canned Goods",
     unitFamily: "volume"
   },
@@ -1362,7 +1418,63 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
   {
     id: "sausage",
     name: "sausage",
-    aliases: ["hot sausage","sage sausage","pork sausage","bulk sausage"],
+    aliases: ["bulk sausage","ground sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "pork-sausage",
+    name: "pork sausage",
+    aliases: ["bulk pork sausage","ground pork sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "hot-sausage",
+    name: "hot sausage",
+    aliases: ["spicy sausage","hot pork sausage","hot ground sausage","spicy pork sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "sage-sausage",
+    name: "sage sausage",
+    aliases: ["sage pork sausage","ground sage sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "mild-sausage",
+    name: "mild sausage",
+    aliases: ["mild pork sausage","mild ground sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "breakfast-sausage",
+    name: "breakfast sausage",
+    aliases: ["country sausage","breakfast sausage links","breakfast sausage patties"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "smoked-sausage",
+    name: "smoked sausage",
+    aliases: ["smoked pork sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "turkey-sausage",
+    name: "turkey sausage",
+    aliases: ["ground turkey sausage","turkey breakfast sausage"],
+    aisle: "Meat",
+    unitFamily: "weight"
+  },
+  {
+    id: "chicken-sausage",
+    name: "chicken sausage",
+    aliases: ["ground chicken sausage","chicken apple sausage"],
     aisle: "Meat",
     unitFamily: "weight"
   },
@@ -2027,7 +2139,7 @@ export const BUILT_IN_INGREDIENTS: DictionaryIngredient[] = [
   {
     id: "italian-sausage-sweet",
     name: "sweet Italian sausage",
-    aliases: ["italian sausage","mild italian sausage"],
+    aliases: ["mild italian sausage","sweet bulk italian sausage"],
     aisle: "Meat",
     unitFamily: "weight",
     gramsPerMl: 1.02,

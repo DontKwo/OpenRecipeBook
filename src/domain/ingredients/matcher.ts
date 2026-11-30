@@ -22,7 +22,6 @@ const DESCRIPTOR_WORDS: Set<string> = new Set([
   "grated",
   "shredded",
   "cooked",
-  "raw",
   "warm",
   "cold",
   "finely",
@@ -30,7 +29,19 @@ const DESCRIPTOR_WORDS: Set<string> = new Set([
   "thinly",
   "thickly",
   "extra",
-  "virgin"
+  "virgin",
+  "uncooked",
+  "whole",
+  "salted",
+  "unsalted",
+  "stick",
+  "sticks",
+  "of",
+  "can",
+  "cans",
+  "condensed",
+  "grind",
+  "grinds"
 ]);
 
 const IRREGULAR_PLURALS: Record<string, string> = {
@@ -103,6 +114,53 @@ export function extractDescriptorNotes(rawName: string): string[] {
   return foundDescriptors;
 }
 
+export const GENERIC_ROOT_WORDS: Set<string> = new Set([
+  "sausage",
+  "flour",
+  "sugar",
+  "oil",
+  "vinegar",
+  "cheese",
+  "pepper",
+  "milk",
+  "cream",
+  "rice",
+  "bean",
+  "beans",
+  "broth",
+  "stock",
+  "meat",
+  "beef",
+  "pork",
+  "chicken",
+  "turkey",
+  "onion",
+  "butter",
+  "salt",
+  "sauce",
+  "paste",
+  "mustard",
+  "chocolate",
+  "bread",
+  "potato",
+  "potatoes",
+  "mushroom",
+  "mushrooms",
+  "wine",
+  "pasta",
+  "noodle",
+  "noodles",
+  "syrup",
+  "tea",
+  "coffee",
+  "cereal",
+  "yogurt"
+]);
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function matchIngredient(
   query: string,
   dictionary: DictionaryIngredient[]
@@ -112,15 +170,12 @@ export function matchIngredient(
     return null;
   }
 
-  // 1. Direct match with canonical name
+  // 1. User-defined custom ingredients exact match (top priority)
   for (const item of dictionary) {
+    if (!item.user) continue;
     if (cleanIngredientName(item.name) === cleanedQuery) {
       return item;
     }
-  }
-
-  // 2. Direct match with aliases
-  for (const item of dictionary) {
     for (const alias of item.aliases) {
       if (cleanIngredientName(alias) === cleanedQuery) {
         return item;
@@ -128,21 +183,89 @@ export function matchIngredient(
     }
   }
 
-  // 3. Substring containment match: find longest matching entry
+  // 2. Built-in direct canonical name match
+  for (const item of dictionary) {
+    if (item.user) continue;
+    if (cleanIngredientName(item.name) === cleanedQuery) {
+      return item;
+    }
+  }
+
+  // 3. Built-in direct alias match
+  for (const item of dictionary) {
+    if (item.user) continue;
+    for (const alias of item.aliases) {
+      if (cleanIngredientName(alias) === cleanedQuery) {
+        return item;
+      }
+    }
+  }
+
+  // 4. Substring containment match with qualifier safety
   let bestMatch: DictionaryIngredient | null = null;
   let longestMatchedLength = 0;
+  const queryTokensArray = cleanedQuery.split(/\s+/);
+  const queryTokens = new Set(queryTokensArray);
+  const queryLastToken = queryTokensArray[queryTokensArray.length - 1];
+  const queryEndsInGenericRoot = GENERIC_ROOT_WORDS.has(queryLastToken);
 
   for (const item of dictionary) {
-    const canonicalClean = cleanIngredientName(item.name);
-    if (cleanedQuery.includes(canonicalClean) && canonicalClean.length > longestMatchedLength) {
-      bestMatch = item;
-      longestMatchedLength = canonicalClean.length;
-    }
-    for (const alias of item.aliases) {
-      const aliasClean = cleanIngredientName(alias);
-      if (cleanedQuery.includes(aliasClean) && aliasClean.length > longestMatchedLength) {
+    const candidates = [item.name, ...item.aliases];
+    for (const rawCandidate of candidates) {
+      const candidateClean = cleanIngredientName(rawCandidate);
+      if (!candidateClean) continue;
+
+      // Candidate must match on whole word boundaries
+      const regex = new RegExp(`(?:^|\\s)${escapeRegex(candidateClean)}(?:$|\\s)`);
+      if (!regex.test(cleanedQuery)) continue;
+
+      const candidateTokensArray = candidateClean.split(/\s+/);
+      const candidateTokens = new Set(candidateTokensArray);
+      const candidateLastToken = candidateTokensArray[candidateTokensArray.length - 1];
+
+      // If query ends in a generic root word (e.g. sausage, cheese), candidate must include that root
+      if (queryEndsInGenericRoot && !candidateTokens.has(queryLastToken)) {
+        continue;
+      }
+
+      // Do not collapse distinct varieties into single generic roots or shorter base categories
+      if (
+        (GENERIC_ROOT_WORDS.has(candidateClean) || GENERIC_ROOT_WORDS.has(candidateLastToken)) &&
+        candidateClean !== cleanedQuery
+      ) {
+        const extraTokens = [...queryTokens].filter((t: string): boolean => !candidateTokens.has(t));
+        if (extraTokens.length > 0) {
+          continue;
+        }
+      }
+
+      if (candidateClean.length > longestMatchedLength) {
         bestMatch = item;
-        longestMatchedLength = aliasClean.length;
+        longestMatchedLength = candidateClean.length;
+      }
+    }
+  }
+
+  if (!bestMatch && cleanedQuery.includes(" or ")) {
+    const parts = cleanedQuery.split(/\s+or\s+/);
+    const primaryPart = parts[0]?.trim();
+    const secondaryPart = parts[1]?.trim();
+
+    if (primaryPart) {
+      const match1 = matchIngredient(primaryPart, dictionary);
+      if (match1) return match1;
+    }
+    if (secondaryPart) {
+      const match2 = matchIngredient(secondaryPart, dictionary);
+      if (match2) return match2;
+    }
+    if (primaryPart && secondaryPart) {
+      const secondaryTokens = secondaryPart.split(/\s+/);
+      const trailingNoun = secondaryTokens[secondaryTokens.length - 1];
+      if (trailingNoun && !primaryPart.includes(trailingNoun)) {
+        const reconstructedPrimary = `${primaryPart} ${trailingNoun}`;
+        const matchReconstructed = matchIngredient(reconstructedPrimary, dictionary);
+        if (matchReconstructed) return matchReconstructed;
       }
     }
   }

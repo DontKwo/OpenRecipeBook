@@ -216,9 +216,9 @@ export const SettingsView: FC<SettingsViewProps> = ({
               type="color"
               value={customColor}
               aria-label="Custom color picker wheel"
-              onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-                setCustomColor(e.target.value);
-                handleAccentChange(e.target.value);
+              onChange={(colorEvent: ChangeEvent<HTMLInputElement>): void => {
+                setCustomColor(colorEvent.target.value);
+                handleAccentChange(colorEvent.target.value);
               }}
               style={{
                 width: 32,
@@ -234,11 +234,11 @@ export const SettingsView: FC<SettingsViewProps> = ({
               type="text"
               value={customColor}
               aria-label="Custom hex color code"
-              onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-                const val = e.target.value;
-                setCustomColor(val);
-                if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-                  handleAccentChange(val);
+              onChange={(textEvent: ChangeEvent<HTMLInputElement>): void => {
+                const nextHexColor = textEvent.target.value;
+                setCustomColor(nextHexColor);
+                if (/^#[0-9a-fA-F]{6}$/.test(nextHexColor)) {
+                  handleAccentChange(nextHexColor);
                 }
               }}
               placeholder="#3d7250"
@@ -281,7 +281,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
         </div>
         <div data-testid="settings-storage-file-count" style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
           {storageInfo
-            ? `${storageInfo.files.length} file(s) in current save location`
+            ? `${storageInfo.recipeFileCount ?? storageInfo.files.filter((f) => f.kind === "recipe").length} recipe file(s) in current save location`
             : ""}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
@@ -371,6 +371,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
                 data-testid="settings-transfer-files-btn"
                 disabled={isTransferring}
                 onClick={(): void => {
+                  setIsTransferring(true);
                   void handleTransferFromOldLocation();
                 }}
               >
@@ -395,6 +396,76 @@ export const SettingsView: FC<SettingsViewProps> = ({
         {folderStatus && (
           <div data-testid="settings-folder-status" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>
             {folderStatus}
+          </div>
+        )}
+
+        {storageInfo?.locationHistory && storageInfo.locationHistory.length > 0 && (
+          <div
+            data-testid="settings-location-history"
+            style={{
+              marginTop: "var(--space-2)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-2)"
+            }}
+          >
+            <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--muted)" }}>
+              Saved Location History ({storageInfo.locationHistory.length})
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {storageInfo.locationHistory.map((entry) => (
+                <div
+                  key={entry.path}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "6px 10px",
+                    borderRadius: "var(--radius-sm)",
+                    background: entry.path === storageInfo.storagePath
+                      ? "color-mix(in srgb, var(--accent) 10%, var(--surface-alt))"
+                      : "var(--surface-alt)",
+                    border: "1px solid var(--border)",
+                    fontSize: "0.8125rem",
+                    gap: 8
+                  }}
+                >
+                  <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <code style={{ fontSize: "0.75rem" }}>{entry.path}</code>
+                    {entry.path === storageInfo.storagePath && (
+                      <span style={{ marginLeft: 6, fontSize: "0.75rem", color: "var(--accent)", fontWeight: 600 }}>
+                        (Current)
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={(): void => {
+                        void navigator.clipboard?.writeText(entry.path);
+                        setFolderStatus(`Copied path: ${entry.path}`);
+                      }}
+                    >
+                      Copy Path
+                    </Button>
+                    {entry.path !== storageInfo.storagePath && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={(): void => {
+                          void applyLocationChange(entry.path);
+                        }}
+                      >
+                        Switch To
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </section>

@@ -27,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -58,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_ACTIVE_TREE = "active_tree_uri";
     private static final String KEY_PREV_TYPE = "prev_location_type";
     private static final String KEY_PREV_TREE = "prev_tree_uri";
+    private static final String KEY_LOCATION_HISTORY = "location_history_json";
 
     private WebView webView;
     private WebView printWebView;
@@ -460,6 +462,7 @@ public class MainActivity extends AppCompatActivity {
             "    fetchPage: function(url) { return callBridge('fetchUrl', [url]); }," +
             "    getStorageInfo: function() { return callBridge('getStorageInfo', []); }," +
             "    openStorageFolder: function() { return callBridge('openStorageFolder', []); }," +
+            "    getLocationHistory: function() { return callBridge('getLocationHistory', []); }," +
             "    chooseStorageFolder: function() { return callBridgeAsync('chooseStorageFolderAsync', []); }," +
             "    transferStorageFiles: function(opts) { return callBridge('transferStorageFiles', [Boolean(opts && opts.removeSource)]); }," +
             "    writeStorageFile: function(name, content) { return callBridge('writeStorageFile', [name, content]); }," +
@@ -681,6 +684,33 @@ public class MainActivity extends AppCompatActivity {
             return 0;
         }
 
+        private void recordLocationHistory(@NonNull String path) {
+            try {
+                SharedPreferences p = prefs();
+                String raw = p.getString(KEY_LOCATION_HISTORY, "[]");
+                JSONArray arr = new JSONArray(raw);
+                JSONArray updated = new JSONArray();
+                JSONObject current = new JSONObject();
+                current.put("path", path);
+                current.put("lastUsedAt", formatIsoUtc(System.currentTimeMillis()));
+                updated.put(current);
+                for (int i = 0; i < arr.length() && updated.length() < 20; i++) {
+                    JSONObject item = arr.getJSONObject(i);
+                    if (!path.equals(item.optString("path", ""))) {
+                        updated.put(item);
+                    }
+                }
+                p.edit().putString(KEY_LOCATION_HISTORY, updated.toString()).apply();
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public String getLocationHistory() {
+            SharedPreferences p = prefs();
+            return p.getString(KEY_LOCATION_HISTORY, "[]");
+        }
+
         public JSONObject applyChosenTreeUri(@NonNull String nextTreeStr) {
             SharedPreferences p = prefs();
             String oldTree = p.getString(KEY_ACTIVE_TREE, null);
@@ -694,6 +724,8 @@ public class MainActivity extends AppCompatActivity {
                     .putString(KEY_PREV_TREE, oldTree != null ? oldTree : "")
                     .putString(KEY_ACTIVE_TREE, nextTreeStr)
                     .apply();
+                recordLocationHistory(currentDisplay);
+                recordLocationHistory(nextDisplay);
             }
 
             JSONObject res = new JSONObject();
@@ -917,6 +949,7 @@ public class MainActivity extends AppCompatActivity {
                         res.put("previousFileCount", countFilesInLocation(prevType, prevTree));
                     }
                 }
+                res.put("locationHistory", new JSONArray(p.getString(KEY_LOCATION_HISTORY, "[]")));
 
                 res.put("files", filesArray);
                 return res.toString();
@@ -1015,38 +1048,113 @@ public class MainActivity extends AppCompatActivity {
             File dir = getDefaultRecipesDir();
             String displayPath = activeTree != null ? describeTreeUri(activeTree) : dir.getAbsolutePath();
             boolean launched = false;
-            try {
-                Uri docUri = activeTree != null
-                    ? DocumentsContract.buildDocumentUriUsingTree(activeTree, DocumentsContract.getTreeDocumentId(activeTree))
-                    : Uri.parse(
-                        "content://com.android.externalstorage.documents/document/" +
-                        URLEncoder.encode("primary:Android/data/org.openrecipebook.app/files/recipes", "UTF-8")
-                    );
-                Intent intent = new Intent(Intent.ACTION_VIEW);
-                intent.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                context.startActivity(intent);
-                launched = true;
-            } catch (Exception ignored) {
+
+            // Strategy 1: Active SAF Tree document viewing
+            if (activeTree != null) {
                 try {
-                    Intent fallback = new Intent(Intent.ACTION_VIEW);
-                    fallback.setDataAndType(Uri.fromFile(dir), "resource/folder");
-                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    context.startActivity(fallback);
+                    String docId = DocumentsContract.getTreeDocumentId(activeTree);
+                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(activeTree, docId);
+                    Intent intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                    context.startActivity(intent);
                     launched = true;
-                } catch (Exception ignored2) {
-                    // Android 11+ restricts external apps opening Android/data directly
+                } catch (Exception ignored) {
+                }
+
+                if (!launched) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(activeTree, "resource/folder");
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        context.startActivity(intent);
+                        launched = true;
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                if (!launched) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, activeTree);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        context.startActivity(intent);
+                        launched = true;
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                if (!launched) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, activeTree);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        context.startActivity(intent);
+                        launched = true;
+                    } catch (Exception ignored) {
+                    }
                 }
             }
+
+            // Strategy 2: FileProvider for local recipes folder
+            if (!launched) {
+                try {
+                    Uri contentUri = FileProvider.getUriForFile(
+                        context,
+                        context.getPackageName() + ".fileprovider",
+                        dir
+                    );
+                    Intent intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(contentUri, DocumentsContract.Document.MIME_TYPE_DIR);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    context.startActivity(intent);
+                    launched = true;
+                } catch (Exception ignored) {
+                }
+            }
+
+            // Strategy 3: Android Files app category launcher
+            if (!launched) {
+                try {
+                    Intent filesIntent = new Intent(Intent.ACTION_MAIN);
+                    filesIntent.addCategory(Intent.CATEGORY_APP_FILES);
+                    filesIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(filesIntent);
+                    launched = true;
+                } catch (Exception ignored) {
+                }
+            }
+
+            // Strategy 4: Explicit known file manager package launch
+            if (!launched) {
+                String[] knownPackages = new String[] {
+                    "com.google.android.apps.nbu.files",
+                    "com.google.android.documentsui",
+                    "com.android.documentsui",
+                    "com.sec.android.app.myfiles"
+                };
+                for (String pkg : knownPackages) {
+                    try {
+                        Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (launchIntent != null) {
+                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            context.startActivity(launchIntent);
+                            launched = true;
+                            break;
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
             try {
                 JSONObject res = new JSONObject();
-                res.put("ok", true);
+                res.put("ok", launched);
                 res.put("storagePath", displayPath);
                 res.put(
                     "message",
                     launched
                         ? "Opened folder: " + displayPath
-                        : "Storage folder: " + displayPath
+                        : "Storage folder path: " + displayPath
                 );
                 return res.toString();
             } catch (Exception e) {

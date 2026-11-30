@@ -53,7 +53,6 @@ import {
   syncLibraryWithStorage,
   writeRecipeToStorage,
   deleteRecipeFromStorage,
-  writeLibraryMetadataToStorage,
   type AddStorageFilesResult
 } from "../domain/storage/recipeStorageService";
 import {
@@ -112,24 +111,7 @@ function AppContent(): ReactElement {
   } | null>(null);
 
   const persistMetadataToStorage = async (): Promise<void> => {
-    try {
-      const [cols, meals, lists, storedCombos, ingredients] = await Promise.all([
-        db.collections.toArray(),
-        db.mealPlan.toArray(),
-        db.shoppingLists.toArray(),
-        db.combos.toArray(),
-        db.userIngredients.toArray()
-      ]);
-      await writeLibraryMetadataToStorage({
-        collections: cols,
-        mealPlan: meals,
-        shoppingLists: lists,
-        combos: storedCombos,
-        userIngredients: ingredients
-      });
-    } catch {
-      // Ignore metadata write failure
-    }
+    // Metadata file removed from recipe folder per user request to keep folder clean
   };
 
   const refreshAllData = async (): Promise<void> => {
@@ -140,11 +122,35 @@ function AppContent(): ReactElement {
       let allStored = await db.recipes.toArray();
       const syncResult = await syncLibraryWithStorage(allStored);
 
-      if (syncResult.importedRecipes.length > 0) {
+      const hasPendingTransfer = Boolean(
+        syncResult.storageInfo.previousStoragePath &&
+        syncResult.storageInfo.previousStoragePath !== syncResult.storageInfo.storagePath
+      );
+
+      if (hasPendingTransfer) {
+        // Prune recipes not present on disk in active storage directory
+        const activeDiskIds = new Set<string>();
+        for (const file of syncResult.storageInfo.files) {
+          if (file.kind === "recipe" && file.recipeId) {
+            activeDiskIds.add(file.recipeId);
+          }
+        }
+        for (const storedRecipe of allStored) {
+          if (!activeDiskIds.has(storedRecipe.id)) {
+            await db.recipes.delete(storedRecipe.id);
+          }
+        }
         for (const imported of syncResult.importedRecipes) {
           await db.recipes.put(imported);
         }
         allStored = await db.recipes.toArray();
+      } else {
+        if (syncResult.importedRecipes.length > 0) {
+          for (const imported of syncResult.importedRecipes) {
+            await db.recipes.put(imported);
+          }
+          allStored = await db.recipes.toArray();
+        }
       }
 
       if (syncResult.restoredMetadata) {
@@ -166,12 +172,16 @@ function AppContent(): ReactElement {
         }
       }
 
-      if (allStored.length === 0) {
+      const hasSeededInitial = await db.settings.get("has_seeded_initial_recipes");
+      if (allStored.length === 0 && !hasSeededInitial && !hasPendingTransfer) {
         for (const sample of SAMPLE_RECIPES) {
           await db.recipes.put(sample);
           await writeRecipeToStorage(sample);
         }
+        await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
         allStored = await db.recipes.toArray();
+      } else if (!hasSeededInitial && allStored.length > 0) {
+        await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
       } else {
         // Sync photoIds and sample courses for bundled sample recipes
         const sampleMap = new Map(SAMPLE_RECIPES.map((s: Recipe): [string, Recipe] => [s.id, s]));
@@ -1096,6 +1106,8 @@ function AppContent(): ReactElement {
             recipes={recipes}
             collections={collections}
             combos={combos}
+            userIngredients={userIngredients}
+            onOpenUserIngredients={(): void => setShowUserIngredientsModal(true)}
             onAddTotalsToShoppingList={handleAddTotalsToShoppingList}
             onSaveCombo={async (combo: Combo): Promise<void> => {
               await db.combos.put(combo);
