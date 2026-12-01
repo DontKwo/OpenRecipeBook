@@ -195,8 +195,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentStepIndex, allSteps.length, activeDrawer, onClose]);
 
-  const progressPercent =
-    allSteps.length > 0 ? Math.round(((currentStepIndex + 1) / allSteps.length) * 100) : 0;
+  const stepFraction = (currentStepIndex + 1) / Math.max(allSteps.length, 1);
+  const progressPercent = allSteps.length > 0 ? Math.round(stepFraction * 100) : 0;
 
   const totalIngredientsCount = recipe.ingredientGroups.reduce(
     (acc: number, g): number => acc + g.items.length,

@@ -1,8 +1,14 @@
 import React, { type ReactNode } from "react";
 
+const INLINE_TOKEN_PATTERN = [
+  "(\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s\\)]+|mailto:[^\\s\\)]+)\\))",
+  "(\\*\\*([^*]+)\\*\\*)",
+  "(\\*([^*]+)\\*)",
+  "(_([^_]+)_)"
+].join("|");
+
 export function renderInlineContent(text: string): ReactNode[] {
-  const tokenRegex =
-    /(\[([^\]]+)\]\((https?:\/\/[^\s\)]+|mailto:[^\s\)]+)\))|(\*\*([^*]+)\*\*)|(\*([^*]+)\*)|(_([^_]+)_)/g;
+  const tokenRegex = new RegExp(INLINE_TOKEN_PATTERN, "g");
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -62,10 +68,10 @@ export function RichText({ text, content = "", className = "", style }: RichText
           .split("\n")
           .map((l: string): string => l.trim())
           .filter(Boolean);
-        const isBulletList =
-          lines.length > 0 && lines.every((l: string): boolean => /^[-*]\s+/.test(l));
-        const isNumberedList =
-          lines.length > 0 && lines.every((l: string): boolean => /^\d+\.\s+/.test(l));
+        const isBulletLine = (lineText: string): boolean => /^[-*]\s+/.test(lineText);
+        const isNumberedLine = (lineText: string): boolean => /^\d+\.\s+/.test(lineText);
+        const isBulletList = lines.length > 0 && lines.every(isBulletLine);
+        const isNumberedList = lines.length > 0 && lines.every(isNumberedLine);
 
         if (isBulletList) {
           return (

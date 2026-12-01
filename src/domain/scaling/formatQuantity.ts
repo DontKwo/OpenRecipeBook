@@ -209,14 +209,14 @@ export function parseScaleMultiplier(input: string): number | null {
   if (!cleaned) return null;
   if (cleaned.includes("/")) {
     const parts = cleaned.split("/");
-    const num = parseFloat(parts[0]);
-    const den = parseFloat(parts[1]);
-    if (!isNaN(num) && !isNaN(den) && den !== 0) {
-      const val = num / den;
-      return val > 0 && val <= 50 ? Math.round(val * 100) / 100 : null;
+    const numeratorValue = parseFloat(parts[0]);
+    const denominatorValue = parseFloat(parts[1]);
+    if (!isNaN(numeratorValue) && !isNaN(denominatorValue) && denominatorValue !== 0) {
+      const ratioValue = numeratorValue / denominatorValue;
+      return ratioValue > 0 && ratioValue <= 50 ? Math.round(ratioValue * 100) / 100 : null;
     }
   }
-  const val = parseFloat(cleaned);
-  if (isNaN(val) || val <= 0 || val > 50) return null;
-  return Math.round(val * 100) / 100;
+  const parsedMultiplier = parseFloat(cleaned);
+  if (isNaN(parsedMultiplier) || parsedMultiplier <= 0 || parsedMultiplier > 50) return null;
+  return Math.round(parsedMultiplier * 100) / 100;
 }

@@ -199,8 +199,8 @@ export function parseRecipeKeeperHtml(
       const tags: string[] = [];
       const keywordsEl = el.querySelector('[itemprop="keywords"]');
       if (keywordsEl) {
-        const val = keywordsEl.getAttribute("content") || keywordsEl.textContent || "";
-        const splitTags = val.split(/[,;]/).map((t: string): string => t.trim()).filter(Boolean);
+        const keywordText = keywordsEl.getAttribute("content") || keywordsEl.textContent || "";
+        const splitTags = keywordText.split(/[,;]/).map((tag: string): string => tag.trim()).filter(Boolean);
         tags.push(...splitTags);
       }
 
@@ -310,9 +310,9 @@ export function parseRecipeKeeperHtml(
     const ratingMatch = /<[^>]+itemprop=["']ratingValue["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
     let rating: RecipeRating = 0;
     if (ratingMatch) {
-      const val = parseFloat((ratingMatch[1] || ratingMatch[2] || "").trim());
-      if (!isNaN(val)) {
-        rating = Math.min(5, Math.max(0, Math.round(val))) as RecipeRating;
+      const parsedRating = parseFloat((ratingMatch[1] || ratingMatch[2] || "").trim());
+      if (!isNaN(parsedRating)) {
+        rating = Math.min(5, Math.max(0, Math.round(parsedRating))) as RecipeRating;
       }
     }
 

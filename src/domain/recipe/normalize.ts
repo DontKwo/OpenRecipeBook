@@ -66,10 +66,8 @@ export function normalizeIngredient(sourceItem: Ingredient, fallbackId: string):
 }
 
 export function normalizeRecipe(sourceRecipe: Recipe): Recipe {
-  const derivedTotal =
-    sourceRecipe.totalMinutes ||
-    (sourceRecipe.prepMinutes || 0) + (sourceRecipe.cookMinutes || 0) ||
-    undefined;
+  const combinedMinutes = (sourceRecipe.prepMinutes || 0) + (sourceRecipe.cookMinutes || 0);
+  const derivedTotal = sourceRecipe.totalMinutes || combinedMinutes || undefined;
 
   const normalizedIngredientGroups: IngredientGroup[] = sourceRecipe.ingredientGroups.map(
     (group: IngredientGroup): IngredientGroup => {

@@ -31,12 +31,13 @@ const UI_NOISE_REGEX = /^(?:jump to recipe|print recipe|pin recipe|save recipe|s
 const FRAC_AND_DIGIT_PREFIX_REGEX = /^(?:\d+[\d\s\/\.\-]*|[\u00BD\u00BC\u00BE\u2153\u2154\u215B\u215C\u215D\u215E\u2155\u2156\u2157\u2158\u2159\u215A])/;
 const QUANTITY_ONLY_LINE_REGEX = /^(?:[\[\]()\s]*(?:\d+(?:[\s\-/]+\d+|\.\d+)?|[\u00BD\u00BC\u00BE\u2153\u2154\u215B\u215C\u215D\u215E\u2155-\u215A]))(?:\s*(?:cups?|tbsp\.?|tablespoons?|tsp\.?|teaspoons?|oz|ounces?|lbs?|pounds?|grams?|g|kg|ml|l|cloves?|cans?|packages?|pkgs?|sticks?|sprigs?|bunches?|slices?|heads?|stalks?|pinch|dash))?$/i;
 const INGREDIENT_UNIT_HINT_REGEX = /\b(?:cups?|tbsp\.?|tablespoons?|tsp\.?|teaspoons?|oz|ounces?|lbs?|pounds?|cloves?|grams?|kg|ml|cans?|packages?|pkgs?|sticks?|sprigs?|bunches?|slices?|heads?|stalks?|pinch|dash)\b/i;
+const STEP_HEADER_ONLY_REGEX = new RegExp("^step\\s*#?\\s*\\d+$", "i");
 
 function parseTimeString(timeText: string): number | undefined {
   if (!timeText) return undefined;
   if (/PT/i.test(timeText)) {
-    const val = parseIsoDuration(timeText);
-    return val > 0 ? val : undefined;
+    const parsedMinutes = parseIsoDuration(timeText);
+    return parsedMinutes > 0 ? parsedMinutes : undefined;
   }
   const match = TIME_REGEX.exec(timeText.trim());
   if (!match) return undefined;
@@ -61,7 +62,7 @@ function looksLikeNumberedDirection(line: string): boolean {
 }
 
 function looksLikeStandaloneStepHeader(line: string): boolean {
-  return /^step\s*#?\s*\d+$/i.test(line.trim());
+  return STEP_HEADER_ONLY_REGEX.test(line.trim());
 }
 
 function stripStepPrefix(line: string): string {

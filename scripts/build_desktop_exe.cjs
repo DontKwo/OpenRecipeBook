@@ -153,14 +153,14 @@ namespace OpenRecipeBookHost
                 Console.WriteLine("SELF_TEST_OK " + baseUrl);
                 Console.Out.Flush();
                 cts.Cancel();
-                try { listener.Stop(); } catch { }
+                SafeStopListener(listener);
                 return 0;
             }
             if (!string.IsNullOrEmpty(screenshotPath))
             {
                 CaptureHeadlessScreenshot(baseUrl, screenshotPath);
                 cts.Cancel();
-                try { listener.Stop(); } catch { }
+                SafeStopListener(listener);
                 return 0;
             }
             if (headless)
@@ -184,8 +184,34 @@ namespace OpenRecipeBookHost
 
             LaunchDesktopWindow(baseUrl);
             cts.Cancel();
-            try { listener.Stop(); } catch { }
+            SafeStopListener(listener);
             return 0;
+        }
+
+        private static bool IsNull(object value)
+        {
+            return object.ReferenceEquals(value, null);
+        }
+
+        private static bool HasValue(object value)
+        {
+            return !object.ReferenceEquals(value, null);
+        }
+
+        private static void SafeStopListener(TcpListener listener)
+        {
+            try
+            {
+                listener.Stop();
+            }
+            catch (ObjectDisposedException ex)
+            {
+                Trace.WriteLine(ex.Message);
+            }
+            catch (SocketException ex)
+            {
+                Trace.WriteLine(ex.Message);
+            }
         }
 
         private static void CaptureHeadlessScreenshot(string baseUrl, string outputPath)
@@ -216,7 +242,7 @@ namespace OpenRecipeBookHost
                 };
                 using (Process proc = Process.Start(psi))
                 {
-                    if (proc == null)
+                    if (IsNull(proc))
                     {
                         throw new InvalidOperationException("Failed to launch headless browser.");
                     }
@@ -225,7 +251,7 @@ namespace OpenRecipeBookHost
             }
             finally
             {
-                try { Directory.Delete(tempProfile, true); } catch { }
+                try { Directory.Delete(tempProfile, true); } catch (Exception ex) { Trace.WriteLine(ex.Message); }
             }
             if (!File.Exists(targetPng) || new FileInfo(targetPng).Length < 1000)
             {
@@ -259,7 +285,7 @@ namespace OpenRecipeBookHost
                         {
                             var ser = new JavaScriptSerializer();
                             var obj = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(cfg, Encoding.UTF8));
-                            if (obj != null && obj.ContainsKey("storagePath") && obj["storagePath"] != null)
+                            if (HasValue(obj) && obj.ContainsKey("storagePath") && HasValue(obj["storagePath"]))
                             {
                                 string configured = obj["storagePath"].ToString().Trim();
                                 if (!string.IsNullOrEmpty(configured))
@@ -289,7 +315,7 @@ namespace OpenRecipeBookHost
                 {
                     var ser = new JavaScriptSerializer();
                     var obj = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(cfg, Encoding.UTF8));
-                    if (obj != null && obj.ContainsKey("previousStoragePath") && obj["previousStoragePath"] != null)
+                    if (HasValue(obj) && obj.ContainsKey("previousStoragePath") && HasValue(obj["previousStoragePath"]))
                     {
                         string prev = obj["previousStoragePath"].ToString().Trim();
                         if (!string.IsNullOrEmpty(prev) && !string.Equals(Path.GetFullPath(prev), Path.GetFullPath(activeDir), StringComparison.OrdinalIgnoreCase))
@@ -327,7 +353,7 @@ namespace OpenRecipeBookHost
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream stream = asm.GetManifestResourceStream("app-assets.zip"))
             {
-                if (stream == null)
+                if (IsNull(stream))
                 {
                     throw new InvalidOperationException("Embedded app-assets.zip resource is missing.");
                 }
@@ -364,7 +390,7 @@ namespace OpenRecipeBookHost
                 };
                 using (Process proc = Process.Start(psi))
                 {
-                    if (proc != null)
+                    if (HasValue(proc))
                     {
                         proc.WaitForExit();
                         return;
@@ -388,7 +414,7 @@ namespace OpenRecipeBookHost
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { Trace.WriteLine(ex.Message); }
                 keeper.Width = 420;
                 keeper.Height = 160;
                 keeper.StartPosition = FormStartPosition.CenterScreen;
@@ -782,7 +808,7 @@ namespace OpenRecipeBookHost
                             return null;
                         }
                     });
-                    if (paths == null || paths.Length == 0)
+                    if (IsNull(paths) || paths.Length == 0)
                     {
                         return ser.Serialize(new Dictionary<string, object> { { "ok", false }, { "canceled", true } });
                     }
@@ -918,12 +944,12 @@ namespace OpenRecipeBookHost
                     try
                     {
                         var parsed = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(fi.FullName, Encoding.UTF8));
-                        if (parsed != null)
+                        if (HasValue(parsed))
                         {
                             if (parsed.ContainsKey("format") && string.Equals(Convert.ToString(parsed["format"]), "openrecipebook-recipe", StringComparison.Ordinal) && parsed.ContainsKey("recipe"))
                             {
                                 var rec = parsed["recipe"] as Dictionary<string, object>;
-                                if (rec != null)
+                                if (HasValue(rec))
                                 {
                                     if (rec.ContainsKey("id")) recipeId = Convert.ToString(rec["id"]);
                                     if (rec.ContainsKey("title")) recipeTitle = Convert.ToString(rec["title"]);
@@ -996,7 +1022,7 @@ namespace OpenRecipeBookHost
 
         private static string GetStr(Dictionary<string, object> map, string key)
         {
-            if (map != null && map.ContainsKey(key) && map[key] != null)
+            if (HasValue(map) && map.ContainsKey(key) && HasValue(map[key]))
             {
                 return map[key].ToString();
             }
@@ -1039,7 +1065,7 @@ namespace OpenRecipeBookHost
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
             t.Join();
-            if (captured != null) throw captured;
+            if (HasValue(captured)) throw captured;
             return result;
         }
 

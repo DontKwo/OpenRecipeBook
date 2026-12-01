@@ -56,10 +56,9 @@ export function rationalToNumber(item: Rational): number {
 
 export function addRationals(firstItem: Rational, secondItem: Rational): Rational {
   const commonDenominator = firstItem.denominator * secondItem.denominator;
-  const combinedNumerator =
-    firstItem.numerator * secondItem.denominator +
-    secondItem.numerator * firstItem.denominator;
-  return createRational(combinedNumerator, commonDenominator);
+  const scaledFirst = firstItem.numerator * secondItem.denominator;
+  const scaledSecond = secondItem.numerator * firstItem.denominator;
+  return createRational(scaledFirst + scaledSecond, commonDenominator);
 }
 
 export function multiplyRational(item: Rational, multiplier: number | Rational): Rational {

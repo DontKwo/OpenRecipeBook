@@ -184,8 +184,17 @@ export const ComponentGallery: FC = (): ReactElement => {
                     justifyContent: "center",
                     color: "rgba(36, 30, 27, 0.7)"
                   }}
-                  dangerouslySetInnerHTML={{ __html: placeholder.svgContent }}
-                />
+                >
+                  <img
+                    src={`data:image/svg+xml;utf8,${encodeURIComponent(
+                      placeholder.svgContent
+                        .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
+                        .replace(/currentColor/g, "#241e1b")
+                    )}`}
+                    alt={`${courseName} illustration`}
+                    style={{ width: "64px", height: "64px", opacity: 0.75 }}
+                  />
+                </div>
                 <div style={{ padding: "var(--space-2) var(--space-3)", textAlign: "center", fontWeight: 600 }}>
                   {courseName}
                 </div>

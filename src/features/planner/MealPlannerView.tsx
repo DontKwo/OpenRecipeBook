@@ -723,10 +723,9 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                           }}
                           onDrop={(e): void => {
                             e.preventDefault();
-                            const mealId =
-                              e.dataTransfer.getData("application/x-openrecipebook-meal") ||
-                              e.dataTransfer.getData("text/plain") ||
-                              draggedMealId;
+                            const droppedMeal = e.dataTransfer.getData("application/x-openrecipebook-meal");
+                            const fallbackText = e.dataTransfer.getData("text/plain");
+                            const mealId = droppedMeal || fallbackText || draggedMealId;
                             handleDropMeal(mealId, day.dateStr, slotName);
                           }}
                         >

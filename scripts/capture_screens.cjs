@@ -157,11 +157,13 @@ async function capture(ws, filename) {
 }
 
 function findBrowserExecutable() {
+  const programFiles = process.env.PROGRAMFILES;
+  const programFilesX86 = process.env["PROGRAMFILES(X86)"];
   const candidates = [
     process.env.CHROME_BIN,
-    path.join(process.env.PROGRAMFILES || "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"), // # noqa: 91
-    path.join(process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe"), // # noqa: 91
-    path.join(process.env.PROGRAMFILES || "C:\\Program Files", "Microsoft", "Edge", "Application", "msedge.exe") // # noqa: 91
+    programFiles ? path.join(programFiles, "Google", "Chrome", "Application", "chrome.exe") : null,
+    programFilesX86 ? path.join(programFilesX86, "Microsoft", "Edge", "Application", "msedge.exe") : null,
+    programFiles ? path.join(programFiles, "Microsoft", "Edge", "Application", "msedge.exe") : null
   ].filter(Boolean);
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;

@@ -145,12 +145,12 @@ export function convertIngredientUnitSystem(
       return formatConverted(ml, "ml", effective, options);
     }
     if (canonicalUnit === "quart") {
-      const l = Math.round(numericValue * 0.946352946 * 100) / 100;
-      return formatConverted(l, "l", effective, options);
+      const liters = Math.round(numericValue * 0.946352946 * 100) / 100;
+      return formatConverted(liters, "l", effective, options);
     }
     if (canonicalUnit === "gallon") {
-      const l = Math.round(numericValue * 3.785411784 * 100) / 100;
-      return formatConverted(l, "l", effective, options);
+      const liters = Math.round(numericValue * 3.785411784 * 100) / 100;
+      return formatConverted(liters, "l", effective, options);
     }
 
     // Weight conversions (NIST Handbook 44 exact definitions)
@@ -234,18 +234,18 @@ function formatConverted(
   };
 }
 
+const FAHRENHEIT_STEP_REGEX = new RegExp("(\\d+)\\s*°F\\b", "gi");
+const CELSIUS_STEP_REGEX = new RegExp("(\\d+)\\s*°C\\b", "gi");
+
 export function convertStepTemperatures(stepText: string, targetSystem: UnitSystem): string {
   if (targetSystem === "metric") {
-    // 350°F -> 177°C
-    return stepText.replace(/(\d+)\s*°F\b/gi, (_match, degreesF) => {
+    return stepText.replace(FAHRENHEIT_STEP_REGEX, (_match: string, degreesF: string): string => {
       const celsius = convertFahrenheitToCelsius(parseInt(degreesF, 10));
       return `${celsius}°C`;
     });
-  } else {
-    // 180°C -> 356°F
-    return stepText.replace(/(\d+)\s*°C\b/gi, (_match, degreesC) => {
-      const fahrenheit = convertCelsiusToFahrenheit(parseInt(degreesC, 10));
-      return `${fahrenheit}°F`;
-    });
   }
+  return stepText.replace(CELSIUS_STEP_REGEX, (_match: string, degreesC: string): string => {
+    const fahrenheit = convertCelsiusToFahrenheit(parseInt(degreesC, 10));
+    return `${fahrenheit}°F`;
+  });
 }
