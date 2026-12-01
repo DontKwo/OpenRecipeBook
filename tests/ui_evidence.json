@@ -839,6 +839,33 @@
       "test_node_id": "playwright::print_studio::print_studio.opt_page_break",
       "sequence_number": 1012,
       "screen_state_id": "print_studio"
+    },
+    {
+      "control_id": "print_studio.sort_rating",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "playwright::print_studio::print_studio.sort_rating",
+      "sequence_number": 1013,
+      "screen_state_id": "print_studio"
+    },
+    {
+      "control_id": "print_studio.opt_ratings",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "playwright::print_studio::print_studio.opt_ratings",
+      "sequence_number": 1014,
+      "screen_state_id": "print_studio"
+    },
+    {
+      "control_id": "print_studio.doc_link",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "playwright::print_studio::print_studio.doc_link",
+      "sequence_number": 1015,
+      "screen_state_id": "print_studio"
     }
   ]
 }

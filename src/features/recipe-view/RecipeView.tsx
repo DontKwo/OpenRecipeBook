@@ -392,6 +392,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
           <img
             src={resolvePhotoUrl(recipe.photoIds[0])}
             alt={recipe.title}
+            referrerPolicy="no-referrer"
             className={styles.heroImage}
             onError={(): void => setHeroImageFailed(true)}
           />
@@ -400,11 +401,10 @@ export const RecipeView: FC<RecipeViewProps> = ({
             className={styles.heroFallback}
             style={{ background: getCoursePlaceholder(recipe.courses?.[0]).gradient }}
           >
-            <div
+            <img
               className={styles.heroPlaceholderSvg}
-              dangerouslySetInnerHTML={{
-                __html: getCoursePlaceholder(recipe.courses?.[0]).svgContent
-              }}
+              src={`data:image/svg+xml;utf8,${encodeURIComponent(getCoursePlaceholder(recipe.courses?.[0]).svgContent)}`}
+              alt=""
             />
           </div>
         )}
@@ -539,9 +539,9 @@ export const RecipeView: FC<RecipeViewProps> = ({
                 value={scaleInputText}
                 aria-label="Recipe scale multiplier (e.g. 1.22x)"
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-                  const val = e.target.value;
-                  setScaleInputText(val);
-                  const parsed = parseScaleMultiplier(val);
+                  const rawScaleInput = e.target.value;
+                  setScaleInputText(rawScaleInput);
+                  const parsed = parseScaleMultiplier(rawScaleInput);
                   if (parsed !== null) {
                     setMultiplier(parsed);
                   }

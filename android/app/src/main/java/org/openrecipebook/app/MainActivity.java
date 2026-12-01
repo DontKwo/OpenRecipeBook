@@ -1,10 +1,13 @@
 package org.openrecipebook.app;
 
 import android.annotation.SuppressLint;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -27,7 +30,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -171,7 +173,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         assetLoader = new WebViewAssetLoader.Builder()
@@ -485,6 +487,17 @@ public class MainActivity extends AppCompatActivity {
         return super.onKeyDown(keyCode, event);
     }
 
+    public static File resolveDefaultRecipesDir(@NonNull Context ctx) {
+        File base = ctx.getExternalFilesDir("recipes");
+        if (base == null) {
+            base = new File(ctx.getFilesDir(), "recipes");
+        }
+        if (!base.exists()) {
+            base.mkdirs();
+        }
+        return base;
+    }
+
     public static class NativeBridge {
         private final Context context;
 
@@ -504,14 +517,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         private File getDefaultRecipesDir() {
-            File base = context.getExternalFilesDir("recipes");
-            if (base == null) {
-                base = new File(context.getFilesDir(), "recipes");
-            }
-            if (!base.exists()) {
-                base.mkdirs();
-            }
-            return base;
+            return resolveDefaultRecipesDir(context);
         }
 
         private static String describeTreeUri(@NonNull Uri treeUri) {
@@ -1042,120 +1048,182 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        private boolean tryStartTargetedActivity(@NonNull Intent intent) {
+            try {
+                if (intent.resolveActivity(context.getPackageManager()) == null) {
+                    return false;
+                }
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(intent);
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
+        private boolean tryLaunchUriInDocumentsUi(@NonNull Uri targetUri, @NonNull String mimeType, int extraFlags) {
+            String[] preferredPackages = new String[] {
+                "com.google.android.documentsui",
+                "com.android.documentsui",
+                "com.sec.android.app.myfiles"
+            };
+            PackageManager pm = context.getPackageManager();
+            for (String pkg : preferredPackages) {
+                Intent pkgIntent = new Intent(Intent.ACTION_VIEW);
+                pkgIntent.setDataAndType(targetUri, mimeType);
+                pkgIntent.setPackage(pkg);
+                pkgIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | extraFlags);
+                if (tryStartTargetedActivity(pkgIntent)) {
+                    return true;
+                }
+            }
+
+            Intent baseIntent = new Intent(Intent.ACTION_VIEW);
+            baseIntent.setDataAndType(targetUri, mimeType);
+            baseIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | extraFlags);
+            List<ResolveInfo> matches = pm.queryIntentActivities(baseIntent, 0);
+            for (ResolveInfo info : matches) {
+                if (info.activityInfo == null) continue;
+                String pkg = info.activityInfo.packageName;
+                if ("com.google.android.apps.nbu.files".equals(pkg)) continue;
+                Intent explicit = new Intent(baseIntent);
+                explicit.setComponent(new ComponentName(pkg, info.activityInfo.name));
+                if (tryStartTargetedActivity(explicit)) {
+                    return true;
+                }
+            }
+            return tryStartTargetedActivity(baseIntent);
+        }
+
+        private boolean tryLaunchFolderPickerAtUri(@NonNull Uri initialUri, int extraFlags) {
+            String[] docUiPackages = new String[] {
+                "com.google.android.documentsui",
+                "com.android.documentsui"
+            };
+            for (String pkg : docUiPackages) {
+                Intent browseIntent = new Intent(Intent.ACTION_VIEW, initialUri);
+                browseIntent.setPackage(pkg);
+                browseIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | extraFlags);
+                if (tryStartTargetedActivity(browseIntent)) {
+                    return true;
+                }
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                for (String pkg : docUiPackages) {
+                    Intent docIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    docIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    docIntent.setType("*/*");
+                    docIntent.setPackage(pkg);
+                    docIntent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri);
+                    docIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | extraFlags);
+                    if (tryStartTargetedActivity(docIntent)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private boolean trySamsungMyFilesPath(@NonNull String absolutePath) {
+            Intent samsungIntent = new Intent("samsung.myfiles.intent.action.OPEN_PATH");
+            samsungIntent.setPackage("com.sec.android.app.myfiles");
+            samsungIntent.putExtra("path", absolutePath);
+            return tryStartTargetedActivity(samsungIntent);
+        }
+
         @JavascriptInterface
         public String openStorageFolder() {
             Uri activeTree = getActiveTreeUri();
             File dir = getDefaultRecipesDir();
             String displayPath = activeTree != null ? describeTreeUri(activeTree) : dir.getAbsolutePath();
-            boolean launched = false;
+            boolean launchedExactFolder = false;
+            boolean launchedFilesFallback = false;
+            int readGrantFlags =
+                Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
 
-            // Strategy 1: Active SAF Tree document viewing
+            // Strategy 1: Open the exact chosen SAF directory inside DocumentsUI / native viewer
             if (activeTree != null) {
+                String docId = null;
                 try {
-                    String docId = DocumentsContract.getTreeDocumentId(activeTree);
-                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(activeTree, docId);
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    intent.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-                    context.startActivity(intent);
-                    launched = true;
+                    docId = DocumentsContract.getTreeDocumentId(activeTree);
                 } catch (Exception ignored) {
+                    docId = null;
                 }
+                Uri docUri = (docId != null && !docId.isEmpty())
+                    ? DocumentsContract.buildDocumentUriUsingTree(activeTree, docId)
+                    : activeTree;
 
-                if (!launched) {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                        intent.setDataAndType(activeTree, "resource/folder");
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(intent);
-                        launched = true;
-                    } catch (Exception ignored) {
-                    }
+                if (docId != null && docId.startsWith("primary:")) {
+                    String absPath = "/storage/emulated/0/" + docId.substring("primary:".length());
+                    launchedExactFolder = trySamsungMyFilesPath(absPath);
                 }
-
-                if (!launched) {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_VIEW, activeTree);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(intent);
-                        launched = true;
-                    } catch (Exception ignored) {
-                    }
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchUriInDocumentsUi(docUri, DocumentsContract.Document.MIME_TYPE_DIR, readGrantFlags);
                 }
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchUriInDocumentsUi(docUri, "resource/folder", readGrantFlags);
+                }
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchFolderPickerAtUri(docUri, readGrantFlags);
+                }
+            } else {
+                // Strategy 2: Open our app Recipes DocumentsProvider root or directory directly in Files UI
+                String authority = context.getPackageName() + ".documents";
+                Uri rootUri = DocumentsContract.buildRootUri(authority, RecipeDocumentsProvider.ROOT_ID);
+                Uri treeUri = DocumentsContract.buildTreeDocumentUri(authority, RecipeDocumentsProvider.ROOT_DOC_ID);
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, RecipeDocumentsProvider.ROOT_DOC_ID);
+                Uri rawDocUri = DocumentsContract.buildDocumentUri(authority, RecipeDocumentsProvider.ROOT_DOC_ID);
 
-                if (!launched) {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, activeTree);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(intent);
-                        launched = true;
-                    } catch (Exception ignored) {
-                    }
+                launchedExactFolder = tryLaunchUriInDocumentsUi(rootUri, DocumentsContract.Root.MIME_TYPE_ITEM, readGrantFlags);
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchUriInDocumentsUi(docUri, DocumentsContract.Document.MIME_TYPE_DIR, readGrantFlags);
+                }
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchUriInDocumentsUi(rawDocUri, DocumentsContract.Document.MIME_TYPE_DIR, readGrantFlags);
+                }
+                if (!launchedExactFolder && dir.getAbsolutePath().startsWith("/storage/emulated/")) {
+                    launchedExactFolder = trySamsungMyFilesPath(dir.getAbsolutePath());
+                }
+                if (!launchedExactFolder) {
+                    launchedExactFolder = tryLaunchFolderPickerAtUri(docUri, readGrantFlags);
                 }
             }
 
-            // Strategy 2: FileProvider for local recipes folder
-            if (!launched) {
-                try {
-                    Uri contentUri = FileProvider.getUriForFile(
-                        context,
-                        context.getPackageName() + ".fileprovider",
-                        dir
-                    );
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    intent.setDataAndType(contentUri, DocumentsContract.Document.MIME_TYPE_DIR);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    context.startActivity(intent);
-                    launched = true;
-                } catch (Exception ignored) {
-                }
-            }
-
-            // Strategy 3: Android Files app category launcher
-            if (!launched) {
-                try {
-                    Intent filesIntent = new Intent(Intent.ACTION_MAIN);
-                    filesIntent.addCategory(Intent.CATEGORY_APP_FILES);
-                    filesIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    context.startActivity(filesIntent);
-                    launched = true;
-                } catch (Exception ignored) {
-                }
-            }
-
-            // Strategy 4: Explicit known file manager package launch
-            if (!launched) {
-                String[] knownPackages = new String[] {
-                    "com.google.android.apps.nbu.files",
-                    "com.google.android.documentsui",
-                    "com.android.documentsui",
-                    "com.sec.android.app.myfiles"
-                };
-                for (String pkg : knownPackages) {
-                    try {
+            // Strategy 3: Generic Android Files app fallback only when direct folder intents fail
+            if (!launchedExactFolder) {
+                Intent filesIntent = new Intent(Intent.ACTION_MAIN);
+                filesIntent.addCategory(Intent.CATEGORY_APP_FILES);
+                launchedFilesFallback = tryStartTargetedActivity(filesIntent);
+                if (!launchedFilesFallback) {
+                    String[] knownPackages = new String[] {
+                        "com.google.android.documentsui",
+                        "com.android.documentsui",
+                        "com.sec.android.app.myfiles",
+                        "com.google.android.apps.nbu.files"
+                    };
+                    for (String pkg : knownPackages) {
                         Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(pkg);
-                        if (launchIntent != null) {
-                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            context.startActivity(launchIntent);
-                            launched = true;
+                        if (launchIntent != null && tryStartTargetedActivity(launchIntent)) {
+                            launchedFilesFallback = true;
                             break;
                         }
-                    } catch (Exception ignored) {
                     }
                 }
             }
 
             try {
                 JSONObject res = new JSONObject();
-                res.put("ok", launched);
+                res.put("ok", launchedExactFolder || launchedFilesFallback);
                 res.put("storagePath", displayPath);
-                res.put(
-                    "message",
-                    launched
-                        ? "Opened folder: " + displayPath
-                        : "Storage folder path: " + displayPath
-                );
+                if (launchedExactFolder) {
+                    res.put("message", "Opened folder: " + displayPath);
+                } else if (launchedFilesFallback) {
+                    res.put("message", "Opened Files app (location: " + displayPath + ")");
+                } else {
+                    res.put("message", "Storage folder path: " + displayPath);
+                }
                 return res.toString();
             } catch (Exception e) {
                 return buildErrorResponse("Unable to open folder");
@@ -1180,37 +1248,58 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public String fetchUrl(String targetUrl) {
             try {
-                URL url = new URL(targetUrl);
-                String protocol = url.getProtocol();
-                if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
-                    return buildErrorResponse("Unsupported URL scheme");
-                }
-                String host = url.getHost();
-                if (host == null || host.isEmpty()) {
-                    return buildErrorResponse("Missing URL host");
-                }
-                InetAddress address = InetAddress.getByName(host);
-                if (
-                    address.isLoopbackAddress() ||
-                    address.isLinkLocalAddress() ||
-                    address.isSiteLocalAddress() ||
-                    address.isAnyLocalAddress()
-                ) {
-                    return buildErrorResponse("Blocked private or local address");
+                String currentUrl = targetUrl;
+                HttpURLConnection conn = null;
+                int status = 0;
+
+                for (int hop = 0; hop < 6; hop++) {
+                    URL url = new URL(currentUrl);
+                    String protocol = url.getProtocol();
+                    if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
+                        return buildErrorResponse("Unsupported URL scheme");
+                    }
+                    String host = url.getHost();
+                    if (host == null || host.isEmpty()) {
+                        return buildErrorResponse("Missing URL host");
+                    }
+                    InetAddress address = InetAddress.getByName(host);
+                    if (
+                        address.isLoopbackAddress() ||
+                        address.isLinkLocalAddress() ||
+                        address.isSiteLocalAddress() ||
+                        address.isAnyLocalAddress()
+                    ) {
+                        return buildErrorResponse("Blocked private or local address");
+                    }
+
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(15000);
+                    conn.setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+                    );
+                    conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                    conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+                    status = conn.getResponseCode();
+
+                    if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                        String location = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (location == null || location.trim().isEmpty()) {
+                            break;
+                        }
+                        currentUrl = new URL(url, location).toString();
+                        continue;
+                    }
+                    break;
                 }
 
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(12000);
-                conn.setReadTimeout(12000);
-                conn.setRequestProperty(
-                    "User-Agent",
-                    "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
-                );
-                conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-                conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
-                int status = conn.getResponseCode();
+                if (conn == null) {
+                    return buildErrorResponse("No connection established");
+                }
                 InputStream in = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
                 StringBuilder sb = new StringBuilder();
                 if (in != null) {
@@ -1225,6 +1314,7 @@ public class MainActivity extends AppCompatActivity {
                 JSONObject res = new JSONObject();
                 res.put("ok", status >= 200 && status < 300);
                 res.put("status", status);
+                res.put("finalUrl", currentUrl);
                 res.put("html", sb.toString());
                 if (status < 200 || status >= 300) {
                     res.put("error", "HTTP " + status);

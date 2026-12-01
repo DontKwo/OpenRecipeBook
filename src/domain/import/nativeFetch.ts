@@ -11,6 +11,7 @@ export type FetchFailureReason =
 export interface FetchPageResult {
   ok: boolean;
   html?: string;
+  finalUrl?: string;
   status?: number;
   error?: string;
   unsupportedInBrowser?: boolean;
@@ -29,7 +30,7 @@ export interface ImportUrlResult {
 interface NativeElectronWindow {
   nativeApi?: {
     isElectron: boolean;
-    fetchPage: (url: string) => Promise<{ ok: boolean; html?: string; status?: number; error?: string }>;
+    fetchPage: (url: string) => Promise<{ ok: boolean; html?: string; finalUrl?: string; status?: number; error?: string }>;
   };
 }
 
@@ -96,7 +97,7 @@ export async function fetchRecipePage(targetUrl: string): Promise<FetchPageResul
     try {
       const response = await electronWindow.nativeApi.fetchPage(targetUrl);
       if (response.ok && response.html) {
-        return { ok: true, html: response.html, status: response.status };
+        return { ok: true, html: response.html, finalUrl: response.finalUrl || targetUrl, status: response.status };
       }
       const classified = classifyHttpFailure(response.status, response.html, response.error);
       return {
@@ -117,9 +118,9 @@ export async function fetchRecipePage(targetUrl: string): Promise<FetchPageResul
   if (androidWindow.AndroidBridge?.fetchUrl) {
     try {
       const raw = androidWindow.AndroidBridge.fetchUrl(targetUrl);
-      const parsed = JSON.parse(raw) as { ok?: boolean; status?: number; html?: string; error?: string };
+      const parsed = JSON.parse(raw) as { ok?: boolean; status?: number; finalUrl?: string; html?: string; error?: string };
       if (parsed.ok && parsed.html) {
-        return { ok: true, html: parsed.html, status: parsed.status };
+        return { ok: true, html: parsed.html, finalUrl: parsed.finalUrl || targetUrl, status: parsed.status };
       }
       const classified = classifyHttpFailure(parsed.status, parsed.html, parsed.error);
       return {
@@ -141,7 +142,7 @@ export async function fetchRecipePage(targetUrl: string): Promise<FetchPageResul
     try {
       const response = await capacitorWindow.Capacitor.Plugins.CapacitorHttp.get({ url: targetUrl });
       if (response.status >= 200 && response.status < 300 && response.data) {
-        return { ok: true, html: response.data, status: response.status };
+        return { ok: true, html: response.data, finalUrl: targetUrl, status: response.status };
       }
       const classified = classifyHttpFailure(response.status, response.data);
       return {
@@ -167,7 +168,9 @@ export async function fetchRecipePage(targetUrl: string): Promise<FetchPageResul
   };
 }
 
-export async function importRecipesFromUrl(targetUrl: string): Promise<ImportUrlResult> {
+export async function importRecipesFromUrl(rawUrl: string): Promise<ImportUrlResult> {
+  const trimmedUrl = rawUrl.trim();
+  const targetUrl = /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : `https://${trimmedUrl}`;
   const fetchResult = await fetchRecipePage(targetUrl);
   if (!fetchResult.ok || !fetchResult.html) {
     return {
@@ -180,7 +183,8 @@ export async function importRecipesFromUrl(targetUrl: string): Promise<ImportUrl
     };
   }
 
-  const recipes = extractRecipesFromHtml(fetchResult.html);
+  const resolvedUrl = fetchResult.finalUrl || targetUrl;
+  const recipes = extractRecipesFromHtml(fetchResult.html, resolvedUrl);
   if (recipes.length === 0) {
     const looksPaywalled = /(subscribe to continue|create a free account|enable javascript|captcha)/i.test(fetchResult.html);
     return {
@@ -195,7 +199,7 @@ export async function importRecipesFromUrl(targetUrl: string): Promise<ImportUrl
   }
 
   for (const recipe of recipes) {
-    recipe.sourceUrl = targetUrl;
+    recipe.sourceUrl = resolvedUrl;
   }
 
   return { ok: true, recipes, status: fetchResult.status };

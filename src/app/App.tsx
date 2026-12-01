@@ -1446,6 +1446,7 @@ function AppContent(): ReactElement {
         <CookbookBuilderModal
           recipes={recipes}
           collections={collections}
+          userIngredients={userIngredients}
           initialCollectionId={cookbookInitialCollectionId}
           initialRecipeId={cookbookInitialRecipeId}
           onClose={(): void => {

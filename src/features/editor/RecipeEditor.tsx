@@ -15,6 +15,7 @@ import { parseIngredient } from "../../domain/scaling/parseIngredient";
 import { importRecipesFromUrl } from "../../domain/import/nativeFetch";
 import { extractRecipesFromHtml } from "../../domain/import/jsonld";
 import { parsePlainTextRecipe } from "../../domain/import/textRecipeParser";
+import { resolvePhotoUrl } from "../../domain/recipe/photoPipeline";
 import { LinkIcon, CameraIcon, FileTextIcon, PlusIcon, TrashIcon, ChevronUp, ChevronDown, CheckIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -65,6 +66,10 @@ interface DraftState {
   rating: RecipeRating;
   sourceUrl: string;
   sourceName: string;
+  photoIds?: string[];
+  nutrition?: Record<string, string>;
+  categories?: string[];
+  servingsLabel?: string;
   ingredients: IngredientRow[];
   directions: DirectionRow[];
 }
@@ -153,6 +158,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
   const [rating, setRating] = useState<RecipeRating>(initialRecipe?.rating || 0);
   const [sourceUrl, setSourceUrl] = useState<string>(initialRecipe?.sourceUrl || "");
   const [sourceName, setSourceName] = useState<string>(initialRecipe?.sourceName || "");
+  const [photoIds, setPhotoIds] = useState<string[]>(initialRecipe?.photoIds || []);
+  const [nutrition, setNutrition] = useState<Record<string, string> | undefined>(initialRecipe?.nutrition);
+  const [categories, setCategories] = useState<string[]>(initialRecipe?.categories || []);
+  const [servingsLabel, setServingsLabel] = useState<string | undefined>(initialRecipe?.servingsLabel);
 
   const [ingredients, setIngredients] = useState<IngredientRow[]>(() => buildInitialIngredients(initialRecipe));
   const [directions, setDirections] = useState<DirectionRow[]>(() => buildInitialDirections(initialRecipe));
@@ -201,6 +210,18 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         setRating(parsed.rating);
         setSourceUrl(parsed.sourceUrl);
         setSourceName(parsed.sourceName);
+        if (parsed.photoIds && parsed.photoIds.length > 0) {
+          setPhotoIds(parsed.photoIds);
+        }
+        if (parsed.nutrition) {
+          setNutrition(parsed.nutrition);
+        }
+        if (parsed.categories && parsed.categories.length > 0) {
+          setCategories(parsed.categories);
+        }
+        if (parsed.servingsLabel) {
+          setServingsLabel(parsed.servingsLabel);
+        }
         if (parsed.ingredients && parsed.ingredients.length > 0) {
           setIngredients(parsed.ingredients);
         }
@@ -230,6 +251,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       rating,
       sourceUrl,
       sourceName,
+      photoIds,
+      nutrition,
+      categories,
+      servingsLabel,
       ingredients,
       directions
     };
@@ -252,6 +277,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     rating,
     sourceUrl,
     sourceName,
+    photoIds,
+    nutrition,
+    categories,
+    servingsLabel,
     ingredients,
     directions
   ]);
@@ -260,10 +289,15 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     if (recipe.title) setTitle(recipe.title);
     if (recipe.description) setDescription(recipe.description);
     if (recipe.servings) setServings(recipe.servings);
+    if (recipe.servingsLabel) setServingsLabel(recipe.servingsLabel);
     if (recipe.prepMinutes !== undefined) setPrepMinutes(recipe.prepMinutes);
     if (recipe.cookMinutes !== undefined) setCookMinutes(recipe.cookMinutes);
     if (recipe.courses && recipe.courses.length > 0) setCourses(recipe.courses);
+    if (recipe.categories && recipe.categories.length > 0) setCategories(recipe.categories);
     if (recipe.tags && recipe.tags.length > 0) setTags(recipe.tags);
+    if (recipe.rating && recipe.rating > 0) setRating(recipe.rating);
+    if (recipe.photoIds && recipe.photoIds.length > 0) setPhotoIds([...recipe.photoIds]);
+    if (recipe.nutrition) setNutrition({ ...recipe.nutrition });
     if (recipe.sourceUrl) setSourceUrl(recipe.sourceUrl);
     if (recipe.sourceName) setSourceName(recipe.sourceName);
     if (recipe.notes) setNotes(recipe.notes);
@@ -620,19 +654,21 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       sourceUrl: sourceUrl.trim() || undefined,
       sourceName: sourceName.trim() || undefined,
       servings: servings || 4,
+      servingsLabel,
       prepMinutes,
       cookMinutes,
       ingredientGroups,
       directionGroups,
+      nutrition,
       notes: notes.trim() || undefined,
       cookLog: initialRecipe?.cookLog || [],
       courses: courses.length > 0 ? courses : ["Dinner"],
-      categories: initialRecipe?.categories || [],
+      categories,
       collectionIds: selectedCollectionIds,
       tags: tags,
       rating,
       favorite: initialRecipe?.favorite || false,
-      photoIds: initialRecipe?.photoIds || [],
+      photoIds,
       disallowedSubstitutions: initialRecipe?.disallowedSubstitutions || {},
       createdAt: initialRecipe?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -750,6 +786,40 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         onChange={(e: ChangeEvent<HTMLInputElement>): void => setTitle(e.target.value)}
         required
       />
+
+      {photoIds.length > 0 && (
+        <div
+          data-testid="editor-imported-photo-card"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-3)",
+            padding: "var(--space-3)",
+            borderRadius: "var(--radius-md)",
+            border: "1px solid var(--border)",
+            background: "var(--surface-alt)"
+          }}
+        >
+          <img
+            src={resolvePhotoUrl(photoIds[0])}
+            alt={title || "Imported recipe preview"}
+            referrerPolicy="no-referrer"
+            style={{ width: 88, height: 66, objectFit: "cover", borderRadius: "var(--radius-sm)", flexShrink: 0 }}
+          />
+          <div style={{ flex: 1, minWidth: 0, fontSize: "0.8125rem", color: "var(--muted)" }}>
+            <div style={{ fontWeight: 600, color: "var(--text)" }}>Recipe Photo Attached</div>
+            <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{photoIds[0]}</div>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={(): void => setPhotoIds([])}
+          >
+            Remove
+          </Button>
+        </div>
+      )}
 
       {/* Meta Grid */}
       <div className={styles.section}>

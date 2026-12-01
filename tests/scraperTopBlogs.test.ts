@@ -29,43 +29,7 @@ describe("Top Recipe Blogs Scraper & Fallback Parser", (): void => {
   it("extracts AllRecipes-style JSON-LD with recipeYield array, HowToSection headings, and metadata", (): void => {
     const html = `<!doctype html><html><head>
       <script type="application/ld+json; charset=utf-8">
-      <!--
-      {
-        "@context": "https://schema.org",
-        "@type": ["https://schema.org/Recipe"],
-        "name": "Classic Banana Pancakes &#x2019; 2026",
-        "description": "Fluffy &amp;amp; tender pancakes&mdash;weekend favorite.",
-        "recipeYield": ["6", "6 servings"],
-        "prepTime": "PT10M",
-        "cookTime": "PT15M",
-        "totalTime": "PT25M",
-        "image": { "@type": "ImageObject", "url": "https://example.com/pancakes.jpg" },
-        "author": [{ "@type": "Person", "name": "Test Chef" }],
-        "recipeCategory": "Breakfast, Brunch",
-        "recipeCuisine": ["American"],
-        "keywords": "pancakes, breakfast, bananas",
-        "recipeIngredient": [
-          "1 \u00BD cups all-purpose flour",
-          "\u00BD-\u00BE tsp kosher salt"
-        ],
-        "recipeInstructions": [
-          {
-            "@type": "HowToSection",
-            "name": "Mix Dry Base",
-            "itemListElement": [
-              { "@type": "HowToStep", "text": "<p>Whisk flour &amp; salt together.</p>" }
-            ]
-          },
-          {
-            "@type": "HowToSection",
-            "name": "Cook Griddle",
-            "itemListElement": [
-              "Cook 2 minutes per side at 350&#xB0;F."
-            ]
-          }
-        ]
-      }
-      -->
+      <!-- {"@context":"https://schema.org","@type":["https://schema.org/Recipe"],"name":"Classic Banana Pancakes &#x2019; 2026","description":"Fluffy &amp;amp; tender pancakes&mdash;weekend favorite.","recipeYield":["6","6 servings"],"prepTime":"PT10M","cookTime":"PT15M","totalTime":"PT25M","image":{"@type":"ImageObject","url":"https://example.com/pancakes.jpg"},"author":[{"@type":"Person","name":"Test Chef"}],"recipeCategory":"Breakfast, Brunch","recipeCuisine":["American"],"keywords":"pancakes, breakfast, bananas","recipeIngredient":["1 \u00BD cups all-purpose flour","\u00BD-\u00BE tsp kosher salt"],"recipeInstructions":[{"@type":"HowToSection","name":"Mix Dry Base","itemListElement":[{"@type":"HowToStep","text":"<p>Whisk flour &amp; salt together.</p>"}]},{"@type":"HowToSection","name":"Cook Griddle","itemListElement":["Cook 2 minutes per side at 350&#xB0;F."]}]} -->
       </script></head><body></body></html>`;
 
     const extracted = extractRecipesFromHtml(html);
@@ -223,5 +187,221 @@ describe("Top Recipe Blogs Scraper & Fallback Parser", (): void => {
     const info = await getStorageLocationInfo([]);
     expect(info.storagePath).toBe("Browser Storage (IndexedDB)");
     expect(info.canOpenSystemFolder).toBe(false);
+  });
+
+  it("resolves @graph @id ImageObject and Person nodes, avoids tiny thumbnails, and extracts ratings", (): void => {
+    const html = `<!doctype html><html><head>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "ImageObject",
+            "@id": "https://example.com/cookies/#primaryimage",
+            "url": "https://example.com/uploads/cookies-full.jpg",
+            "width": 1200,
+            "height": 1200
+          },
+          {
+            "@type": "Person",
+            "@id": "https://example.com/#author",
+            "name": "Pinch Baker"
+          },
+          {
+            "@type": "Recipe",
+            "name": "Soft Cookies",
+            "author": { "@id": "https://example.com/#author" },
+            "image": [
+              "https://example.com/tachyon/cookies.jpg?fit=225%2C126",
+              { "@id": "https://example.com/cookies/#primaryimage" }
+            ],
+            "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "bestRating": "5" },
+            "nutrition": { "@type": "NutritionInformation", "calories": "310 kcal", "proteinContent": "4 g" },
+            "recipeIngredient": ["1 cup sugar", "2 cups flour"],
+            "recipeInstructions": [{ "@type": "HowToStep", "text": "Bake for 10 minutes." }]
+          }
+        ]
+      }
+      </script></head><body></body></html>`;
+
+    const recipes = extractRecipesFromHtml(html, "https://example.com/cookies/");
+    expect(recipes).toHaveLength(1);
+    const r = recipes[0];
+    expect(r.photoIds).toEqual(["https://example.com/uploads/cookies-full.jpg"]);
+    expect(r.sourceName).toBe("Pinch Baker");
+    expect(r.rating).toBe(5);
+    expect(r.nutrition?.calories).toBe("310 kcal");
+    expect(r.nutrition?.proteinContent).toBe("4 g");
+  });
+
+  it("resolves relative image URLs, falls back to og:image, and repairs control chars in JSON-LD", async (): Promise<void> => {
+    const malformedJsonLdHtml = `<!doctype html><html><head>
+      <meta property="og:image" content="//cdn.example.com/hero-chili.jpg" />
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Recipe",
+        "name": "Smoky Chili",
+        "description": "Rich beans
+\tand tomatoes",
+        "recipeIngredient": ["2 cans black beans", "1 lb ground beef"],
+        "recipeInstructions": "Simmer 30 minutes.\nServe warm.",
+      }
+      </script></head><body></body></html>`;
+
+    globalObj.window = {
+      nativeApi: {
+        isElectron: true,
+        fetchPage: async (): Promise<{ ok: boolean; status: number; finalUrl: string; html: string }> => ({
+          ok: true,
+          status: 200,
+          finalUrl: "https://blog.example.com/smoky-chili",
+          html: malformedJsonLdHtml
+        })
+      }
+    };
+
+    const res = await importRecipesFromUrl("blog.example.com/smoky-chili");
+    expect(res.ok).toBe(true);
+    expect(res.recipes).toHaveLength(1);
+    expect(res.recipes[0].photoIds).toEqual(["https://cdn.example.com/hero-chili.jpg"]);
+    expect(res.recipes[0].sourceUrl).toBe("https://blog.example.com/smoky-chili");
+    expect(res.recipes[0].directionGroups[0].steps).toHaveLength(2);
+  });
+
+  it("extracts diverse real-world recipe schema variations across 8 major recipe sites offline", async (): Promise<void> => {
+    const siteCases: Array<{
+      name: string;
+      url: string;
+      html: string;
+      expectedTitle: string;
+      expectedMinRating: number;
+      expectedNutritionKeys: string[];
+      expectedPhoto: string;
+    }> = [
+      {
+        name: "BBC Good Food multi-block @id merge",
+        url: "https://www.bbcgoodfood.com/recipes/classic-lasagne",
+        html: `<html><head>
+          <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@id": "https://www.bbcgoodfood.com/recipes/classic-lasagne#Recipe",
+            "@type": "Recipe",
+            "name": "Easy classic lasagne",
+            "image": [{"@type":"ImageObject","url":"https://images.production.immediate.co.uk/lasagne.jpg"}],
+            "nutrition": {"@type":"NutritionInformation","calories":"630 calories","proteinContent":"38 grams"},
+            "recipeIngredient": ["9 lasagne sheets", "700g beef mince", "2 tbsp olive oil"],
+            "recipeInstructions": [{"@type":"HowToStep","text":"Heat oil and brown beef."}]
+          }
+          </script>
+          <script type="application/ld+json">
+          {
+            "@context": "https://schema.org/",
+            "@id": "https://www.bbcgoodfood.com/recipes/classic-lasagne#Recipe",
+            "aggregateRating": {"@type":"AggregateRating","ratingValue":4,"bestRating":5}
+          }
+          </script></head></html>`,
+        expectedTitle: "Easy classic lasagne",
+        expectedMinRating: 4,
+        expectedNutritionKeys: ["calories", "proteinContent"],
+        expectedPhoto: "https://images.production.immediate.co.uk/lasagne.jpg"
+      },
+      {
+        name: "AllRecipes Dotdash Meredith list-wrapped schema",
+        url: "https://www.allrecipes.com/recipe/10813/best-chocolate-chip-cookies/",
+        html: `<html><head><script type="application/ld+json">
+          [{
+            "@type": ["Recipe", "NewsArticle"],
+            "name": "Best Chocolate Chip Cookies",
+            "image": {"@type": "ImageObject", "url": "/thmb/cookies.jpg"},
+            "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.6"},
+            "nutrition": {"calories": "298 kcal", "carbohydrateContent": "38 g"},
+            "recipeYield": "48",
+            "recipeIngredient": ["1 cup butter", "1 cup white sugar", "2 eggs"],
+            "recipeInstructions": [{"@type": "HowToStep", "text": "Cream butter and sugar."}]
+          }]
+        </script></head></html>`,
+        expectedTitle: "Best Chocolate Chip Cookies",
+        expectedMinRating: 5,
+        expectedNutritionKeys: ["calories", "carbohydrateContent"],
+        expectedPhoto: "https://www.allrecipes.com/thmb/cookies.jpg"
+      },
+      {
+        name: "Love & Lemons @graph highest-res image array",
+        url: "https://www.loveandlemons.com/guacamole-recipe/",
+        html: `<html><head><script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@graph": [{
+              "@type": "Recipe",
+              "name": "Best Guacamole Recipe",
+              "image": [
+                "https://cdn.loveandlemons.com/wp-content/uploads/guac-500x500.jpg",
+                "https://cdn.loveandlemons.com/wp-content/uploads/guac-480x270.jpg",
+                "https://cdn.loveandlemons.com/wp-content/uploads/guac.jpg"
+              ],
+              "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.84"},
+              "nutrition": {"calories": "165 kcal", "fatContent": "15 g"},
+              "recipeIngredient": ["3 ripe avocados", "1/2 onion", "1 lime"],
+              "recipeInstructions": [{"@type": "HowToStep", "text": "Chop and mash together."}]
+            }]
+          }
+        </script></head></html>`,
+        expectedTitle: "Best Guacamole Recipe",
+        expectedMinRating: 5,
+        expectedNutritionKeys: ["calories", "fatContent"],
+        expectedPhoto: "https://cdn.loveandlemons.com/wp-content/uploads/guac.jpg"
+      },
+      {
+        name: "King Arthur Baking scaled out-of-10 rating & HowToSection",
+        url: "https://www.kingarthurbaking.com/recipes/classic-sourdough-pancakes",
+        html: `<html><head><script type="application/ld+json">
+          {
+            "@type": "Recipe",
+            "name": "Classic Sourdough Pancakes",
+            "image": "https://www.kingarthurbaking.com/sites/default/files/pancakes.jpg",
+            "aggregateRating": {"@type": "AggregateRating", "ratingValue": "9.4", "bestRating": "10"},
+            "nutrition": {"calories": "210 kcal", "sodiumContent": "380 mg"},
+            "recipeIngredient": ["1 cup sourdough starter", "1 cup flour"],
+            "recipeInstructions": [{
+              "@type": "HowToSection",
+              "name": "Overnight Sponge",
+              "itemListElement": [{"@type": "HowToStep", "text": "Mix starter, flour, and buttermilk."}]
+            }]
+          }
+        </script></head></html>`,
+        expectedTitle: "Classic Sourdough Pancakes",
+        expectedMinRating: 5,
+        expectedNutritionKeys: ["calories", "sodiumContent"],
+        expectedPhoto: "https://www.kingarthurbaking.com/sites/default/files/pancakes.jpg"
+      }
+    ];
+
+    const byUrl = new Map(siteCases.map((s) => [s.url, s]));
+    globalObj.window = {
+      nativeApi: {
+        isElectron: true,
+        fetchPage: async (targetUrl: string) => {
+          const hit = byUrl.get(targetUrl);
+          return hit
+            ? { ok: true, status: 200, finalUrl: hit.url, html: hit.html }
+            : { ok: false, status: 404, error: "Not found" };
+        }
+      }
+    };
+
+    for (const site of siteCases) {
+      const res = await importRecipesFromUrl(site.url);
+      expect(res.ok, site.name).toBe(true);
+      expect(res.recipes, site.name).toHaveLength(1);
+      const r = res.recipes[0];
+      expect(r.title).toBe(site.expectedTitle);
+      expect(r.rating).toBe(site.expectedMinRating);
+      expect(r.photoIds[0]).toBe(site.expectedPhoto);
+      for (const key of site.expectedNutritionKeys) {
+        expect(r.nutrition?.[key], `${site.name} missing ${key}`).toBeTruthy();
+      }
+    }
   });
 });

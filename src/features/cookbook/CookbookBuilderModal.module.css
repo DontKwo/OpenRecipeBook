@@ -267,29 +267,12 @@
     display: none;
   }
 
-  .mobileHideInRecipes {
-    display: none;
-  }
-
-  .mobileHideInOptions {
-    display: none;
-  }
-
   .previewScroll {
     padding: var(--space-3);
   }
 
-  .paperSheet {
-    padding: var(--space-4);
-  }
-
-  .paperTwoCol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
   .quickChip {
-    min-height: 44px;
+    min-height: 40px;
     padding: 6px 12px;
   }
 

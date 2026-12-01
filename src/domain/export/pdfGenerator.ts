@@ -1,319 +1,305 @@
-import type { Recipe } from "../recipe/types";
-import type { CookbookOptions } from "./cookbookGenerator";
+import type { Recipe, DictionaryIngredient } from "../recipe/types";
+import { resolvePhotoUrl } from "../recipe/photoPipeline";
+import {
+  buildCookbookDocumentLayout,
+  PDF_PAGE_HEIGHT,
+  PDF_PAGE_WIDTH,
+  sanitizePdfText,
+  type CookbookDocumentLayout,
+  type CookbookLayoutOptions,
+  type EmbeddedPdfImage,
+  type PdfDrawOp,
+  type PdfFontKey
+} from "./pdfLayout";
 
-type PdfFontKey = "F1" | "F2" | "F3";
-
-interface TextStyle {
-  font: PdfFontKey;
-  size: number;
-  leading: number;
-  indent: number;
-}
-
-const PAGE_WIDTH = 612;
-const PAGE_HEIGHT = 792;
-const MARGIN_X = 50;
-const MARGIN_TOP = 56;
-const MARGIN_BOTTOM = 54;
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
-
-const FRACTION_REPLACEMENTS: Array<[RegExp, string]> = [
-  [/\u00BD/g, "1/2"],
-  [/\u00BC/g, "1/4"],
-  [/\u00BE/g, "3/4"],
-  [/\u2153/g, "1/3"],
-  [/\u2154/g, "2/3"],
-  [/\u215B/g, "1/8"],
-  [/\u215C/g, "3/8"],
-  [/\u215D/g, "5/8"],
-  [/\u215E/g, "7/8"],
-  [/\u00B0/g, " deg "],
-  [/[\u2018\u2019]/g, "'"],
-  [/[\u201C\u201D]/g, '"'],
-  [/[\u2013\u2014]/g, "-"],
-  [/\u2022/g, "*"]
-];
-
-// Normalize Unicode text to safe 7-bit printable ASCII for standard Type1 PDF fonts.
-export function sanitizePdfText(raw: string): string {
-  let out = raw || "";
-  for (const [pattern, replacement] of FRACTION_REPLACEMENTS) {
-    out = out.replace(pattern, replacement);
-  }
-  return out
-    .replace(/\r?\n/g, " ")
-    .replace(/[^\x20-\x7E]/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
+export { sanitizePdfText };
 
 function escapePdfLiteral(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-function estimateCharWidth(fontSize: number, bold: boolean): number {
-  return fontSize * (bold ? 0.54 : 0.49);
+function estimateTextWidthPt(text: string, size: number, font: PdfFontKey): number {
+  const coeff = font === "F2" ? 0.49 : font === "F4" ? 0.52 : font === "F5" ? 0.47 : 0.44;
+  return text.length * size * coeff;
 }
 
-function wrapText(text: string, maxWidthPt: number, fontSize: number, bold: boolean): string[] {
-  const clean = sanitizePdfText(text);
-  if (!clean) return [];
-  const charW = estimateCharWidth(fontSize, bold);
-  const maxChars = Math.max(12, Math.floor(maxWidthPt / charW));
-  const words = clean.split(" ");
-  const lines: string[] = [];
-  let current = "";
-
-  for (const word of words) {
-    if (!current) {
-      current = word;
-      continue;
-    }
-    if (`${current} ${word}`.length <= maxChars) {
-      current = `${current} ${word}`;
-    } else {
-      lines.push(current);
-      current = word;
-    }
+function drawStarPolygon(cx: number, cy: number, outerR: number, filled: boolean): string[] {
+  const innerR = outerR * 0.42;
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = Math.PI / 2 + (i * Math.PI) / 5;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    pts.push(`${px.toFixed(2)} ${py.toFixed(2)} ${i === 0 ? "m" : "l"}`);
   }
-  if (current) {
-    lines.push(current);
-  }
-  return lines;
+  return [
+    "q",
+    filled ? "0.84 0.54 0.12 rg" : "0.82 0.84 0.82 RG 0.7 w",
+    ...pts,
+    filled ? "f" : "s",
+    "Q"
+  ];
 }
 
-class PdfPageBuilder {
-  public readonly pages: string[] = [];
-  private ops: string[] = [];
-  private cursorY: number = PAGE_HEIGHT - MARGIN_TOP;
-
-  constructor() {
-    this.startPage();
+function renderDrawOp(op: PdfDrawOp, imageAliasMap: Map<string, string>): string[] {
+  if (op.kind === "rect") {
+    const lines = ["q"];
+    if (op.fillRgb) lines.push(`${op.fillRgb} rg`);
+    if (op.strokeRgb) lines.push(`${op.strokeRgb} RG`);
+    lines.push(`${(op.lineWidth ?? 0.8).toFixed(2)} w`);
+    lines.push(`${op.x.toFixed(2)} ${op.y.toFixed(2)} ${op.width.toFixed(2)} ${op.height.toFixed(2)} re`);
+    if (op.fillRgb && op.strokeRgb) lines.push("B");
+    else if (op.fillRgb) lines.push("f");
+    else lines.push("S");
+    lines.push("Q");
+    return lines;
   }
 
-  public startPage(): void {
-    if (this.ops.length > 0 || this.pages.length > 0) {
-      if (this.ops.length > 0) {
-        this.pages.push(this.ops.join("\n"));
-      }
+  if (op.kind === "line") {
+    return [
+      "q",
+      `${op.strokeRgb} RG`,
+      `${op.lineWidth.toFixed(2)} w`,
+      `${op.x1.toFixed(2)} ${op.y1.toFixed(2)} m`,
+      `${op.x2.toFixed(2)} ${op.y2.toFixed(2)} l`,
+      "S",
+      "Q"
+    ];
+  }
+
+  if (op.kind === "text") {
+    const clean = sanitizePdfText(op.text);
+    if (!clean) return [];
+    let x = op.x;
+    const estWidth = estimateTextWidthPt(clean, op.size, op.font);
+    if (op.align === "center") {
+      x -= estWidth / 2;
+    } else if (op.align === "right") {
+      x -= estWidth;
     }
-    this.ops = [];
-    this.cursorY = PAGE_HEIGHT - MARGIN_TOP;
+    return [
+      "BT",
+      `/${op.font} ${op.size.toFixed(2)} Tf`,
+      `${op.rgb} rg`,
+      `1 0 0 1 ${Math.max(18, x).toFixed(2)} ${op.y.toFixed(2)} Tm`,
+      `(${escapePdfLiteral(clean)}) Tj`,
+      "ET"
+    ];
   }
 
-  public hasContentOnCurrentPage(): boolean {
-    return this.ops.length > 0;
-  }
-
-  public ensureSpace(neededHeight: number): void {
-    if (this.cursorY - neededHeight < MARGIN_BOTTOM) {
-      this.startPage();
+  if (op.kind === "stars") {
+    const out: string[] = [];
+    const r = op.size * 0.45;
+    const step = op.size * 1.15;
+    const count = Math.min(5, Math.max(0, Math.round(op.rating)));
+    for (let i = 0; i < 5; i += 1) {
+      out.push(...drawStarPolygon(op.x + r + i * step, op.y + r * 0.6, r, i < count));
     }
+    return out;
   }
 
-  public addSpacer(points: number): void {
-    this.cursorY -= points;
+  if (op.kind === "image") {
+    const alias = imageAliasMap.get(op.recipeId);
+    if (!alias) return [];
+    return [
+      "q",
+      `${op.width.toFixed(2)} 0 0 ${op.height.toFixed(2)} ${op.x.toFixed(2)} ${op.y.toFixed(2)} cm`,
+      `/${alias} Do`,
+      "Q"
+    ];
   }
 
-  public addRule(colorRgb: string = "0.75 0.78 0.76"): void {
-    this.ensureSpace(12);
-    const y = this.cursorY.toFixed(1);
-    this.ops.push(`${colorRgb} RG 0.6 w ${MARGIN_X} ${y} m ${(PAGE_WIDTH - MARGIN_X).toFixed(1)} ${y} l S 0 0 0 RG`);
-    this.cursorY -= 10;
-  }
-
-  public drawTextAt(x: number, y: number, text: string, font: PdfFontKey, size: number, colorRgb: string = "0.1 0.12 0.1"): void {
-    const clean = escapePdfLiteral(sanitizePdfText(text));
-    if (!clean) return;
-    this.ops.push(`BT ${colorRgb} rg /${font} ${size} Tf 1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} Tm (${clean}) Tj ET`);
-  }
-
-  public addParagraph(text: string, style: TextStyle, colorRgb: string = "0.1 0.12 0.1"): void {
-    const availWidth = CONTENT_WIDTH - style.indent;
-    const lines = wrapText(text, availWidth, style.size, style.font === "F2");
-    for (const line of lines) {
-      this.ensureSpace(style.leading);
-      this.drawTextAt(MARGIN_X + style.indent, this.cursorY, line, style.font, style.size, colorRgb);
-      this.cursorY -= style.leading;
-    }
-  }
-
-  public finalize(title: string): string[] {
-    if (this.ops.length > 0 || this.pages.length === 0) {
-      this.pages.push(this.ops.join("\n"));
-    }
-    const total = this.pages.length;
-    const footerLabel = sanitizePdfText(title);
-    return this.pages.map((pageBody: string, idx: number): string => {
-      const footerLeft = `BT 0.45 0.45 0.45 rg /F1 8 Tf 1 0 0 1 ${MARGIN_X} 26 Tm (${escapePdfLiteral(footerLabel)}) Tj ET`;
-      const footerRight = `BT 0.45 0.45 0.45 rg /F1 8 Tf 1 0 0 1 ${PAGE_WIDTH - MARGIN_X - 54} 26 Tm (Page ${idx + 1} of ${total}) Tj ET`;
-      return `${pageBody}\n${footerLeft}\n${footerRight}`;
-    });
-  }
+  return [];
 }
 
-// Generate a valid PDF-1.4 binary byte array for the given recipes and options.
-export function generateCookbookPdf(recipes: Recipe[], options: CookbookOptions): Uint8Array {
-  const baseSize = options.fontSize === "large" ? 12.5 : options.fontSize === "compact" ? 9.5 : 10.5;
-  const builder = new PdfPageBuilder();
+function concatBinaryParts(parts: Array<string | Uint8Array>, encoder: TextEncoder): Uint8Array {
+  const encoded: Uint8Array[] = parts.map((p) => (typeof p === "string" ? encoder.encode(p) : p));
+  const totalLen = encoded.reduce((sum, arr) => sum + arr.byteLength, 0);
+  const combined = new Uint8Array(totalLen);
+  let cursor = 0;
+  for (const chunk of encoded) {
+    combined.set(chunk, cursor);
+    cursor += chunk.byteLength;
+  }
+  return combined;
+}
 
-  if (options.includeCover) {
-    builder.addSpacer(140);
-    builder.addParagraph(
-      options.title || "OpenRecipeBook",
-      { font: "F2", size: 24, leading: 30, indent: 0 },
-      "0.11 0.2 0.12"
-    );
-    if (options.subtitle) {
-      builder.addSpacer(6);
-      builder.addParagraph(options.subtitle, { font: "F3", size: 13, leading: 18, indent: 0 }, "0.35 0.35 0.35");
-    }
-    builder.addSpacer(14);
-    builder.addRule("0.79 0.39 0.19");
-    if (options.author) {
-      builder.addParagraph(`Curated by ${options.author}`, { font: "F1", size: 11, leading: 16, indent: 0 });
-    }
-    builder.addParagraph(
-      `${recipes.length} Recipe${recipes.length === 1 ? "" : "s"}`,
-      { font: "F1", size: 10, leading: 15, indent: 0 },
-      "0.4 0.4 0.4"
-    );
-    if (recipes.length > 0) {
-      builder.startPage();
-    }
+/** Loads recipe cover photos into JPEG byte payloads in DOM environments. */
+export async function loadEmbeddedPdfImages(
+  recipes: Recipe[],
+  includePhotos: boolean
+): Promise<Record<string, EmbeddedPdfImage>> {
+  const out: Record<string, EmbeddedPdfImage> = {};
+  if (!includePhotos || typeof document === "undefined" || typeof Image === "undefined") {
+    return out;
   }
 
-  if (options.includeToc && recipes.length > 0) {
-    builder.addParagraph("Table of Contents", { font: "F2", size: 16, leading: 22, indent: 0 }, "0.11 0.2 0.12");
-    builder.addRule();
-    recipes.forEach((recipe: Recipe, idx: number): void => {
-      const course = recipe.courses.length > 0 ? ` (${recipe.courses.join(", ")})` : "";
-      builder.addParagraph(`${idx + 1}. ${recipe.title}${course}`, {
-        font: "F1",
-        size: baseSize,
-        leading: baseSize + 5,
-        indent: 8
-      });
-    });
-    builder.startPage();
-  }
-
-  recipes.forEach((recipe: Recipe, rIdx: number): void => {
-    if (rIdx > 0 && options.pageBreakAfterRecipe && builder.hasContentOnCurrentPage()) {
-      builder.startPage();
-    } else if (rIdx > 0) {
-      builder.addSpacer(10);
-      builder.addRule();
-    }
-
-    builder.addParagraph(recipe.title, { font: "F2", size: baseSize + 6, leading: baseSize + 10, indent: 0 }, "0.11 0.2 0.12");
-    if (recipe.description) {
-      builder.addParagraph(recipe.description, { font: "F3", size: baseSize, leading: baseSize + 4, indent: 0 }, "0.35 0.35 0.35");
-    }
-
-    const metaParts: string[] = [];
-    if (recipe.servings) metaParts.push(`Servings: ${recipe.servings}`);
-    if (recipe.prepMinutes) metaParts.push(`Prep: ${recipe.prepMinutes}m`);
-    if (recipe.cookMinutes) metaParts.push(`Cook: ${recipe.cookMinutes}m`);
-    if (recipe.courses.length > 0) metaParts.push(`Course: ${recipe.courses.join(", ")}`);
-    if (metaParts.length > 0) {
-      builder.addParagraph(metaParts.join(" | "), { font: "F1", size: Math.max(8.5, baseSize - 1), leading: baseSize + 3, indent: 0 }, "0.4 0.4 0.4");
-    }
-
-    builder.addSpacer(6);
-    builder.addParagraph("INGREDIENTS", { font: "F2", size: baseSize + 0.5, leading: baseSize + 5, indent: 0 }, "0.15 0.24 0.16");
-    for (const group of recipe.ingredientGroups || []) {
-      if (group.heading) {
-        builder.addParagraph(group.heading, { font: "F2", size: baseSize, leading: baseSize + 4, indent: 6 });
-      }
-      for (const item of group.items || []) {
-        builder.addParagraph(`* ${item.raw}`, { font: "F1", size: baseSize, leading: baseSize + 4.5, indent: 12 });
-      }
-    }
-
-    builder.addSpacer(6);
-    builder.addParagraph("DIRECTIONS", { font: "F2", size: baseSize + 0.5, leading: baseSize + 5, indent: 0 }, "0.15 0.24 0.16");
-    for (const group of recipe.directionGroups || []) {
-      if (group.heading) {
-        builder.addParagraph(group.heading, { font: "F2", size: baseSize, leading: baseSize + 4, indent: 6 });
-      }
-      group.steps.forEach((step, sIdx: number): void => {
-        const note = step.note ? ` (${step.note})` : "";
-        builder.addParagraph(`${sIdx + 1}. ${step.text}${note}`, {
-          font: "F1",
-          size: baseSize,
-          leading: baseSize + 4.5,
-          indent: 12
+  await Promise.all(
+    recipes.map(async (recipe: Recipe): Promise<void> => {
+      const url = resolvePhotoUrl(recipe.photoIds?.[0]);
+      if (!url) return;
+      try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject): void => {
+          const el = new Image();
+          if (/^https?:\/\//i.test(url)) {
+            el.crossOrigin = "anonymous";
+            el.referrerPolicy = "no-referrer";
+          }
+          el.onload = (): void => resolve(el);
+          el.onerror = (): void => reject(new Error("Image load failed"));
+          el.src = url;
         });
-      });
-    }
 
-    if (options.includeNotes && recipe.notes) {
-      builder.addSpacer(4);
-      builder.addParagraph(`Cook's Notes: ${recipe.notes}`, { font: "F3", size: baseSize - 0.5, leading: baseSize + 4, indent: 0 }, "0.3 0.3 0.3");
-    }
-
-    if (options.includeNutrition && recipe.nutrition) {
-      const nutParts = Object.entries(recipe.nutrition)
-        .filter(([, val]) => val !== undefined)
-        .map(([key, val]) => `${key}: ${val}`);
-      if (nutParts.length > 0) {
-        builder.addParagraph(`Nutrition: ${nutParts.join(" | ")}`, {
-          font: "F1",
-          size: Math.max(8.5, baseSize - 1),
-          leading: baseSize + 3,
-          indent: 0
-        }, "0.4 0.4 0.4");
+        const w = Math.min(900, img.naturalWidth || 640);
+        const aspect = img.naturalHeight > 0 && img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.66;
+        const h = Math.max(1, Math.round(w * aspect));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        const base64 = dataUrl.split(",")[1];
+        if (!base64) return;
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i += 1) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        out[recipe.id] = { recipeId: recipe.id, jpegBytes: bytes, width: w, height: h, previewSrc: url };
+      } catch {
+        // Cross-origin blocked external photos remain available in HTML preview without blocking PDF generation
       }
-    }
-  });
+    })
+  );
+  return out;
+}
 
-  const streams = builder.finalize(options.title || "OpenRecipeBook");
-  const objects: string[] = [];
-  // Obj 1: Catalog, Obj 2: Pages, Obj 3..5: Fonts, Obj 6+: Page and Content pairs
-  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
-
-  const firstPageObjId = 6;
-  const pageKids: string[] = [];
-  for (let i = 0; i < streams.length; i += 1) {
-    const pageObjId = firstPageObjId + i * 2;
-    pageKids.push(`${pageObjId} 0 R`);
-  }
-  objects.push(`<< /Type /Pages /Kids [${pageKids.join(" ")}] /Count ${streams.length} >>`);
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
-
+/** Emits a binary PDF-1.4 cookbook matching preview layout, columns, images, and clickable Appendix links. */
+export function generateCookbookPdfFromLayout(
+  layout: CookbookDocumentLayout,
+  embeddedImages: Record<string, EmbeddedPdfImage> = {}
+): Uint8Array {
   const encoder = new TextEncoder();
-  streams.forEach((streamText: string, idx: number): void => {
-    const pageObjId = firstPageObjId + idx * 2;
-    const contentObjId = pageObjId + 1;
-    const streamBytes = encoder.encode(streamText).length;
-    objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${contentObjId} 0 R >>`
-    );
-    objects.push(`<< /Length ${streamBytes} >>\nstream\n${streamText}\nendstream`);
+  const objectBodies: Array<string | Uint8Array> = [];
+  // Obj 1: Catalog, Obj 2: Pages, Obj 3..7: Type1 Serif & Sans Fonts
+  objectBodies.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objectBodies.push(""); // Placeholder updated once page IDs are allocated
+  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
+  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
+  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic /Encoding /WinAnsiEncoding >>");
+  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+
+  const imageObjMap = new Map<string, { objId: number; alias: string }>();
+  const imageAliasMap = new Map<string, string>();
+  let imgSeq = 1;
+  for (const [recipeId, img] of Object.entries(embeddedImages)) {
+    if (img.jpegBytes.byteLength === 0) continue;
+    const alias = `Im${imgSeq}`;
+    imgSeq += 1;
+    const objId = objectBodies.length + 1;
+    const header = `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.jpegBytes.byteLength} >>\nstream\n`;
+    objectBodies.push(concatBinaryParts([header, img.jpegBytes, "\nendstream"], encoder));
+    imageObjMap.set(recipeId, { objId, alias });
+    imageAliasMap.set(recipeId, alias);
+  }
+
+  const pageCount = Math.max(1, layout.pages.length);
+  const firstPageObjId = objectBodies.length + 1;
+  const pageObjIds: number[] = [];
+  for (let i = 0; i < pageCount; i += 1) {
+    pageObjIds.push(firstPageObjId + i);
+    objectBodies.push(""); // Reserve Page object slot so internal GoTo /Dest references resolve cleanly
+  }
+  objectBodies[1] = `<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`;
+
+  const xObjDictEntries = Array.from(imageObjMap.values())
+    .map(({ objId, alias }) => `/${alias} ${objId} 0 R`)
+    .join(" ");
+  const xObjResource = xObjDictEntries ? `/XObject << ${xObjDictEntries} >>` : "";
+
+  layout.pages.forEach((page, idx: number): void => {
+    const pageObjId = pageObjIds[idx];
+    const streamLines: string[] = [];
+    for (const op of page.ops) {
+      streamLines.push(...renderDrawOp(op, imageAliasMap));
+    }
+    const streamText = streamLines.join("\n");
+    const streamLen = encoder.encode(streamText).byteLength;
+    const contentObjId = objectBodies.length + 1;
+    objectBodies.push(`<< /Length ${streamLen} >>\nstream\n${streamText}\nendstream`);
+
+    const annotIds: number[] = [];
+    for (const link of page.links) {
+      const targetIdx = Math.min(pageObjIds.length - 1, Math.max(0, link.targetPage - 1));
+      const targetPageObjId = pageObjIds[targetIdx];
+      const annotObjId = objectBodies.length + 1;
+      const x1 = link.x.toFixed(2);
+      const y1 = link.y.toFixed(2);
+      const x2 = (link.x + link.width).toFixed(2);
+      const y2 = (link.y + link.height).toFixed(2);
+      objectBodies.push(
+        `<< /Type /Annot /Subtype /Link /Rect [${x1} ${y1} ${x2} ${y2}] /Border [0 0 0] /Dest [${targetPageObjId} 0 R /XYZ 0 ${link.targetY.toFixed(1)} 0] >>`
+      );
+      annotIds.push(annotObjId);
+    }
+
+    const annotsEntry = annotIds.length > 0 ? `/Annots [${annotIds.map((id) => `${id} 0 R`).join(" ")}]` : "";
+    objectBodies[pageObjId - 1] =
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_PAGE_WIDTH} ${PDF_PAGE_HEIGHT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >> ${xObjResource} >> ${annotsEntry} /Contents ${contentObjId} 0 R >>`;
   });
 
-  const chunks: string[] = ["%PDF-1.4\n"];
+  const binaryParts: Array<string | Uint8Array> = ["%PDF-1.4\n%\xFF\xFF\xFF\xFF\n"];
+  let byteOffset = concatBinaryParts(binaryParts, encoder).byteLength;
   const offsets: number[] = [0];
-  let byteOffset = encoder.encode(chunks[0]).length;
 
-  objects.forEach((objBody: string, idx: number): void => {
+  objectBodies.forEach((body, idx: number): void => {
     const objId = idx + 1;
-    const entry = `${objId} 0 obj\n${objBody}\nendobj\n`;
     offsets.push(byteOffset);
-    chunks.push(entry);
-    byteOffset += encoder.encode(entry).length;
+    const prefix = `${objId} 0 obj\n`;
+    const suffix = "\nendobj\n";
+    binaryParts.push(prefix, body, suffix);
+    const bodyLen = typeof body === "string" ? encoder.encode(body).byteLength : body.byteLength;
+    byteOffset += encoder.encode(prefix).byteLength + bodyLen + encoder.encode(suffix).byteLength;
   });
 
   const xrefOffset = byteOffset;
-  const xrefRows: string[] = ["xref\n", `0 ${objects.length + 1}\n`, "0000000000 65535 f \n"];
-  for (let i = 1; i <= objects.length; i += 1) {
+  const xrefRows: string[] = ["xref\n", `0 ${objectBodies.length + 1}\n`, "0000000000 65535 f \n"];
+  for (let i = 1; i <= objectBodies.length; i += 1) {
     xrefRows.push(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
   }
-  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
-  chunks.push(xrefRows.join(""), trailer);
+  const trailer = `trailer\n<< /Size ${objectBodies.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  binaryParts.push(xrefRows.join(""), trailer);
 
-  return encoder.encode(chunks.join(""));
+  return concatBinaryParts(binaryParts, encoder);
+}
+
+/** Generates a valid PDF-1.4 binary byte array for the given recipes and options. */
+export function generateCookbookPdf(
+  recipes: Recipe[],
+  options: CookbookLayoutOptions,
+  userIngredients: DictionaryIngredient[] = [],
+  embeddedImages: Record<string, EmbeddedPdfImage> = {}
+): Uint8Array {
+  const layout = buildCookbookDocumentLayout(recipes, options, userIngredients, embeddedImages);
+  return generateCookbookPdfFromLayout(layout, embeddedImages);
+}
+
+/** Asynchronously prepares embedded recipe photos before emitting the PDF binary. */
+export async function generateCookbookPdfAsync(
+  recipes: Recipe[],
+  options: CookbookLayoutOptions,
+  userIngredients: DictionaryIngredient[] = []
+): Promise<{ bytes: Uint8Array; layout: CookbookDocumentLayout }> {
+  const images = await loadEmbeddedPdfImages(recipes, options.includePhotos);
+  const layout = buildCookbookDocumentLayout(recipes, options, userIngredients, images);
+  return {
+    bytes: generateCookbookPdfFromLayout(layout, images),
+    layout
+  };
 }

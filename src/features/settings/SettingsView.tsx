@@ -274,7 +274,9 @@ export const SettingsView: FC<SettingsViewProps> = ({
             background: "var(--surface-alt)",
             fontFamily: "var(--font-mono)",
             fontSize: "0.8125rem",
-            wordBreak: "break-all"
+            wordBreak: "break-word",
+            overflowWrap: "anywhere",
+            maxWidth: "100%"
           }}
         >
           {storageInfo ? storageInfo.storagePath : "Loading save location..."}
@@ -394,7 +396,17 @@ export const SettingsView: FC<SettingsViewProps> = ({
         )}
 
         {folderStatus && (
-          <div data-testid="settings-folder-status" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>
+          <div
+            data-testid="settings-folder-status"
+            style={{
+              fontSize: "0.8125rem",
+              color: "var(--accent)",
+              lineHeight: 1.45,
+              wordBreak: "break-word",
+              overflowWrap: "anywhere",
+              maxWidth: "100%"
+            }}
+          >
             {folderStatus}
           </div>
         )}
@@ -430,7 +442,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
                     gap: 8
                   }}
                 >
-                  <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     <code style={{ fontSize: "0.75rem" }}>{entry.path}</code>
                     {entry.path === storageInfo.storagePath && (
                       <span style={{ marginLeft: 6, fontSize: "0.75rem", color: "var(--accent)", fontWeight: 600 }}>

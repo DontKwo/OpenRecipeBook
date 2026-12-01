@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, net } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -95,13 +95,20 @@ function createWindow() {
 
 ipcMain.handle("fetch-page", async (_event, targetUrl) => {
   try {
-    const response = await fetch(targetUrl, {
+    const fetchImpl = net && typeof net.fetch === "function" ? net.fetch.bind(net) : fetch;
+    const response = await fetchImpl(targetUrl, {
+      redirect: "follow",
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 OpenRecipeBook/0.2.0"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
       }
     });
     const htmlText = await response.text();
-    return { ok: true, html: htmlText, status: response.status };
+    if (!response.ok) {
+      return { ok: false, status: response.status, finalUrl: response.url || targetUrl, html: htmlText, error: `HTTP ${response.status}` };
+    }
+    return { ok: true, html: htmlText, finalUrl: response.url || targetUrl, status: response.status };
   } catch (error) {
     return { ok: false, error: error.message };
   }

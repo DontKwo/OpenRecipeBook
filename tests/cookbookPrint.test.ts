@@ -152,4 +152,40 @@ describe("Cookbook Builder Generator", () => {
     expect(html).not.toContain('<h2 class="toc-title">Table of Contents</h2>');
     expect(html).toContain("Slow Cooker Turkey");
   });
+
+  it("moves estimated USDA nutrition into clickable Appendix A with page references and respects ratings and columns", () => {
+    const withNutritionAndRatings: CookbookOptions = {
+      ...sampleOptions,
+      includeNutrition: true,
+      includeRatings: true,
+      twoColumnLayout: true
+    };
+    const html = generateCookbookHtml(recipes, withNutritionAndRatings);
+
+    expect(html).toContain("Appendix A: Nutrition Facts");
+    expect(html).toContain('href="#appendix-nutrition-rec-1"');
+    expect(html).toContain("See Appendix A: Nutrition Facts (p.");
+    expect(html).toContain('href="#recipe-rec-1"');
+    expect(html).toContain("Recipe: p.");
+    expect(html).toContain("Calories:");
+    expect(html).toContain("5/5");
+    expect(html).toContain('class="grid"');
+
+    const oneColNoRatings: CookbookOptions = {
+      ...withNutritionAndRatings,
+      includeRatings: false,
+      twoColumnLayout: false
+    };
+    const singleColHtml = generateCookbookHtml(recipes, oneColNoRatings);
+    expect(singleColHtml).toContain('class="single-column"');
+    expect(singleColHtml).not.toContain("5/5");
+
+    const md = generateCookbookMarkdown(recipes, withNutritionAndRatings);
+    expect(md).toContain("## Appendix A: Nutrition Facts");
+    expect(md).toContain("See Appendix A (p.");
+
+    const txt = generateCookbookText(recipes, withNutritionAndRatings);
+    expect(txt).toContain("APPENDIX A: NUTRITION FACTS");
+    expect(txt).toContain("NUTRITION FACTS: See Appendix A (p.");
+  });
 });

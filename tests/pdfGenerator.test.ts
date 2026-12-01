@@ -80,7 +80,46 @@ describe("Pure PDF Generator", (): void => {
     expect(pdfText).toContain("Country Sourdough");
     expect(pdfText).toContain("Garlic Focaccia");
     expect(pdfText).toContain("3 1/2 cups bread flour");
+    expect(pdfText).toContain("APPENDIX A: NUTRITION FACTS");
+    expect(pdfText).toContain("See Appendix A \\(p.");
+    expect(pdfText).toContain("/Subtype /Link");
     expect(pdfText).toContain("xref");
     expect(pdfText.trimEnd().endsWith("%%EOF")).toBe(true);
+  });
+
+  it("respects 1-col vs 2-col coordinates, ratings, and embeds binary JPEG XObjects cleanly", (): void => {
+    const r1 = sampleRecipe("r1", "Country Sourdough");
+    r1.photoIds = ["https://example.com/loaf.jpg"];
+    const baseOpts: CookbookOptions = {
+      title: "Test PDF",
+      subtitle: "",
+      author: "",
+      includeCover: false,
+      includeToc: false,
+      includeNotes: true,
+      includeNutrition: true,
+      includeRatings: true,
+      includePhotos: true,
+      twoColumnLayout: true,
+      pageBreakAfterRecipe: false,
+      fontSize: "standard"
+    };
+
+    const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    const twoColBytes = generateCookbookPdf([r1], baseOpts, [], {
+      r1: { recipeId: "r1", jpegBytes: fakeJpeg, width: 640, height: 480 }
+    });
+    const oneColBytes = generateCookbookPdf([r1], { ...baseOpts, twoColumnLayout: false, includeRatings: false });
+
+    const twoColText = new TextDecoder("latin1").decode(twoColBytes);
+    const oneColText = new TextDecoder("latin1").decode(oneColBytes);
+
+    // 2-col places Directions header at right column (~x=262) instead of left margin (x=48)
+    expect(twoColText).toContain("262.00");
+    expect(oneColText).not.toContain("262.00");
+    expect(twoColText).toContain("/Subtype /Image");
+    expect(twoColText).toContain("/Filter /DCTDecode");
+    expect(twoColText).toContain("Rating: 5/5");
+    expect(oneColText).not.toContain("Rating: 5/5");
   });
 });

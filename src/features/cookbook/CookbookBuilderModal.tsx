@@ -1,12 +1,13 @@
 import {
   useState,
   useMemo,
+  useRef,
+  useEffect,
   type FC,
   type ReactElement,
   type ChangeEvent
 } from "react";
-import type { Recipe, Collection } from "../../domain/recipe/types";
-import { resolvePhotoUrl } from "../../domain/recipe/photoPipeline";
+import type { Recipe, Collection, DictionaryIngredient } from "../../domain/recipe/types";
 import {
   generateCookbookHtml,
   generateCookbookMarkdown,
@@ -14,33 +15,46 @@ import {
   printCookbookDocument,
   type CookbookOptions
 } from "../../domain/export/cookbookGenerator";
-import { generateCookbookPdf } from "../../domain/export/pdfGenerator";
+import { generateCookbookPdfAsync } from "../../domain/export/pdfGenerator";
+import type { OutputFormat } from "../../domain/export/pdfLayout";
 import { saveFileWithPrompt } from "../../domain/export/fileSaveService";
 import {
   CloseIcon,
   PrinterIcon,
   DownloadIcon,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  StarIcon
 } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
 import { Menu } from "../../ui/Menu";
 import { useToast } from "../../ui/Toast";
+import { CookbookPreviewPane } from "./CookbookPreviewPane";
 import styles from "./CookbookBuilderModal.module.css";
 
 export interface CookbookBuilderModalProps {
   recipes: Recipe[];
   collections: Collection[];
+  userIngredients?: DictionaryIngredient[];
   initialCollectionId?: string;
   initialRecipeId?: string;
   onClose: () => void;
 }
 
-type StudioTab = "preview" | "options" | "recipes";
+type StudioTab = "preview" | "options";
+
+const FORMAT_OPTIONS: Array<{ id: OutputFormat; label: string }> = [
+  { id: "pdf", label: "PDF (.pdf)" },
+  { id: "print", label: "Print Sheet" },
+  { id: "html", label: "HTML (.html)" },
+  { id: "md", label: "Markdown (.md)" },
+  { id: "txt", label: "Text (.txt)" }
+];
 
 export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
   recipes,
   collections,
+  userIngredients = [],
   initialCollectionId,
   initialRecipeId,
   onClose
@@ -57,6 +71,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
   const [expandedToCookbook, setExpandedToCookbook] = useState<boolean>(false);
   const singleMode = initialSingle && !expandedToCookbook;
   const [mobileTab, setMobileTab] = useState<StudioTab>("preview");
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>("pdf");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionStatus, setActionStatus] = useState<string | null>(null);
 
@@ -101,6 +116,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
   const [includeToc, setIncludeToc] = useState<boolean>(!initialSingle);
   const [includeNotes, setIncludeNotes] = useState<boolean>(true);
   const [includeNutrition, setIncludeNutrition] = useState<boolean>(true);
+  const [includeRatings, setIncludeRatings] = useState<boolean>(true);
   const [includePhotos, setIncludePhotos] = useState<boolean>(true);
   const [twoColumnLayout, setTwoColumnLayout] = useState<boolean>(true);
   const [pageBreakAfterRecipe, setPageBreakAfterRecipe] = useState<boolean>(!initialSingle);
@@ -153,13 +169,21 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     setOrderedRecipeIds([]);
   };
 
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect((): void => {
+    if (previewScrollRef.current) {
+      previewScrollRef.current.scrollTop = 0;
+    }
+  }, [outputFormat]);
+
   const moveRecipe = (index: number, direction: "up" | "down"): void => {
     const targetIdx = direction === "up" ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= orderedRecipeIds.length) return;
     const next = [...orderedRecipeIds];
-    const temp = next[index];
+    const swappedRecipeId = next[index];
     next[index] = next[targetIdx];
-    next[targetIdx] = temp;
+    next[targetIdx] = swappedRecipeId;
     setOrderedRecipeIds(next);
   };
 
@@ -181,6 +205,18 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     });
     setOrderedRecipeIds(sorted);
     showToast("Sorted recipes by course");
+  };
+
+  const sortByRating = (): void => {
+    const sorted = [...orderedRecipeIds].sort((aId, bId) => {
+      const recA = recipes.find((r) => r.id === aId);
+      const recB = recipes.find((r) => r.id === bId);
+      const diff = (recB?.rating || 0) - (recA?.rating || 0);
+      if (diff !== 0) return diff;
+      return (recA?.title || "").localeCompare(recB?.title || "");
+    });
+    setOrderedRecipeIds(sorted);
+    showToast("Sorted recipes by highest rating");
   };
 
   const selectedRecipes: Recipe[] = useMemo(() => {
@@ -205,6 +241,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
       includeNotes,
       includeNutrition,
       includePhotos,
+      includeRatings,
       twoColumnLayout,
       pageBreakAfterRecipe,
       fontSize
@@ -218,13 +255,17 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
       includeNotes,
       includeNutrition,
       includePhotos,
+      includeRatings,
       twoColumnLayout,
       pageBreakAfterRecipe,
       fontSize
     ]
   );
 
-  const fileSlug = (currentOptions.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "openrecipebook");
+  const fileSlug = currentOptions.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "openrecipebook";
 
   const handlePrint = async (): Promise<void> => {
     if (selectedRecipes.length === 0) {
@@ -233,7 +274,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     }
     setBusyAction("print");
     try {
-      const res = await printCookbookDocument(selectedRecipes, currentOptions);
+      const res = await printCookbookDocument(selectedRecipes, currentOptions, userIngredients);
       if (res.ok) {
         setActionStatus(`Print dialog opened (${res.method})`);
         showToast("Print dialog opened");
@@ -254,12 +295,12 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     }
     setBusyAction("pdf");
     try {
-      const pdfBytes = generateCookbookPdf(selectedRecipes, currentOptions);
+      const { bytes } = await generateCookbookPdfAsync(selectedRecipes, currentOptions, userIngredients);
       const suggestedName = singleMode ? `${fileSlug}.pdf` : `${fileSlug}-cookbook.pdf`;
       const res = await saveFileWithPrompt({
         suggestedName,
         mimeType: "application/pdf",
-        data: pdfBytes,
+        data: bytes,
         description: "PDF Document",
         extensions: [".pdf"]
       });
@@ -294,17 +335,17 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
       let description = "";
 
       if (format === "html") {
-        content = generateCookbookHtml(selectedRecipes, currentOptions);
+        content = generateCookbookHtml(selectedRecipes, currentOptions, userIngredients, true);
         mimeType = "text/html;charset=utf-8";
         ext = "html";
         description = "HTML Document";
       } else if (format === "md") {
-        content = generateCookbookMarkdown(selectedRecipes, currentOptions);
+        content = generateCookbookMarkdown(selectedRecipes, currentOptions, userIngredients);
         mimeType = "text/markdown;charset=utf-8";
         ext = "md";
         description = "Markdown File";
       } else {
-        content = generateCookbookText(selectedRecipes, currentOptions);
+        content = generateCookbookText(selectedRecipes, currentOptions, userIngredients);
         mimeType = "text/plain;charset=utf-8";
         ext = "txt";
         description = "Plain Text File";
@@ -349,8 +390,6 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     });
   }, [orderedRecipeIds, recipes, searchFilter]);
 
-  const previewFontRem = fontSize === "large" ? "1.08rem" : fontSize === "compact" ? "0.84rem" : "0.95rem";
-
   return (
     <div
       className={styles.backdrop}
@@ -368,7 +407,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 {singleMode ? "Print & Save Recipe" : "Print & Cookbook Studio"}
               </h2>
               <div className={styles.headerSub}>
-                Live print preview alongside layout options, PDF export, and native printing
+                Exact format preview with Nutrition Appendix links and native printing
               </div>
             </div>
           </div>
@@ -383,7 +422,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
           />
         </div>
 
-        {/* Mobile View Tabs (Preview Default) */}
+        {/* Mobile View Tabs (Preview vs Combined Options & Recipes) */}
         <div className={styles.mobileTabs} role="tablist" aria-label="Print Studio Sections">
           <button
             type="button"
@@ -403,30 +442,37 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             className={`${styles.mobileTabBtn} ${mobileTab === "options" ? styles.mobileTabBtnActive : ""}`.trim()}
             onClick={(): void => setMobileTab("options")}
           >
-            Options
+            {singleMode ? "Options" : "Options & Recipes"}
           </button>
-          {!singleMode && (
-            <button
-              type="button"
-              role="tab"
-              data-testid="print-tab-recipes"
-              aria-selected={mobileTab === "recipes"}
-              className={`${styles.mobileTabBtn} ${mobileTab === "recipes" ? styles.mobileTabBtnActive : ""}`.trim()}
-              onClick={(): void => setMobileTab("recipes")}
-            >
-              Recipes ({selectedRecipes.length})
-            </button>
-          )}
         </div>
 
         {/* Body: Left Options + Right Live Preview */}
         <div className={styles.body}>
           <aside
             data-testid="print-studio-options-pane"
-            className={`${styles.optionsPane} ${mobileTab === "preview" ? styles.paneHiddenMobile : ""}`.trim()}
+            className={`${styles.optionsPane} ${mobileTab !== "options" ? styles.paneHiddenMobile : ""}`.trim()}
           >
+            <div>
+              <label htmlFor="print-output-format" className={styles.sectionLabel}>
+                Output Format (Preview Target)
+              </label>
+              <select
+                id="print-output-format"
+                data-testid="print-format-select"
+                value={outputFormat}
+                onChange={(e): void => setOutputFormat(e.target.value as OutputFormat)}
+                className={styles.fieldInput}
+              >
+                {FORMAT_OPTIONS.map((fmt) => (
+                  <option key={fmt.id} value={fmt.id}>
+                    {fmt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {singleMode && (
-              <div className={mobileTab === "recipes" ? styles.mobileHideInRecipes : ""}>
+              <div>
                 <Button
                   type="button"
                   variant="secondary"
@@ -450,10 +496,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             )}
 
             {!singleMode && (
-              <div
-                className={mobileTab === "options" ? styles.mobileHideInOptions : ""}
-                style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}
-              >
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
                 <div>
                   <label htmlFor="cookbook-folder" className={styles.sectionLabel}>
                     Folder / Source
@@ -478,13 +521,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 </div>
 
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
                     <span className={styles.sectionLabel} style={{ margin: 0 }}>
                       Recipe Order ({selectedRecipes.length})
                     </span>
-                    <div style={{ display: "flex", gap: 4 }}>
+                    <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
                       <Button type="button" variant="ghost" size="sm" data-testid="print_studio.sort_az" onClick={sortAlphabetical}>A-Z</Button>
                       <Button type="button" variant="ghost" size="sm" data-testid="print_studio.sort_course" onClick={sortCourse}>Course</Button>
+                      <Button type="button" variant="ghost" size="sm" data-testid="print_studio.sort_rating" onClick={sortByRating}>Rating</Button>
                       <Button type="button" variant="ghost" size="sm" data-testid="print_studio.select_all" onClick={selectAll}>All</Button>
                       <Button type="button" variant="ghost" size="sm" data-testid="print_studio.select_none" onClick={selectNone}>None</Button>
                     </div>
@@ -535,6 +579,12 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                           >
                             {realIdx + 1}. {r.title}
                           </span>
+                          {r.rating > 0 && (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.72rem", color: "#c77b16", fontWeight: 700, flexShrink: 0 }}>
+                              <StarIcon width={11} height={11} fill="currentColor" />
+                              {r.rating}
+                            </span>
+                          )}
                           <div style={{ display: "flex", gap: 2 }}>
                             <button
                               type="button"
@@ -564,10 +614,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             )}
 
             {/* Document Title & Layout Options */}
-            <div
-              className={mobileTab === "recipes" ? styles.mobileHideInRecipes : ""}
-              style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}
-            >
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <label htmlFor="book-title-input" className={styles.sectionLabel}>
                   {singleMode ? "Document Header" : "Book Title & Author"}
@@ -625,12 +672,16 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                     Include Cook&apos;s Notes
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                    <input type="checkbox" data-testid="print_studio.opt_ratings" checked={includeRatings} onChange={(e): void => setIncludeRatings(e.target.checked)} />
+                    Show Recipe Ratings
+                  </label>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                     <input type="checkbox" data-testid="print_studio.opt_nutrition" checked={includeNutrition} onChange={(e): void => setIncludeNutrition(e.target.checked)} />
-                    Include Nutrition Facts
+                    Nutrition Appendix (Linked)
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                     <input type="checkbox" data-testid="print_studio.opt_two_col" checked={twoColumnLayout} onChange={(e): void => setTwoColumnLayout(e.target.checked)} />
-                    2-Column Layout (Desktop / PDF)
+                    2-Column Layout
                   </label>
                   {!singleMode && (
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
@@ -664,8 +715,19 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             data-testid="print-studio-preview-pane"
             className={`${styles.previewColumn} ${mobileTab !== "preview" ? styles.paneHiddenMobile : ""}`.trim()}
           >
-            {/* Compact Quick Options Bar Above Preview */}
+            {/* Compact Format & Quick Options Bar Above Preview */}
             <div className={styles.quickOptionsBar} data-testid="print-quick-options">
+              {FORMAT_OPTIONS.map((fmt) => (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  data-testid={`quick-format-${fmt.id}`}
+                  className={`${styles.quickChip} ${outputFormat === fmt.id ? styles.quickChipActive : ""}`.trim()}
+                  onClick={(): void => setOutputFormat(fmt.id)}
+                >
+                  {fmt.id.toUpperCase()}
+                </button>
+              ))}
               {!singleMode && (
                 <>
                   <button
@@ -704,6 +766,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               </button>
               <button
                 type="button"
+                data-testid="quick-opt-ratings"
+                className={`${styles.quickChip} ${includeRatings ? styles.quickChipActive : ""}`.trim()}
+                onClick={(): void => setIncludeRatings((v) => !v)}
+              >
+                Ratings
+              </button>
+              <button
+                type="button"
                 data-testid="quick-opt-nutrition"
                 className={`${styles.quickChip} ${includeNutrition ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setIncludeNutrition((v) => !v)}
@@ -728,178 +798,13 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               </button>
             </div>
 
-            <div className={styles.previewScroll}>
-              <div
-                className={styles.paperSheet}
-                data-testid="print-preview-paper"
-                data-columns={twoColumnLayout ? "2" : "1"}
-                style={{ fontSize: previewFontRem }}
-              >
-                {selectedRecipes.length === 0 ? (
-                  <div style={{ textAlign: "center", padding: "36px 16px", color: "#666" }}>
-                    <h3 style={{ margin: "0 0 8px 0" }}>No Recipes Selected</h3>
-                    <p style={{ margin: 0, fontSize: "0.875rem" }}>
-                      Select at least one recipe in the Recipes tab to preview, print, or save.
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    {includeCover && (
-                      <div
-                        style={{
-                          minHeight: "260px",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          textAlign: "center",
-                          borderBottom: "2px dashed #ccc",
-                          paddingBottom: "var(--space-6)",
-                          marginBottom: "var(--space-6)"
-                        }}
-                      >
-                        <span style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.15em", color: "#777" }}>
-                          OpenRecipeBook Collection
-                        </span>
-                        <h1 style={{ fontFamily: "Georgia, serif", fontSize: "2rem", margin: "10px 0 6px 0", color: "#1c3320" }}>
-                          {currentOptions.title}
-                        </h1>
-                        {currentOptions.subtitle && (
-                          <p style={{ fontStyle: "italic", color: "#555", margin: "0 0 12px 0" }}>
-                            {currentOptions.subtitle}
-                          </p>
-                        )}
-                        <div style={{ width: "60px", height: "2px", background: "#ca6531", margin: "10px auto" }} />
-                        {currentOptions.author && (
-                          <p style={{ fontWeight: 600, fontSize: "0.9rem", margin: "0 0 4px 0", color: "#333" }}>
-                            Curated by {currentOptions.author}
-                          </p>
-                        )}
-                        <p style={{ fontSize: "0.8rem", color: "#777", margin: 0 }}>
-                          {selectedRecipes.length} Recipes &bull; Ready to Print
-                        </p>
-                      </div>
-                    )}
-
-                    {includeToc && (
-                      <div style={{ borderBottom: "1px solid #ddd", paddingBottom: "var(--space-5)", marginBottom: "var(--space-5)" }}>
-                        <h3 style={{ fontFamily: "Georgia, serif", fontSize: "1.2rem", margin: "0 0 10px 0", color: "#1c3320" }}>
-                          Table of Contents
-                        </h3>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                          {selectedRecipes.map((r, idx) => (
-                            <div key={r.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", gap: 8 }}>
-                              <span>
-                                <strong>{idx + 1}.</strong> {r.title}
-                              </span>
-                              <span style={{ color: "#777", fontStyle: "italic", flexShrink: 0 }}>
-                                {r.courses.join(", ") || "General"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {selectedRecipes.map((r, rIdx) => {
-                      const photoUrl = resolvePhotoUrl(r.photoIds?.[0]);
-                      return (
-                        <article
-                          key={r.id}
-                          style={{
-                            paddingBottom: "var(--space-6)",
-                            marginBottom: "var(--space-6)",
-                            borderBottom: rIdx < selectedRecipes.length - 1 ? "1px solid #eee" : "none"
-                          }}
-                        >
-                          <h2 style={{ fontFamily: "Georgia, serif", fontSize: "1.45rem", margin: "0 0 4px 0", color: "#1c3320" }}>
-                            {r.title}
-                          </h2>
-                          {r.description && (
-                            <p style={{ fontStyle: "italic", color: "#555", fontSize: "0.9em", margin: "0 0 8px 0" }}>
-                              {r.description}
-                            </p>
-                          )}
-                          <div style={{ fontSize: "0.82em", color: "#555", marginBottom: "12px", borderTop: "1px solid #eee", borderBottom: "1px solid #eee", padding: "4px 0" }}>
-                            <span>Servings: {r.servings}</span>
-                            {Number(r.prepMinutes) > 0 && <span> &bull; Prep: {r.prepMinutes}m</span>}
-                            {Number(r.cookMinutes) > 0 && <span> &bull; Cook: {r.cookMinutes}m</span>}
-                            {r.courses.length > 0 && <span> &bull; {r.courses.join(", ")}</span>}
-                          </div>
-
-                          {includePhotos && photoUrl && (
-                            <div style={{ textAlign: "center", margin: "10px 0 14px" }}>
-                              <img
-                                src={photoUrl}
-                                alt={r.title}
-                                style={{ maxHeight: "150px", maxWidth: "100%", objectFit: "cover", borderRadius: "4px" }}
-                              />
-                            </div>
-                          )}
-
-                          <div className={twoColumnLayout ? styles.paperTwoCol : styles.paperOneCol}>
-                            <div>
-                              <h4 style={{ textTransform: "uppercase", fontSize: "0.8em", letterSpacing: "0.05em", color: "#263e28", margin: "0 0 6px 0" }}>
-                                Ingredients
-                              </h4>
-                              {r.ingredientGroups.map((g, gIdx) => (
-                                <div key={gIdx} style={{ marginBottom: 6 }}>
-                                  {g.heading && <strong style={{ fontSize: "0.85em" }}>{g.heading}</strong>}
-                                  <ul style={{ paddingLeft: "18px", margin: "2px 0 0 0", fontSize: "0.9em" }}>
-                                    {g.items.map((i) => (
-                                      <li key={i.id} style={{ marginBottom: 3 }}>{i.raw}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ))}
-                            </div>
-
-                            <div>
-                              <h4 style={{ textTransform: "uppercase", fontSize: "0.8em", letterSpacing: "0.05em", color: "#263e28", margin: "0 0 6px 0" }}>
-                                Directions
-                              </h4>
-                              {r.directionGroups.map((g, gIdx) => (
-                                <div key={gIdx} style={{ marginBottom: 6 }}>
-                                  {g.heading && <strong style={{ fontSize: "0.85em" }}>{g.heading}</strong>}
-                                  <ol style={{ paddingLeft: "18px", margin: "2px 0 0 0", fontSize: "0.9em" }}>
-                                    {g.steps.map((s) => (
-                                      <li key={s.id} style={{ marginBottom: 4 }}>
-                                        {s.text}
-                                        {s.note && <em style={{ color: "#666" }}> ({s.note})</em>}
-                                      </li>
-                                    ))}
-                                  </ol>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {includeNotes && r.notes && (
-                            <div style={{ marginTop: "12px", paddingTop: "8px", borderTop: "1px dashed #ddd", fontSize: "0.85em", color: "#333" }}>
-                              <strong>Cook&apos;s Notes:</strong> {r.notes}
-                            </div>
-                          )}
-
-                          {includeNutrition && r.nutrition && (
-                            <div style={{ marginTop: "8px", fontSize: "0.8em", color: "#555", borderTop: "1px solid #eee", paddingTop: "4px" }}>
-                              <strong>Nutrition:</strong>{" "}
-                              {Object.entries(r.nutrition).map(([k, v]) => `${k}: ${v}`).join(" | ")}
-                            </div>
-                          )}
-
-                          {pageBreakAfterRecipe && rIdx < selectedRecipes.length - 1 && (
-                            <div style={{ margin: "20px 0 10px", textAlign: "center", borderTop: "1px dashed #ccc", position: "relative" }}>
-                              <span style={{ position: "relative", top: "-10px", background: "#ffffff", padding: "0 10px", fontSize: "0.7rem", color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>
-                                Page Break
-                              </span>
-                            </div>
-                          )}
-                        </article>
-                      );
-                    })}
-                  </>
-                )}
-              </div>
+            <div ref={previewScrollRef} className={styles.previewScroll}>
+              <CookbookPreviewPane
+                recipes={selectedRecipes}
+                options={currentOptions}
+                outputFormat={outputFormat}
+                userIngredients={userIngredients}
+              />
             </div>
           </div>
         </div>
@@ -907,12 +812,12 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
         {/* Persistent Sticky Footer Bar */}
         <div className={styles.footer}>
           <div className={styles.footerStatus} data-testid="print-studio-status">
-            {actionStatus || `${selectedRecipes.length} recipe(s) ready`}
+            {actionStatus || `${selectedRecipes.length} recipe(s) ready (${outputFormat.toUpperCase()})`}
           </div>
           <div className={styles.footerActions}>
             <Button
               type="button"
-              variant="primary"
+              variant={outputFormat === "print" ? "primary" : "secondary"}
               size="sm"
               data-testid="print-studio-print-btn"
               disabled={busyAction !== null}
@@ -926,7 +831,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
 
             <Button
               type="button"
-              variant="secondary"
+              variant={outputFormat === "pdf" ? "primary" : "secondary"}
               size="sm"
               data-testid="print-studio-save-pdf-btn"
               disabled={busyAction !== null}
@@ -943,7 +848,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               trigger={
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={outputFormat === "html" || outputFormat === "md" || outputFormat === "txt" ? "primary" : "secondary"}
                   size="sm"
                   data-testid="print-studio-save-as-btn"
                   disabled={busyAction !== null}

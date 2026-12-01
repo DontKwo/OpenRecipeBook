@@ -1,4 +1,4 @@
-import type { Recipe, IngredientGroup, DirectionGroup, Step } from "../recipe/types";
+import type { Recipe, RecipeRating, IngredientGroup, DirectionGroup, Step } from "../recipe/types";
 import { normalizeRecipe } from "../recipe/normalize";
 import { parseRecipeKeeperHtml } from "./recipeKeeper";
 
@@ -9,6 +9,9 @@ const NAMED_ENTITY_MAP: Record<string, string> = {
   lt: "<",
   gt: ">",
   deg: "°",
+  ordm: "°",
+  sup2: "²",
+  sup3: "³",
   ndash: "-",
   mdash: "-",
   lsquo: "'",
@@ -17,6 +20,14 @@ const NAMED_ENTITY_MAP: Record<string, string> = {
   rdquo: '"',
   hellip: "...",
   times: "x",
+  eacute: "é",
+  egrave: "è",
+  ecirc: "ê",
+  agrave: "à",
+  acirc: "â",
+  ccedil: "ç",
+  ntilde: "ñ",
+  uuml: "ü",
   frac12: "1/2",
   frac14: "1/4",
   frac34: "3/4",
@@ -34,6 +45,7 @@ const NAMED_ENTITY_MAP: Record<string, string> = {
   frac78: "7/8"
 };
 
+/** Decodes numeric, hex, and named HTML entities including double-encoded sequences. */
 export function unescapeHtmlEntities(text: string): string {
   const decodeOnce = (input: string): string =>
     input
@@ -51,7 +63,6 @@ export function unescapeHtmlEntities(text: string): string {
         const lower = name.toLowerCase();
         return lower in NAMED_ENTITY_MAP ? NAMED_ENTITY_MAP[lower] : match;
       });
-  // Decode up to two passes for double-encoded CMS strings (e.g. &amp;rsquo;)
   return decodeOnce(decodeOnce(text)).replace(/\u00A0/g, " ");
 }
 
@@ -68,6 +79,7 @@ function stripInlineHtml(text: string): string {
     .trim();
 }
 
+/** Parses ISO-8601 durations (e.g. PT1H30M) or free-form minute/hour strings. */
 export function parseIsoDuration(duration: string): number {
   if (!duration) return 0;
   const trimmed = duration.trim();
@@ -76,7 +88,9 @@ export function parseIsoDuration(duration: string): number {
     const days = parseInt(match[1] || "0", 10);
     const hours = parseInt(match[2] || "0", 10);
     const minutes = parseInt(match[3] || "0", 10);
-    return days * 24 * 60 + hours * 60 + minutes;
+    const dayMinutes = days * 1440;
+    const hourMinutes = hours * 60;
+    return dayMinutes + hourMinutes + minutes;
   }
   const hourMatch = /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/i.exec(trimmed);
   const minMatch = /(\d+)\s*(?:minutes?|mins?|m)\b/i.exec(trimmed);
@@ -96,6 +110,49 @@ function isRecipeTypeValue(rawType: unknown): boolean {
     );
   };
   return Array.isArray(rawType) ? rawType.some(checkSingle) : checkSingle(rawType);
+}
+
+function collectNodeIdMap(root: unknown): Map<string, Record<string, unknown>> {
+  const idMap = new Map<string, Record<string, unknown>>();
+  const visited = new Set<unknown>();
+
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== "object" || visited.has(node)) return;
+    visited.add(node);
+    if (Array.isArray(node)) {
+      for (const entry of node) walk(entry);
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    const rawId = obj["@id"];
+    if (typeof rawId === "string" && rawId.trim() && Object.keys(obj).length > 1) {
+      const id = rawId.trim();
+      const existing = idMap.get(id);
+      if (existing) {
+        idMap.set(id, { ...existing, ...obj });
+      } else {
+        idMap.set(id, obj);
+      }
+    }
+    for (const val of Object.values(obj)) {
+      if (val && typeof val === "object") {
+        walk(val);
+      }
+    }
+  };
+
+  walk(root);
+  return idMap;
+}
+
+function resolveRefNode(node: unknown, idMap: Map<string, Record<string, unknown>>): unknown {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return node;
+  const obj = node as Record<string, unknown>;
+  const refId = obj["@id"];
+  if (typeof refId === "string" && idMap.has(refId.trim()) && Object.keys(obj).length <= 2) {
+    return idMap.get(refId.trim());
+  }
+  return obj;
 }
 
 function parseYieldValue(rawYield: unknown): { servings: number; servingsLabel?: string } {
@@ -218,29 +275,97 @@ function parseDirectionGroupsFromJsonLd(rawInstructions: unknown): DirectionGrou
   return groups.length > 0 ? groups : [{ steps: [] }];
 }
 
-function extractImageUrls(rawImage: unknown): string[] {
-  if (!rawImage) return [];
-  if (typeof rawImage === "string") {
-    const trimmed = rawImage.trim();
-    return /^https?:\/\//i.test(trimmed) ? [trimmed] : [];
-  }
-  if (Array.isArray(rawImage)) {
-    for (const entry of rawImage) {
-      const found = extractImageUrls(entry);
-      if (found.length > 0) return [found[0]];
-    }
-    return [];
-  }
-  if (typeof rawImage === "object") {
-    const obj = rawImage as Record<string, unknown>;
-    if (typeof obj.url === "string" && /^https?:\/\//i.test(obj.url.trim())) {
-      return [obj.url.trim()];
+function normalizeImageUrl(raw: string, baseUrl?: string): string | null {
+  let trimmed = unescapeHtmlEntities(raw).trim();
+  if (!trimmed || trimmed.startsWith("data:image/svg")) return null;
+  if (trimmed.startsWith("//")) {
+    trimmed = `https:${trimmed}`;
+  } else if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("data:image/")) {
+    if (!baseUrl) return null;
+    try {
+      trimmed = new URL(trimmed, baseUrl).toString();
+    } catch {
+      return null;
     }
   }
-  return [];
+  const hasHttpScheme = /^https?:\/\//i.test(trimmed);
+  const hasImageDataUri = trimmed.startsWith("data:image/");
+  return hasHttpScheme || hasImageDataUri ? trimmed : null;
 }
 
-function extractAuthorName(rawAuthor: unknown, rawPublisher: unknown): string | undefined {
+function scoreImageCandidate(url: string, meta?: Record<string, unknown>): number {
+  let score = 0;
+  const w = Number(meta?.width);
+  const h = Number(meta?.height);
+  if (Number.isFinite(w) && w > 0) score += w;
+  if (Number.isFinite(h) && h > 0) score += h * 0.5;
+
+  const sizeDimMatch = /[-_](\d{3,4})x(\d{3,4})|\bfit=(\d+)%2C(\d+)|[?&]w=(\d{3,4})/i.exec(url);
+  if (sizeDimMatch) {
+    const dimW = parseInt(sizeDimMatch[1] || sizeDimMatch[3] || sizeDimMatch[5] || "0", 10);
+    if (dimW > 0 && dimW < 520) score -= 500;
+    else if (dimW >= 600) score += dimW;
+  } else if (!/[?&]resize=/i.test(url)) {
+    score += 200;
+  }
+  if (/150x150|225%2C126|thumbnail/i.test(url)) {
+    score -= 400;
+  }
+  return score;
+}
+
+function extractImageUrls(
+  rawImage: unknown,
+  idMap: Map<string, Record<string, unknown>>,
+  baseUrl?: string
+): string[] {
+  const candidates: Array<{ url: string; score: number }> = [];
+  const seen = new Set<string>();
+
+  const collect = (node: unknown): void => {
+    if (!node) return;
+    if (typeof node === "string") {
+      const normalized = normalizeImageUrl(node, baseUrl);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        candidates.push({ url: normalized, score: scoreImageCandidate(normalized) });
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const entry of node) collect(entry);
+      return;
+    }
+    if (typeof node === "object") {
+      const resolved = resolveRefNode(node, idMap);
+      if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) return;
+      const obj = resolved as Record<string, unknown>;
+      for (const key of ["url", "contentUrl", "thumbnailUrl"] as const) {
+        const candidateUrl = obj[key];
+        if (typeof candidateUrl === "string") {
+          const normalized = normalizeImageUrl(candidateUrl, baseUrl);
+          if (normalized && !seen.has(normalized)) {
+            seen.add(normalized);
+            candidates.push({ url: normalized, score: scoreImageCandidate(normalized, obj) });
+          }
+        }
+      }
+    }
+  };
+
+  collect(rawImage);
+  if (candidates.length <= 1) {
+    return candidates.map((c) => c.url);
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return [candidates[0].url];
+}
+
+function extractAuthorName(
+  rawAuthor: unknown,
+  rawPublisher: unknown,
+  idMap: Map<string, Record<string, unknown>>
+): string | undefined {
   const fromNode = (node: unknown): string | undefined => {
     if (!node) return undefined;
     if (typeof node === "string") return stripInlineHtml(node) || undefined;
@@ -252,7 +377,9 @@ function extractAuthorName(rawAuthor: unknown, rawPublisher: unknown): string | 
       return undefined;
     }
     if (typeof node === "object") {
-      const obj = node as Record<string, unknown>;
+      const resolved = resolveRefNode(node, idMap);
+      if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) return undefined;
+      const obj = resolved as Record<string, unknown>;
       if (typeof obj.name === "string" && obj.name.trim()) {
         return stripInlineHtml(obj.name);
       }
@@ -260,6 +387,21 @@ function extractAuthorName(rawAuthor: unknown, rawPublisher: unknown): string | 
     return undefined;
   };
   return fromNode(rawPublisher) || fromNode(rawAuthor);
+}
+
+function parseAggregateRating(
+  rawRating: unknown,
+  idMap: Map<string, Record<string, unknown>>
+): RecipeRating {
+  if (!rawRating || typeof rawRating !== "object") return 0;
+  const resolved = resolveRefNode(rawRating, idMap);
+  if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) return 0;
+  const obj = resolved as Record<string, unknown>;
+  const rawVal = parseFloat(String(obj.ratingValue ?? ""));
+  if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
+  const best = parseFloat(String(obj.bestRating ?? "5"));
+  const normalized = Number.isFinite(best) && best > 0 && best !== 5 ? (rawVal / best) * 5 : rawVal;
+  return Math.min(5, Math.max(0, Math.round(normalized))) as RecipeRating;
 }
 
 function extractStringList(rawVal: unknown): string[] {
@@ -290,9 +432,12 @@ function extractNutritionRecord(rawNutrition: unknown): Record<string, string> |
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export function parseSchemaRecipeJsonLd(jsonData: unknown): Recipe[] {
+/** Parses schema.org Recipe objects from arbitrary JSON-LD payloads or @graph graphs. */
+export function parseSchemaRecipeJsonLd(jsonData: unknown, baseUrl?: string): Recipe[] {
   const recipes: Recipe[] = [];
   const visited = new Set<unknown>();
+  const emittedIds = new Set<string>();
+  const idMap = collectNodeIdMap(jsonData);
 
   const extractNode = (node: unknown): void => {
     if (!node || typeof node !== "object" || visited.has(node)) return;
@@ -305,8 +450,16 @@ export function parseSchemaRecipeJsonLd(jsonData: unknown): Recipe[] {
       return;
     }
 
-    const obj = node as Record<string, unknown>;
+    const rawObj = node as Record<string, unknown>;
+    const rawId = typeof rawObj["@id"] === "string" ? rawObj["@id"].trim() : "";
+    const obj = rawId && idMap.has(rawId) ? { ...idMap.get(rawId)!, ...rawObj } : rawObj;
     if (isRecipeTypeValue(obj["@type"])) {
+      if (rawId && emittedIds.has(rawId)) {
+        return;
+      }
+      if (rawId) {
+        emittedIds.add(rawId);
+      }
       const title = stripInlineHtml(String(obj.name || "Untitled Recipe")) || "Untitled Recipe";
       const description = obj.description ? stripInlineHtml(String(obj.description)) : undefined;
       const rawPrep = obj.prepTime ? parseIsoDuration(String(obj.prepTime)) : 0;
@@ -339,15 +492,16 @@ export function parseSchemaRecipeJsonLd(jsonData: unknown): Recipe[] {
       const courses = extractStringList(obj.recipeCategory);
       const categories = extractStringList(obj.recipeCuisine);
       const tags = extractStringList(obj.keywords);
-      const photoIds = extractImageUrls(obj.image);
-      const sourceName = extractAuthorName(obj.author, obj.publisher);
+      const photoIds = extractImageUrls(obj.image, idMap, baseUrl);
+      const sourceName = extractAuthorName(obj.author, obj.publisher, idMap);
       const nutrition = extractNutritionRecord(obj.nutrition);
+      const rating = parseAggregateRating(obj.aggregateRating, idMap);
 
       const newRecipe: Recipe = {
         id: `imported-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
         title,
         description,
-        sourceUrl: typeof obj.url === "string" ? obj.url : undefined,
+        sourceUrl: typeof obj.url === "string" ? obj.url : baseUrl,
         sourceName,
         servings: yieldParsed.servings,
         servingsLabel: yieldParsed.servingsLabel,
@@ -362,7 +516,7 @@ export function parseSchemaRecipeJsonLd(jsonData: unknown): Recipe[] {
         categories,
         collectionIds: [],
         tags,
-        rating: 0,
+        rating,
         favorite: false,
         photoIds,
         createdAt: new Date().toISOString(),
@@ -384,6 +538,40 @@ export function parseSchemaRecipeJsonLd(jsonData: unknown): Recipe[] {
   return recipes;
 }
 
+function escapeControlCharsInsideJsonStrings(raw: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (inString && ch === "\\") {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (inString) {
+      if (ch === "\n") out += "\\n";
+      else if (ch === "\r") out += "\\r";
+      else if (ch === "\t") out += "\\t";
+      else if (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f) out += " ";
+      else out += ch;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function tryParseJsonLdBlock(rawContent: string): unknown | null {
   let cleaned = rawContent.trim();
   if (!cleaned) return null;
@@ -397,9 +585,7 @@ function tryParseJsonLdBlock(rawContent: string): unknown | null {
   try {
     return JSON.parse(cleaned) as unknown;
   } catch {
-    const sanitized = cleaned
-      .replace(/,\s*([}\]])/g, "$1")
-      .replace(/[\r\n]+/g, " ");
+    const sanitized = escapeControlCharsInsideJsonStrings(cleaned).replace(/,\s*([}\]])/g, "$1");
     try {
       return JSON.parse(sanitized) as unknown;
     } catch {
@@ -408,31 +594,67 @@ function tryParseJsonLdBlock(rawContent: string): unknown | null {
   }
 }
 
+function extractMetaFallbackImage(html: string, baseUrl?: string): string[] {
+  const patterns = [
+    /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,
+    /<meta[^>]+name=["']twitter:image["'][^>]*content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]*name=["']twitter:image["']/i
+  ];
+  for (const regex of patterns) {
+    const match = regex.exec(html);
+    if (match?.[1]) {
+      const normalized = normalizeImageUrl(match[1], baseUrl);
+      if (normalized) return [normalized];
+    }
+  }
+  return [];
+}
+
 function hasUsableContent(recipe: Recipe): boolean {
   const ingCount = recipe.ingredientGroups.reduce((sum, g) => sum + g.items.length, 0);
   const stepCount = recipe.directionGroups.reduce((sum, g) => sum + g.steps.length, 0);
   return ingCount > 0 || stepCount > 0;
 }
 
-export function extractRecipesFromHtml(html: string): Recipe[] {
-  const recipes: Recipe[] = [];
+/** Extracts recipe records from HTML via JSON-LD, Microdata, or fallback metadata tags. */
+export function extractRecipesFromHtml(html: string, baseUrl?: string): Recipe[] {
+  const parsedBlocks: unknown[] = [];
   const scriptRegex = /<script\b[^>]*type\s*=\s*(?:["']?application\/ld\+json(?:[^"'>\s]*)["']?)[^>]*>([\s\S]*?)<\/script>/gi;
   let match: RegExpExecArray | null = scriptRegex.exec(html);
 
   while (match !== null) {
     const parsed = tryParseJsonLdBlock(match[1]);
     if (parsed !== null) {
-      recipes.push(...parseSchemaRecipeJsonLd(parsed));
+      parsedBlocks.push(parsed);
     }
     match = scriptRegex.exec(html);
   }
 
+  const recipes = parsedBlocks.length > 0 ? parseSchemaRecipeJsonLd(parsedBlocks, baseUrl) : [];
+
   if (recipes.length > 0) {
+    const metaFallback = extractMetaFallbackImage(html, baseUrl);
+    for (const r of recipes) {
+      if ((!r.photoIds || r.photoIds.length === 0) && metaFallback.length > 0) {
+        r.photoIds = [...metaFallback];
+      }
+    }
     return recipes;
   }
 
   if (/itemtype\s*=\s*["'][^"']*schema\.org\/recipe/i.test(html)) {
-    return parseRecipeKeeperHtml(html).filter(hasUsableContent);
+    const micro = parseRecipeKeeperHtml(html).filter(hasUsableContent);
+    const metaFallback = extractMetaFallbackImage(html, baseUrl);
+    for (const r of micro) {
+      if ((!r.photoIds || r.photoIds.length === 0) && metaFallback.length > 0) {
+        r.photoIds = [...metaFallback];
+      }
+      if (!r.sourceUrl && baseUrl) {
+        r.sourceUrl = baseUrl;
+      }
+    }
+    return micro;
   }
 
   return [];

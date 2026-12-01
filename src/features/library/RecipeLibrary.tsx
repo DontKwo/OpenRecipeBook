@@ -137,11 +137,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
     return recipes.filter((r: Recipe): boolean => r.collectionIds?.includes(activeCollectionId) ?? false).length;
   }, [recipes, activeCollectionId]);
 
-  const activeFilterCount =
-    (selectedCourse ? 1 : 0) +
-    (minRating > 0 ? 1 : 0) +
-    (maxMinutes !== undefined ? 1 : 0) +
-    (onlyHasPhoto ? 1 : 0);
+  const activeFilterCount = [Boolean(selectedCourse), minRating > 0, maxMinutes !== undefined, onlyHasPhoto].filter(Boolean).length;
 
   const handleResetFilters = (): void => {
     setSelectedCourse("");
@@ -640,6 +636,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                     <img
                       src={resolvePhotoUrl(recipe.photoIds[0])}
                       alt={recipe.title}
+                      referrerPolicy="no-referrer"
                       className={styles.listThumbnail}
                       onError={(e: MouseEvent<HTMLImageElement>): void => {
                         (e.target as HTMLElement).style.display = "none";
@@ -714,6 +711,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                     <img
                       src={resolvePhotoUrl(recipe.photoIds[0])}
                       alt={recipe.title}
+                      referrerPolicy="no-referrer"
                       className={styles.expandedThumbnail}
                       onError={(e: MouseEvent<HTMLImageElement>): void => {
                         (e.target as HTMLElement).style.display = "none";
@@ -800,6 +798,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                   <img
                     src={resolvePhotoUrl(recipe.photoIds[0])}
                     alt={recipe.title}
+                    referrerPolicy="no-referrer"
                     className={styles.cardThumbnail}
                     onError={(e: MouseEvent<HTMLImageElement>): void => {
                       (e.target as HTMLElement).style.display = "none";

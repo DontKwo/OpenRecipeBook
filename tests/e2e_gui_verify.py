@@ -365,6 +365,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
 
     # Exercise sort, selection, and content option controls
     page.click("[data-testid='print_studio.sort_course']")
+    page.click("[data-testid='print_studio.sort_rating']")
     page.click("[data-testid='print_studio.sort_az']")
     page.click("[data-testid='print_studio.select_none']")
     assert page.locator("[data-testid='print-preview-paper']").is_visible()
@@ -374,6 +375,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
         "print_studio.opt_toc",
         "print_studio.opt_photos",
         "print_studio.opt_notes",
+        "print_studio.opt_ratings",
         "print_studio.opt_nutrition",
         "print_studio.opt_two_col",
         "print_studio.opt_page_break",
@@ -387,6 +389,12 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     pdf_file = page.evaluate("window.__orbSavedFiles[window.__orbSavedFiles.length - 1]")
     assert pdf_file["name"].endswith(".pdf")
     assert bytes(pdf_file["bytes"]).startswith(b"%PDF-1.4")
+
+    # Verify interactive TOC / Appendix anchor links inside HTML preview
+    page.click("[data-testid='quick-format-html']")
+    html_frame = page.frame_locator("iframe[title='Cookbook html preview']")
+    html_frame.locator("[data-testid='print_studio.doc_link']").first.click()
+    page.click("[data-testid='quick-format-pdf']")
     page.click("[data-testid='print-studio-close-btn']")
 
 
@@ -453,7 +461,7 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
     assert page.locator("[data-testid='print-preview-paper']").is_visible()
     if scratch_dir is not None:
         page.screenshot(path=str(scratch_dir / "android_print_cookbook.png"), full_page=False)
-    page.click("[data-testid='print-tab-recipes']")
+    page.click("[data-testid='print-tab-options']")
     assert page.locator("[data-testid='print-folder-select']").is_visible()
     page.click("[data-testid='print-studio-close-btn']")
 
