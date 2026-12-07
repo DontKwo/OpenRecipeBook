@@ -50,14 +50,11 @@ export const AddToMealPlanModal: FC<AddToMealPlanModalProps> = ({
       maxWidth={420}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", width: "100%" }}>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-          >
+          <Button type="button" variant="secondary" data-testid="add_to_meal_plan.cancel_btn" onClick={onClose}>
             Cancel
           </Button>
           <Button
-            variant="primary"
+            type="button" variant="primary" data-testid="add_to_meal_plan.save_btn"
             disabled={saving}
             icon={<CheckIcon width={16} height={16} />}
             onClick={handleSave}
@@ -74,13 +71,15 @@ export const AddToMealPlanModal: FC<AddToMealPlanModalProps> = ({
           </label>
           <input
             type="date"
+            data-testid="add_to_meal_plan.date_input"
+            aria-label="Meal plan date"
             value={date}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setDate(e.target.value)}
             style={{
               width: "100%",
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontSize: "0.9375rem"
@@ -93,13 +92,15 @@ export const AddToMealPlanModal: FC<AddToMealPlanModalProps> = ({
             MEAL SLOT
           </label>
           <select
+            data-testid="add_to_meal_plan.slot_select"
+            aria-label="Meal slot"
             value={slot}
             onChange={(e: ChangeEvent<HTMLSelectElement>): void => setSlot(e.target.value)}
             style={{
               width: "100%",
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontSize: "0.9375rem"
@@ -118,14 +119,17 @@ export const AddToMealPlanModal: FC<AddToMealPlanModalProps> = ({
           </label>
           <input
             type="number"
+            data-testid="add_to_meal_plan.servings_input"
+            aria-label="Number of servings"
+            onWheel={(e): void => e.currentTarget.blur()}
             min="1"
             value={servings}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setServings(parseInt(e.target.value, 10) || 1)}
             style={{
               width: "100%",
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontSize: "0.9375rem"

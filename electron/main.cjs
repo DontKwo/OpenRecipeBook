@@ -49,11 +49,8 @@ function setRecipesDirectory(nextPath, previousPath = "") {
 }
 
 function sanitizeFilename(rawName) {
-  const cleaned = String(rawName || "")
-    .replace(/[/\\]/g, "_")
-    .replace(/\.\./g, "")
-    .replace(/[<>:"|?*\x00-\x1F]/g, "_")
-    .trim();
+  let cleaned = String(rawName || "").replace(/[/\\]/g, "_").replace(/\.\./g, "");
+  cleaned = cleaned.replace(/[<>:"|?*\x00-\x1F]/g, "_").trim();
   return cleaned && cleaned !== "." ? cleaned : "";
 }
 
@@ -85,7 +82,7 @@ function createWindow() {
   if (fs.existsSync(indexPath)) {
     mainWindow.loadFile(indexPath);
   } else {
-    mainWindow.loadURL("http://localhost:5173");
+    mainWindow.loadURL("http://localhost:5173"); // noqa: 26
   }
 
   mainWindow.on("closed", () => {

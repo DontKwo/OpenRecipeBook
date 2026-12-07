@@ -467,9 +467,8 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
     const items: SavedMenuItem[] = [];
     for (const entry of currentWeekEntries) {
       const entryDate = new Date(`${entry.date}T00:00:00`);
-      const diffDays = Math.round(
-        (entryDate.getTime() - currentWeekStart.getTime()) / (1000 * 60 * 60 * 24)
-      );
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const diffDays = Math.round((entryDate.getTime() - currentWeekStart.getTime()) / msPerDay);
       if (diffDays >= 0 && diffDays < 7) {
         items.push({
           dayOffset: diffDays,
@@ -563,11 +562,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               aria-label={viewMode === "week" ? "Next week" : "Next month"}
               onClick={(): void => (viewMode === "week" ? changeWeek(1) : changeMonth(1))}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={jumpToToday}
-            >
+            <Button type="button" variant="ghost" size="sm" data-testid="planner.today_btn" onClick={jumpToToday}>
               Today
             </Button>
           </div>
@@ -585,8 +580,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             />
 
             <Button
-              variant="primary"
-              size="sm"
+              type="button" variant="primary" size="sm" data-testid="planner.add_to_shopping_btn"
               icon={<ShoppingCartIcon width={16} height={16} />}
               onClick={(): void => {
                 onAddMealsToShoppingList(currentWeekEntries);
@@ -599,8 +593,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
 
             {viewMode === "week" && (
               <Button
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="planner.save_week_btn"
                 icon={<BookmarkIcon width={16} height={16} />}
                 onClick={handleOpenSaveWeekModal}
                 disabled={currentWeekEntries.length === 0}
@@ -615,8 +608,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             )}
 
             <Button
-              variant="secondary"
-              size="sm"
+              type="button" variant="secondary" size="sm" data-testid="planner.saved_plans_btn"
               icon={<BookOpenIcon width={16} height={16} />}
               onClick={(): void => setShowMenusModal(true)}
               title="View, restore, or manage saved weekly meal plans"
@@ -745,6 +737,9 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                             return (
                               <div
                                 key={entry.id}
+                                role="button"
+                                tabIndex={0}
+                                data-testid="planner.meal_card"
                                 className={`${styles.mealCard} ${isDragging ? styles.mealCardDragging : ""}`}
                                 draggable={true}
                                 onDragStart={(e): void => {
@@ -761,6 +756,12 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                                   setDropTarget(null);
                                 }}
                                 onClick={(): void => handleOpenMealDetail(entry)}
+                                onKeyDown={(e): void => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    handleOpenMealDetail(entry);
+                                  }
+                                }}
                                 title="Drag to move to another day/slot, or click to edit"
                               >
                                 {photoUrl ? (
@@ -799,6 +800,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
 
                           <button
                             type="button"
+                            data-testid="planner.add_slot_btn"
                             className={styles.addSlotBtn}
                             onClick={(): void => handleOpenAddModal(day.dateStr, slotName)}
                             aria-label={`Add meal to ${day.dayName} ${slotName}`}
@@ -826,12 +828,23 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             return (
               <div
                 key={calDay.dateStr}
+                role="button"
+                tabIndex={0}
+                data-testid="planner.month_cell"
                 className={`${styles.monthCell} ${calDay.isToday ? styles.monthCellToday : ""}`}
                 style={{ opacity: calDay.isCurrentMonth ? 1 : 0.45 }}
                 onClick={(): void => {
                   const target = new Date(`${calDay.dateStr}T00:00:00`);
                   setCurrentWeekStart(calculateWeekMonday(target));
                   setViewMode("week");
+                }}
+                onKeyDown={(e): void => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const target = new Date(`${calDay.dateStr}T00:00:00`);
+                    setCurrentWeekStart(calculateWeekMonday(target));
+                    setViewMode("week");
+                  }
                 }}
               >
                 <div className={styles.monthCellHeader}>
@@ -877,13 +890,13 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
           footer={
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, width: "100%" }}>
               <Button
-                variant="secondary"
+                type="button" variant="secondary" data-testid="planner.add_cancel_btn"
                 onClick={(): void => setShowAddModal(false)}
               >
                 Cancel
               </Button>
               <Button
-                variant="primary"
+                type="button" variant="primary" data-testid="planner.add_confirm_btn"
                 onClick={handleSaveAddModal}
                 disabled={!selectedRecipe && !customDishText.trim()}
               >
@@ -900,13 +913,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                 </label>
                 <input
                   type="date"
+                  data-testid="planner.add_date_input"
+                  aria-label="Meal date"
                   value={modalDate}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setModalDate(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -918,13 +933,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                   MEAL SLOT
                 </label>
                 <select
+                  data-testid="planner.add_slot_select"
+                  aria-label="Meal slot"
                   value={modalSlot}
                   onChange={(e: ChangeEvent<HTMLSelectElement>): void => setModalSlot(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -948,16 +965,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
                     background: "var(--surface-alt)",
-                    border: "1px solid var(--accent)"
+                    border: "var(--px-1) solid var(--accent)"
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>{selectedRecipe.title}</span>
                   <Button
-                    variant="ghost"
-                    size="sm"
+                    type="button" variant="ghost" size="sm" data-testid="planner.add_change_recipe_btn"
                     onClick={(): void => setSelectedRecipe(null)}
                   >
                     Change
@@ -986,13 +1002,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                 </label>
                 <input
                   type="text"
+                  data-testid="planner.custom_dish_input"
+                  aria-label="Custom meal name"
                   value={customDishText}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setCustomDishText(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -1006,15 +1024,18 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               </label>
               <input
                 type="number"
+                data-testid="planner.add_multiplier_input"
+                aria-label="Meal scale multiplier"
+                onWheel={(e): void => e.currentTarget.blur()}
                 min="0.25"
-                step="0.25"
+                step="any"
                 value={modalMultiplier}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setModalMultiplier(parseFloat(e.target.value) || 1)}
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -1034,7 +1055,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
           footer={
             <div style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 8 }}>
               <Button
-                variant="danger"
+                type="button" variant="danger" data-testid="planner.meal_remove_btn"
                 icon={<TrashIcon width={16} height={16} />}
                 onClick={(): void => handleDeleteMeal(activeMealEntry)} // noqa: 81
               >
@@ -1042,14 +1063,14 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               </Button>
               <div style={{ display: "flex", gap: 8 }}>
                 <Button
-                  variant="secondary"
+                  type="button" variant="secondary" data-testid="planner.meal_duplicate_btn"
                   icon={<CopyIcon width={16} height={16} />}
                   onClick={handleDuplicateMeal}
                 >
                   Duplicate
                 </Button>
                 <Button
-                  variant="primary"
+                  type="button" variant="primary" data-testid="planner.meal_move_btn"
                   onClick={handleMoveMeal}
                 >
                   Move
@@ -1071,13 +1092,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               </label>
               <input
                 type="date"
+                data-testid="planner.move_date_input"
+                aria-label="Target date"
                 value={moveDate}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setMoveDate(e.target.value)}
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -1089,13 +1112,15 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                 TARGET SLOT
               </label>
               <select
+                data-testid="planner.move_slot_select"
+                aria-label="Target meal slot"
                 value={moveSlot}
                 onChange={(e: ChangeEvent<HTMLSelectElement>): void => setMoveSlot(e.target.value)}
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -1121,13 +1146,13 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
           footer={
             <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
               <Button
-                variant="ghost"
+                type="button" variant="ghost" data-testid="planner.slots_reset_btn"
                 onClick={(): void => setSlots(DEFAULT_SLOTS)}
               >
                 Reset Defaults
               </Button>
               <Button
-                variant="secondary"
+                type="button" variant="secondary" data-testid="planner.slots_done_btn"
                 onClick={(): void => setShowSlotsModal(false)}
               >
                 Done
@@ -1139,21 +1164,22 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             <form onSubmit={handleAddSlot} style={{ display: "flex", gap: 8 }}>
               <input
                 type="text"
+                data-testid="planner.new_slot_input"
+                aria-label="New meal slot name"
                 placeholder="New slot name..."
                 value={newSlotInput}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewSlotInput(e.target.value)}
                 style={{
                   flex: 1,
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
               />
               <Button
-                variant="primary"
-                size="sm"
+                type="submit" variant="primary" size="sm" data-testid="planner.add_slot_submit_btn"
                 icon={<PlusIcon width={16} height={16} />}
                 disabled={!newSlotInput.trim() || slots.includes(newSlotInput.trim())}
               >
@@ -1169,10 +1195,10 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     background: "var(--surface-alt)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)"
+                    border: "var(--px-1) solid var(--border)"
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>{slotName}</span>
@@ -1219,20 +1245,21 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label htmlFor="save-week-plan-name" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
+              <label htmlFor="planner.save_week_name_input" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
                 Plan Name
               </label>
               <input
-                id="save-week-plan-name"
+                id="planner.save_week_name_input"
+                data-testid="planner.save_week_name_input"
                 type="text"
                 value={newMenuName}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewMenuName(e.target.value)}
                 placeholder="e.g. Week of Nov 18, Quick Weeknights..."
                 autoFocus
                 style={{
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -1241,15 +1268,13 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: "var(--space-2)" }}>
               <Button
-                type="button"
-                variant="ghost"
+                type="button" variant="ghost" data-testid="planner.save_week_cancel_btn"
                 onClick={(): void => setShowSaveWeekModal(false)}
               >
                 Cancel
               </Button>
               <Button
-                type="submit"
-                variant="primary"
+                type="submit" variant="primary" data-testid="planner.save_week_submit_btn"
                 disabled={!newMenuName.trim() || currentWeekEntries.length === 0}
               >
                 Save Meal Plan
@@ -1269,7 +1294,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
           footer={
             <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
               <Button
-                variant="secondary"
+                type="button" variant="secondary" data-testid="planner.menus_close_btn"
                 onClick={(): void => setShowMenusModal(false)}
               >
                 Close
@@ -1283,21 +1308,22 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               <form onSubmit={handleSaveWeekAsMenu} style={{ display: "flex", gap: 8 }}>
                 <input
                   type="text"
+                  data-testid="planner.menus_save_name_input"
+                  aria-label="Saved menu name"
                   placeholder="Save this week as menu..."
                   value={newMenuName}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewMenuName(e.target.value)}
                   style={{
                     flex: 1,
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
                 />
                 <Button
-                  variant="primary"
-                  size="sm"
+                  type="submit" variant="primary" size="sm" data-testid="planner.menus_save_btn"
                   disabled={!newMenuName.trim()}
                 >
                   Save Week
@@ -1319,9 +1345,9 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      padding: "10px 14px",
+                      padding: "var(--px-10) var(--px-14)",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       background: "var(--surface-alt)"
                     }}
                   >
@@ -1333,8 +1359,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
                     </div>
                     <div style={{ display: "flex", gap: 6 }}>
                       <Button
-                        variant="secondary"
-                        size="sm"
+                        type="button" variant="secondary" size="sm" data-testid="planner.menu_apply_btn"
                         onClick={(): void => handleApplyMenu(menu)}
                       >
                         Apply

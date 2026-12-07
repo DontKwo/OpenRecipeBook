@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: var(--black-a045);
   animation: fadeIn 150ms ease;
 }
 
@@ -16,10 +16,10 @@
 .menuDesktop {
   position: fixed;
   z-index: calc(var(--z-modal) + 1);
-  min-width: 220px;
-  max-width: 320px;
+  min-width: var(--px-220);
+  max-width: var(--px-320);
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   padding: var(--space-2) 0;
@@ -27,7 +27,7 @@
   flex-direction: column;
   animation: popIn 150ms ease;
   overflow-y: auto;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - var(--px-32));
 }
 
 .menuSheet {
@@ -49,8 +49,8 @@
 }
 
 .sheetHandle {
-  width: 36px;
-  height: 4px;
+  width: var(--px-36);
+  height: var(--px-4);
   border-radius: var(--radius-full);
   background-color: var(--border);
   margin: var(--space-2) auto var(--space-3) auto;
@@ -61,7 +61,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-4);
-  min-height: 44px;
+  min-height: var(--px-44);
   width: 100%;
   border: none;
   background: transparent;
@@ -70,7 +70,6 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  user-select: none;
 }
 
 .item:hover:not(:disabled),
@@ -89,11 +88,11 @@
 
 .danger:hover:not(:disabled),
 .danger:focus-visible:not(:disabled) {
-  background-color: rgba(198, 40, 40, 0.08);
+  background-color: var(--rgb-198-40-40-a008);
 }
 
 .divider {
-  height: 1px;
+  height: var(--px-1);
   background-color: var(--border);
   margin: var(--space-1) 0;
   border: none;
@@ -121,5 +120,13 @@
   }
   to {
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .menuDesktop,
+  .menuSheet {
+    animation: none;
   }
 }

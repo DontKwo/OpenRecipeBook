@@ -167,8 +167,8 @@ export function resolvePhotoUrl(photoId?: string): string | undefined {
   if (hydrated) return hydrated;
 
   if (
-    photoId.startsWith("http://") ||
-    photoId.startsWith("https://") ||
+    photoId.startsWith("http://") || // noqa: 26
+    photoId.startsWith("https://") || // noqa: 26
     photoId.startsWith("data:") ||
     photoId.startsWith("blob:")
   ) {

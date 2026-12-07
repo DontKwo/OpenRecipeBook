@@ -3,7 +3,7 @@
   inset: 0;
   background-color: var(--bg);
   color: var(--text);
-  z-index: var(--z-modal);
+  z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -16,7 +16,7 @@
 
 .progressBar {
   width: 100%;
-  height: 3px;
+  height: var(--px-3);
   background-color: var(--border);
   flex-shrink: 0;
 }
@@ -30,10 +30,10 @@
 .topBar {
   display: flex;
   align-items: center;
-  height: 56px;
+  height: var(--px-56);
   padding: 0 var(--space-4);
   background-color: var(--surface);
-  border-bottom: 2px solid var(--accent);
+  border-bottom: var(--px-2) solid var(--accent);
   gap: var(--space-3);
   flex-shrink: 0;
 }
@@ -75,7 +75,7 @@
 @media (min-width: 900px) {
   .actionLabel {
     display: inline;
-    margin-left: 6px;
+    margin-left: var(--px-6);
   }
 }
 
@@ -93,7 +93,7 @@
   justify-content: center;
   align-items: center;
   padding: var(--space-6) var(--space-6);
-  max-width: 800px;
+  max-width: var(--px-800);
   margin: 0 auto;
   overflow-y: auto;
   box-sizing: border-box;
@@ -130,10 +130,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 56px;
+  height: var(--px-56);
   padding: 0 var(--space-4);
   background-color: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: var(--px-1) solid var(--border);
   gap: var(--space-3);
   flex-shrink: 0;
 }
@@ -142,14 +142,14 @@
 .drawerBackdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.4);
-  z-index: var(--z-modal);
+  background-color: var(--black-a04);
+  z-index: var(--z-drawer);
 }
 
 .drawer {
   position: fixed;
   background-color: var(--surface);
-  z-index: calc(var(--z-modal) + 1);
+  z-index: calc(var(--z-drawer) + 1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -160,8 +160,8 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(92vw, 380px);
-    border-left: 1px solid var(--border);
+    width: min(92vw, var(--px-380));
+    border-left: var(--px-1) solid var(--border);
     box-shadow: var(--shadow-lg);
   }
 }
@@ -172,7 +172,7 @@
     right: 0;
     bottom: 0;
     max-height: 85dvh;
-    border-top: 1px solid var(--border);
+    border-top: var(--px-1) solid var(--border);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     box-shadow: var(--shadow-lg);
     padding-bottom: var(--safe-bottom);
@@ -184,7 +184,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
 }
 
 .drawerTitle {

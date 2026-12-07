@@ -51,16 +51,10 @@ export const RecipeFilterModal: FC<RecipeFilterModalProps> = ({
       maxWidth={480}
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: 8 }}>
-          <Button
-            variant="ghost"
-            onClick={onResetFilters}
-          >
+          <Button type="button" variant="ghost" data-testid="recipe_filter.reset_btn" onClick={onResetFilters}>
             Reset All
           </Button>
-          <Button
-            variant="primary"
-            onClick={onClose}
-          >
+          <Button type="button" variant="primary" data-testid="recipe_filter.apply_btn" onClick={onClose}>
             Apply Filters
           </Button>
         </div>
@@ -73,12 +67,14 @@ export const RecipeFilterModal: FC<RecipeFilterModalProps> = ({
             Sort by
           </label>
           <select
+            data-testid="recipe_filter.sort_select"
+            aria-label="Sort recipes by"
             value={sortBy}
             onChange={(e: ChangeEvent<HTMLSelectElement>): void => onSortChange(e.target.value as SortField)}
             style={{
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontSize: "0.9375rem"
@@ -165,6 +161,7 @@ export const RecipeFilterModal: FC<RecipeFilterModalProps> = ({
         <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.9375rem" }}>
           <input
             type="checkbox"
+            data-testid="recipe_filter.only_photo_checkbox"
             checked={onlyHasPhoto}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => onOnlyHasPhotoChange(e.target.checked)}
             style={{ width: 16, height: 16, cursor: "pointer" }}

@@ -1,4 +1,6 @@
 import type { Recipe } from "../recipe/types";
+import { TOOLTIPS } from "../../config/tooltips";
+import { PRINT_THEME_CSS } from "./printTheme";
 import { printHtmlDocument, type PrintDocumentResult } from "./cookbookGenerator";
 
 export function getRecipePrintHtml(recipe: Recipe): string {
@@ -20,9 +22,7 @@ export function getRecipePrintHtml(recipe: Recipe): string {
   const directionsHtml = recipe.directionGroups
     .map((g) => {
       const heading = g.heading ? `<div style="font-weight:600;margin-top:6pt;">${g.heading}</div>` : "";
-      const steps = g.steps
-        .map((s) => `<li>${s.text}${s.note ? ` <em>(${s.note})</em>` : ""}</li>`)
-        .join("");
+      const steps = g.steps.map((s) => `<li>${s.text}${s.note ? ` <em>(${s.note})</em>` : ""}</li>`).join("");
       return `${heading}<ol>${steps}</ol>`;
     })
     .join("");
@@ -33,10 +33,11 @@ export function getRecipePrintHtml(recipe: Recipe): string {
   <meta charset="utf-8" />
   <title>${recipe.title} - OpenRecipeBook</title>
   <style>
+    ${PRINT_THEME_CSS}
     @page { margin: 1.2cm; size: auto; }
     body {
       font-family: "Georgia", "Times New Roman", serif;
-      color: #1a1a1a;
+      color: var(--hex-1a1a1a);
       line-height: 1.45;
       font-size: 10.5pt;
       margin: 0;
@@ -46,14 +47,14 @@ export function getRecipePrintHtml(recipe: Recipe): string {
     h1 {
       font-size: 20pt;
       margin: 0 0 4pt 0;
-      color: #1c3320;
+      color: var(--hex-1c3320);
     }
-    .desc { font-style: italic; color: #555; margin: 0 0 6pt 0; font-size: 10pt; }
+    .desc { font-style: italic; color: var(--hex-555555); margin: 0 0 6pt 0; font-size: 10pt; }
     .meta {
       font-size: 9pt;
-      color: #666;
-      border-top: 1px solid #ddd;
-      border-bottom: 1px solid #ddd;
+      color: var(--hex-666666);
+      border-top: var(--px-1) solid var(--hex-dddddd);
+      border-bottom: var(--px-1) solid var(--hex-dddddd);
       padding: 4pt 0;
       margin-bottom: 12pt;
     }
@@ -65,15 +66,15 @@ export function getRecipePrintHtml(recipe: Recipe): string {
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin: 0 0 6pt 0;
-      color: #263e28;
-      border-bottom: 1px solid #eee;
+      color: var(--hex-263e28);
+      border-bottom: var(--px-1) solid var(--hex-eeeeee);
       padding-bottom: 2pt;
     }
     ul, ol { padding-left: 16pt; margin: 0 0 10pt 0; }
     li { margin-bottom: 4pt; }
     .notes {
       margin-top: 12pt;
-      border-top: 1px solid #ddd;
+      border-top: var(--px-1) solid var(--hex-dddddd);
       padding-top: 6pt;
       font-size: 9.5pt;
     }
@@ -81,8 +82,8 @@ export function getRecipePrintHtml(recipe: Recipe): string {
       margin-top: 16pt;
       text-align: center;
       font-size: 8pt;
-      color: #999;
-      border-top: 1px solid #eee;
+      color: var(--hex-999999);
+      border-top: var(--px-1) solid var(--hex-eeeeee);
       padding-top: 4pt;
     }
     .print-toolbar {
@@ -90,51 +91,51 @@ export function getRecipePrintHtml(recipe: Recipe): string {
       top: 0;
       left: 0;
       right: 0;
-      background: #1c3320;
-      color: #ffffff;
-      padding: 10px 18px;
+      background: var(--hex-1c3320);
+      color: var(--hex-ffffff);
+      padding: var(--px-10) var(--px-18);
       display: flex;
-      justifyContent: space-between;
+      justify-content: space-between;
       align-items: center;
       z-index: 99999;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 var(--px-2) var(--px-10) var(--black-a025);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .print-toolbar-brand {
-      font-size: 14px;
+      font-size: var(--px-14);
       font-weight: 500;
     }
     .print-toolbar-actions {
       display: flex;
-      gap: 8px;
+      gap: var(--px-8);
       align-items: center;
     }
     .print-toolbar .btn-print,
     .print-toolbar .btn-pdf,
     .print-toolbar .btn-close {
       cursor: pointer;
-      user-select: none;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 6px;
-      padding: 7px 14px;
-      font-size: 13px;
+      font-family: inherit;
+      border: var(--px-1) solid var(--white-a025);
+      border-radius: var(--px-6);
+      padding: var(--px-7) var(--px-14);
+      font-size: var(--px-13);
       font-weight: 600;
       line-height: 1;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: var(--px-5);
     }
     .print-toolbar .btn-print {
-      background: #ca6531;
-      color: #ffffff;
+      background: var(--hex-ca6531);
+      color: var(--hex-ffffff);
     }
     .print-toolbar .btn-pdf {
-      background: #2e593b;
-      color: #ffffff;
+      background: var(--hex-2e593b);
+      color: var(--hex-ffffff);
     }
     .print-toolbar .btn-close {
-      background: rgba(255, 255, 255, 0.15);
-      color: #ffffff;
+      background: var(--white-a015);
+      color: var(--hex-ffffff);
     }
     @media print {
       body { margin: 0; }
@@ -150,9 +151,9 @@ export function getRecipePrintHtml(recipe: Recipe): string {
       <strong>OpenRecipeBook</strong> &bull; Recipe Print Studio
     </div>
     <div class="print-toolbar-actions">
-      <span class="btn-print" onclick="window.print()">Print</span>
-      <span class="btn-pdf" onclick="window.print()" title="In printer destination, choose 'Save as PDF'">Save as PDF</span>
-      <span class="btn-close" onclick="window.close()">Close</span>
+      <button type="button" class="btn-print" data-testid="print_studio.print" onclick="window.print()">Print</button>
+      <button type="button" class="btn-pdf" data-testid="print_studio.save_pdf" onclick="window.print()" title="${TOOLTIPS.printSavePdf}">Save as PDF</button> // noqa: 23
+      <button type="button" class="btn-close" data-testid="print_studio.close" onclick="window.close()">Close</button>
     </div>
   </div>
   <div class="header" style="padding: 16pt;">

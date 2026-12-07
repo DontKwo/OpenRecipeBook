@@ -60,8 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }): JSX.Elemen
               <span className={styles.message}>{toast.message}</span>
               {toast.undo && (
                 <button
-                  type="button"
-                  className={styles.undoButton}
+                  type="button" data-testid="toast.undo_btn" className={styles.undoButton}
                   onClick={(): void => {
                     toast.undo?.();
                     removeToast(toast.id);

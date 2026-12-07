@@ -230,11 +230,15 @@ function AppContent(): ReactElement {
       setRecipes(active);
       setTrashedRecipes(trashed);
 
+      const hasSeededShopping = await db.settings.get("has_seeded_default_shopping_list");
       let storedLists = await db.shoppingLists.toArray();
-      if (storedLists.length === 0) {
+      if (storedLists.length === 0 && !hasSeededShopping) {
         const defaultList = createDefaultShoppingList("Groceries");
         await db.shoppingLists.add(defaultList);
+        await db.settings.put({ key: "has_seeded_default_shopping_list", value: true });
         storedLists = [defaultList];
+      } else if (!hasSeededShopping && storedLists.length > 0) {
+        await db.settings.put({ key: "has_seeded_default_shopping_list", value: true });
       }
       setShoppingLists(storedLists);
 
@@ -526,7 +530,7 @@ function AppContent(): ReactElement {
   };
 
   const handleRestoreRecipe = async (id: string): Promise<void> => {
-    const target = trashedRecipes.find((r: Recipe): boolean => r.id === id);
+    const target = trashedRecipes.find((r: Recipe): boolean => r.id === id) || (await db.recipes.get(id));
     if (target) {
       const restored: Recipe = {
         ...target,
@@ -538,7 +542,9 @@ function AppContent(): ReactElement {
       setTrashedRecipes((prev: Recipe[]): Recipe[] =>
         prev.filter((r: Recipe): boolean => r.id !== id)
       );
-      setRecipes((prev: Recipe[]): Recipe[] => [...prev, restored]);
+      setRecipes((prev: Recipe[]): Recipe[] =>
+        prev.some((r: Recipe): boolean => r.id === id) ? prev : [...prev, restored]
+      );
       showToast(`Restored "${target.title}"`);
     }
   };
@@ -849,7 +855,7 @@ function AppContent(): ReactElement {
 
   return (
     <div className={styles.shellContainer}>
-      {/* Desktop Left Sidebar (>= 1024px) */}
+      {/* Desktop Left Sidebar (1024 and wider) */}
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <img
@@ -857,13 +863,15 @@ function AppContent(): ReactElement {
             width={28}
             height={28}
             alt="OpenRecipeBook"
-            style={{ borderRadius: "6px", objectFit: "contain" }}
+            style={{ borderRadius: "var(--px-6)", objectFit: "contain" }}
           />
           <span>{BRAND.appName}</span>
         </div>
 
         <Button
+          type="button"
           variant="primary"
+          data-testid="sidebar.new_recipe_btn"
           icon={<PlusIcon width={16} height={16} />}
           className={styles.newRecipeButton}
           onClick={handleNewRecipe}
@@ -874,6 +882,7 @@ function AppContent(): ReactElement {
         <nav className={styles.navItems} aria-label="Main Navigation">
           <button
             type="button"
+            data-testid="sidebar.tab_library"
             className={`${styles.navButton} ${activeTab === "library" ? styles.navButtonActive : ""}`.trim()}
             onClick={(): void => setActiveTab("library")}
           >
@@ -883,6 +892,7 @@ function AppContent(): ReactElement {
 
           <button
             type="button"
+            data-testid="sidebar.tab_planner"
             className={`${styles.navButton} ${activeTab === "planner" ? styles.navButtonActive : ""}`.trim()}
             onClick={(): void => setActiveTab("planner")}
           >
@@ -892,6 +902,7 @@ function AppContent(): ReactElement {
 
           <button
             type="button"
+            data-testid="sidebar.tab_totals"
             className={`${styles.navButton} ${activeTab === "totals" ? styles.navButtonActive : ""}`.trim()}
             onClick={(): void => setActiveTab("totals")}
           >
@@ -901,6 +912,7 @@ function AppContent(): ReactElement {
 
           <button
             type="button"
+            data-testid="sidebar.tab_shopping"
             className={`${styles.navButton} ${activeTab === "shopping" ? styles.navButtonActive : ""}`.trim()}
             onClick={(): void => setActiveTab("shopping")}
           >
@@ -910,6 +922,7 @@ function AppContent(): ReactElement {
 
           <button
             type="button"
+            data-testid="sidebar.tab_settings"
             className={`${styles.navButton} ${activeTab === "settings" ? styles.navButtonActive : ""}`.trim()}
             onClick={(): void => setActiveTab("settings")}
           >
@@ -920,6 +933,7 @@ function AppContent(): ReactElement {
           {import.meta.env.DEV && (
             <button
               type="button"
+              data-testid="sidebar.tab_gallery"
               className={`${styles.navButton} ${activeTab === "gallery" ? styles.navButtonActive : ""}`.trim()}
               onClick={(): void => setActiveTab("gallery")}
             >
@@ -929,7 +943,7 @@ function AppContent(): ReactElement {
         </nav>
       </aside>
 
-      {/* Tablet Icon Rail (768px - 1023px) */}
+      {/* Tablet Icon Rail (768 to 1023 wide) */}
       <aside className={styles.iconRail}>
         <div className={styles.railBrand}>
           <img
@@ -937,12 +951,14 @@ function AppContent(): ReactElement {
             width={28}
             height={28}
             alt="OpenRecipeBook"
-            style={{ borderRadius: "6px", objectFit: "contain" }}
+            style={{ borderRadius: "var(--px-6)", objectFit: "contain" }}
           />
         </div>
 
         <Button
+          type="button"
           variant="primary"
+          data-testid="rail.new_recipe_btn"
           icon={<PlusIcon width={18} height={18} />}
           onClick={handleNewRecipe}
           aria-label="New Recipe"
@@ -951,6 +967,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="rail.tab_library"
           aria-label="Recipes"
           className={`${styles.railButton} ${activeTab === "library" ? styles.railButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("library")}
@@ -961,6 +978,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="rail.tab_planner"
           aria-label="Meal Plan"
           className={`${styles.railButton} ${activeTab === "planner" ? styles.railButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("planner")}
@@ -971,6 +989,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="rail.tab_totals"
           aria-label="Ingredient Totals"
           className={`${styles.railButton} ${activeTab === "totals" ? styles.railButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("totals")}
@@ -981,6 +1000,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="rail.tab_shopping"
           aria-label="Shopping"
           className={`${styles.railButton} ${activeTab === "shopping" ? styles.railButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("shopping")}
@@ -991,6 +1011,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="rail.tab_settings"
           aria-label="Settings"
           className={`${styles.railButton} ${activeTab === "settings" ? styles.railButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("settings")}
@@ -1294,10 +1315,11 @@ function AppContent(): ReactElement {
         {activeTab === "gallery" && <ComponentGallery />}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (< 768px) */}
+      {/* Mobile Bottom Navigation Bar (under 768 wide) */}
       <nav className={styles.bottomTabBar} aria-label="Mobile Navigation">
         <button
           type="button"
+          data-testid="mobile_nav.tab_library"
           className={`${styles.tabButton} ${activeTab === "library" ? styles.tabButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("library")}
         >
@@ -1307,6 +1329,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="mobile_nav.tab_planner"
           className={`${styles.tabButton} ${activeTab === "planner" ? styles.tabButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("planner")}
         >
@@ -1316,6 +1339,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="mobile_nav.tab_totals"
           className={`${styles.tabButton} ${activeTab === "totals" ? styles.tabButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("totals")}
         >
@@ -1325,6 +1349,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="mobile_nav.tab_shopping"
           className={`${styles.tabButton} ${activeTab === "shopping" ? styles.tabButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("shopping")}
         >
@@ -1334,6 +1359,7 @@ function AppContent(): ReactElement {
 
         <button
           type="button"
+          data-testid="mobile_nav.tab_settings"
           className={`${styles.tabButton} ${activeTab === "settings" ? styles.tabButtonActive : ""}`.trim()}
           onClick={(): void => setActiveTab("settings")}
         >
@@ -1490,31 +1516,31 @@ function AppContent(): ReactElement {
         <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: "0.9375rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Focus search</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>/</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>/</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>New recipe</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>N</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>N</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Edit recipe (in view)</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>E</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>E</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Cycle scaling (in view)</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>S</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>S</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Cook mode (in view)</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>C</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>C</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Close view or modal</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>Esc</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>Esc</kbd>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Toggle shortcuts help</span>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: 4, border: "1px solid var(--border)" }}>?</kbd>
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: 4, border: "var(--px-1) solid var(--border)" }}>?</kbd>
           </div>
         </div>
       </Dialog>
@@ -1538,7 +1564,7 @@ function AppContent(): ReactElement {
               padding: "var(--space-8)",
               background: "var(--surface)",
               borderRadius: "var(--radius-lg)",
-              border: "2px dashed var(--accent)",
+              border: "var(--px-2) dashed var(--accent)",
               textAlign: "center"
             }}
           >

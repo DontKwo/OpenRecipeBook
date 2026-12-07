@@ -324,9 +324,7 @@ export const calculateRecipeNutrition = (
     sodium: Math.round(totalBatch.sodium / servings)
   };
 
-  const coveragePercent = totalIngredientsCount > 0
-    ? Math.round((matchedCount / totalIngredientsCount) * 100)
-    : 100;
+  const coveragePercent = totalIngredientsCount > 0 ? Math.round((matchedCount / totalIngredientsCount) * 100) : 100;
 
   return {
     perServing,

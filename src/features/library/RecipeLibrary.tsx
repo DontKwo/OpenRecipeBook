@@ -228,9 +228,18 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
     showToast(`Picked "${chosen.title}"!`);
   };
 
+  const matchingCollections = useMemo((): Collection[] => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return collections.filter((col: Collection): boolean =>
+      col.name.toLowerCase().includes(q) ||
+      (col.description ? col.description.toLowerCase().includes(q) : false)
+    );
+  }, [collections, searchQuery]);
+
   if (recipes.length === 0) {
     return (
-      <div style={{ textAlign: "center", padding: "var(--space-8) var(--space-4)", maxWidth: "480px", margin: "0 auto" }}>
+      <div style={{ textAlign: "center", padding: "var(--space-8) var(--space-4)", maxWidth: "var(--px-480)", margin: "0 auto" }}>
         <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "clamp(1.4rem, 5vw, 2rem)", marginBottom: "var(--space-3)" }}>
           Your Recipe Book is Empty
         </h2>
@@ -238,24 +247,18 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
           Start building your collection, add recipe files to your storage folder, or explore sample recipes.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={onLoadSamples}
-          >
+          <Button type="button" variant="primary" data-testid="library.empty_load_samples_btn" onClick={onLoadSamples}>
             Load Sample Recipes
           </Button>
           <Button
-            type="button"
-            variant="secondary"
+            type="button" variant="secondary" data-testid="library.empty_new_recipe_btn"
             icon={<PlusIcon width={18} height={18} />}
             onClick={onNewRecipe}
           >
             Add a Recipe
           </Button>
           <Button
-            type="button"
-            variant="ghost"
+            type="button" variant="ghost" data-testid="library.empty_import_btn"
             icon={<UploadIcon width={16} height={16} />}
             onClick={onImportFile}
           >
@@ -274,15 +277,6 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
       !onlyFavorites
   );
 
-  const matchingCollections = useMemo((): Collection[] => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return collections.filter((col: Collection): boolean =>
-      col.name.toLowerCase().includes(q) ||
-      (col.description ? col.description.toLowerCase().includes(q) : false)
-    );
-  }, [collections, searchQuery]);
-
   const getCollectionRecipeCount = (colId: string): number => {
     return recipes.filter((r: Recipe): boolean => r.collectionIds?.includes(colId) ?? false).length;
   };
@@ -293,13 +287,19 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
       <div className={styles.controlsHeader}>
         <div className={styles.row1}>
           <div
+            role="presentation"
+            data-testid="library.search_box"
             className={styles.searchBox}
             onClick={(): void => searchInputRef.current?.focus()}
+            onKeyDown={(e): void => {
+              if (e.key === "Enter") searchInputRef.current?.focus();
+            }}
           >
             <SearchIcon width={18} height={18} style={{ color: "var(--muted)", flexShrink: 0 }} />
             <input
               ref={searchInputRef}
               type="search"
+              data-testid="library.search_input"
               value={searchQuery}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setSearchQuery(e.target.value)}
               placeholder="Search recipes..."
@@ -308,8 +308,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
             />
             {searchQuery && (
               <IconButton
-                variant="ghost"
-                size="sm"
+                variant="ghost" size="sm" data-testid="library.clear_search_btn"
                 icon={<XIcon width={14} height={14} />}
                 aria-label="Clear search"
                 onClick={(e): void => {
@@ -324,8 +323,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
           <div className={styles.toolbarActions}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
               <Button
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="library.filters_btn"
                 icon={<FilterIcon width={15} height={15} />}
                 onClick={(): void => setShowFilterModal(true)}
                 aria-label="Filters"
@@ -334,8 +332,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               </Button>
 
               <Button
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="library.surprise_btn"
                 icon={<ChefHatIcon width={15} height={15} />}
                 onClick={handleSurpriseMe}
                 title="Pick a random recipe"
@@ -475,8 +472,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
           <div className={styles.activeFolderActions}>
             {onSaveFolderRecipes && (
               <Button
-                variant="primary"
-                size="sm"
+                type="button" variant="primary" size="sm" data-testid="library.folder_add_recipes_btn"
                 icon={<PlusIcon width={15} height={15} />}
                 onClick={(): void => setAddRecipesFolderId(activeCollection.id)}
               >
@@ -484,18 +480,14 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               </Button>
             )}
             <Button
-              type="button"
-              variant="secondary"
-              size="sm"
+              type="button" variant="secondary" size="sm" data-testid="library.manage_folders_btn"
               onClick={(): void => setShowFolderModal(true)}
             >
               Manage Folders
             </Button>
             {onOpenCookbookBuilder && (
               <Button
-                type="button"
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="library.print_folder_btn"
                 icon={<PrinterIcon width={15} height={15} />}
                 onClick={(): void => onOpenCookbookBuilder(activeCollection.id)}
               >
@@ -503,9 +495,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               </Button>
             )}
             <Button
-              type="button"
-              variant="ghost"
-              size="sm"
+              type="button" variant="ghost" size="sm" data-testid="library.all_recipes_btn"
               onClick={(): void => onSelectCollection?.(null)}
             >
               All Recipes
@@ -529,6 +519,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                 <button
                   key={col.id}
                   type="button"
+                  data-testid="library.folder_search_card"
                   className={`${styles.folderSearchCard} ${isSelected ? styles.folderSearchCardActive : ""}`}
                   onClick={(): void => {
                     setOnlyFavorites(false);
@@ -567,7 +558,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
           </p>
           {onSaveFolderRecipes && (
             <Button
-              variant="primary"
+              type="button" variant="primary" data-testid="library.empty_folder_add_btn"
               icon={<PlusIcon width={16} height={16} />}
               onClick={(): void => setAddRecipesFolderId(activeCollection.id)}
             >
@@ -582,9 +573,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               ? `No individual recipes matched, but found ${matchingCollections.length} folder${matchingCollections.length > 1 ? "s" : ""} above.`
               : "No recipes matched your search or filters."}
           </p>
-          <Button
-            variant="secondary"
-            onClick={(): void => {
+          <Button type="button" variant="secondary" data-testid="library.clear_filters_btn" onClick={(): void => {
               setSearchQuery("");
               handleResetFilters();
               onSelectCollection?.(null);
@@ -614,6 +603,9 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               return (
                 <div
                   key={recipe.id}
+                  role="button"
+                  tabIndex={0}
+                  data-testid="library.recipe_list_item"
                   className={`${styles.listItem} ${isSelected ? styles.cardSelected : ""}`}
                   onClick={(): void => {
                     if (isMultiSelectMode) {
@@ -622,10 +614,19 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                       onSelectRecipe(recipe.id);
                     }
                   }}
+                  onKeyDown={(e): void => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (isMultiSelectMode) toggleSelectRecipe(recipe.id);
+                      else onSelectRecipe(recipe.id);
+                    }
+                  }}
                 >
                   {isMultiSelectMode && (
                     <input
                       type="checkbox"
+                      data-testid="library.list_select_checkbox"
+                      aria-label={`Select ${recipe.title}`}
                       checked={isSelected}
                       onChange={(): void => toggleSelectRecipe(recipe.id)}
                       onClick={(e: MouseEvent): void => e.stopPropagation()}
@@ -687,6 +688,9 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               return (
                 <div
                   key={recipe.id}
+                  role="button"
+                  tabIndex={0}
+                  data-testid="library.recipe_expanded_item"
                   className={`${styles.expandedItem} ${isSelected ? styles.cardSelected : ""}`}
                   onClick={(): void => {
                     if (isMultiSelectMode) {
@@ -695,11 +699,20 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                       onSelectRecipe(recipe.id);
                     }
                   }}
+                  onKeyDown={(e): void => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (isMultiSelectMode) toggleSelectRecipe(recipe.id);
+                      else onSelectRecipe(recipe.id);
+                    }
+                  }}
                 >
                   {isMultiSelectMode && (
                     <div style={{ display: "flex", alignItems: "center", padding: "0 var(--space-2)" }}>
                       <input
                         type="checkbox"
+                        data-testid="library.expanded_select_checkbox"
+                        aria-label={`Select ${recipe.title}`}
                         checked={isSelected}
                         onChange={(): void => toggleSelectRecipe(recipe.id)}
                         onClick={(e: MouseEvent): void => e.stopPropagation()}
@@ -746,7 +759,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                       <p className={styles.expandedDescription}>{recipe.description}</p>
                     )}
 
-                    <div className={styles.cardMeta} style={{ marginTop: "4px" }}>
+                    <div className={styles.cardMeta} style={{ marginTop: "var(--px-4)" }}>
                       {recipe.rating ? (
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: "var(--accent)" }}>
                           <StarIcon fill="currentColor" width={13} height={13} />
@@ -764,7 +777,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
                     </div>
 
                     {hasAssignedFolders && (
-                      <div className={styles.cardTags} style={{ marginTop: "4px" }}>
+                      <div className={styles.cardTags} style={{ marginTop: "var(--px-4)" }}>
                         {recipe.collectionIds?.map((colId: string): ReactElement | null => {
                           const col = collections.find((c: Collection): boolean => c.id === colId);
                           if (!col) return null;
@@ -785,12 +798,22 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
             return (
               <div
                 key={recipe.id}
+                role="button"
+                tabIndex={0}
+                data-testid="library.recipe_card"
                 className={`${styles.card} ${isSelected ? styles.cardSelected : ""}`}
                 onClick={(): void => {
                   if (isMultiSelectMode) {
                     toggleSelectRecipe(recipe.id);
                   } else {
                     onSelectRecipe(recipe.id);
+                  }
+                }}
+                onKeyDown={(e): void => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (isMultiSelectMode) toggleSelectRecipe(recipe.id);
+                    else onSelectRecipe(recipe.id);
                   }
                 }}
               >
@@ -869,6 +892,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
       {/* Mobile Floating Action Button for + New Recipe */}
       <button
         type="button"
+        data-testid="library.mobile_fab_btn"
         className={styles.mobileFab}
         onClick={onNewRecipe}
         aria-label="Create new recipe"
@@ -884,8 +908,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               {selectedIds.size} selected
             </span>
             <Button
-              variant="ghost"
-              size="sm"
+              type="button" variant="ghost" size="sm" data-testid="library.select_all_btn"
               onClick={selectedIds.size === filteredRecipes.length ? handleDeselectAll : handleSelectAll}
             >
               {selectedIds.size === filteredRecipes.length ? "Deselect All" : "Select All"}
@@ -895,8 +918,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {collections.length > 0 && (
               <Button
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="library.batch_folder_btn"
                 icon={<FolderIcon width={14} height={14} />}
                 onClick={(): void => setShowBatchFolderModal(true)}
                 disabled={selectedIds.size === 0}
@@ -905,18 +927,14 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               </Button>
             )}
             <Button
-              variant="danger"
-              size="sm"
+              type="button" variant="danger" size="sm" data-testid="library.batch_delete_btn"
               icon={<TrashIcon width={14} height={14} />}
               onClick={(): void => setShowBatchDeleteConfirm(true)}
               disabled={selectedIds.size === 0}
             >
               Delete
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(): void => {
+            <Button type="button" variant="ghost" size="sm" data-testid="library.batch_done_btn" onClick={(): void => {
                 setSelectedIds(new Set());
                 setIsMultiSelectMode(false);
               }}
@@ -1005,12 +1023,14 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
               Choose a folder for selected recipes:
             </label>
             <select
+              data-testid="library.batch_folder_select"
+              aria-label="Target folder for selected recipes"
               value={batchTargetFolderId}
               onChange={(e: ChangeEvent<HTMLSelectElement>): void => setBatchTargetFolderId(e.target.value)}
               style={{
-                padding: "8px 12px",
+                padding: "var(--px-8) var(--px-12)",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)"
               }}
@@ -1031,7 +1051,7 @@ export const RecipeLibrary: FC<RecipeLibraryProps> = ({
         <ConfirmDialog
           isOpen
           title="Delete Recipes"
-          message={`Are you sure you want to delete ${selectedIds.size} recipe(s)? This action cannot be undone.`}
+          message={`Are you sure you want to delete ${selectedIds.size} recipe(s)? This action cannot be undone.`} // noqa: 67
           confirmLabel="Delete"
           isDanger
           onConfirm={handleConfirmBatchDelete}

@@ -37,7 +37,7 @@ describe("Recipe Full-Text Search Engine", (): void => {
 
   it("matches folders/collections when searching by folder name or description keywords", async (): Promise<void> => {
     const { DEFAULT_COLLECTIONS } = await import("../src/data/sampleRecipes");
-    const searchFolders = (query: string) => {
+    const searchFolders = (query: string): typeof DEFAULT_COLLECTIONS => {
       const q = query.trim().toLowerCase();
       if (!q) return [];
       return DEFAULT_COLLECTIONS.filter((col) =>

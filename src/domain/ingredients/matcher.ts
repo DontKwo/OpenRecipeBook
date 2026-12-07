@@ -80,12 +80,8 @@ export function singularizeWord(word: string): string {
 
 export function cleanIngredientName(rawName: string): string {
   // Lowercase, remove punctuation and parentheses
-  const cleaned = rawName
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, "")
-    .replace(/[^\w\s-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  let cleaned = rawName.toLowerCase().replace(/\([^)]*\)/g, "");
+  cleaned = cleaned.replace(/[^\w\s-]/g, " ").replace(/\s+/g, " ").trim();
 
   // Split into tokens, filter out descriptors, and singularize
   const tokens = cleaned
@@ -97,12 +93,8 @@ export function cleanIngredientName(rawName: string): string {
 }
 
 export function extractDescriptorNotes(rawName: string): string[] {
-  const cleaned = rawName
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, "")
-    .replace(/[^\w\s-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  let cleaned = rawName.toLowerCase().replace(/\([^)]*\)/g, "");
+  cleaned = cleaned.replace(/[^\w\s-]/g, " ").replace(/\s+/g, " ").trim();
 
   const tokens = cleaned.split(/\s+/);
   const foundDescriptors: string[] = [];

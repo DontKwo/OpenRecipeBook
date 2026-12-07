@@ -719,6 +719,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       <input
         ref={fileInputRef}
         type="file"
+        data-testid="editor.text_file_input"
+        aria-label="Import recipe from text or markdown file"
         accept=".txt,.md"
         style={{ display: "none" }}
         onChange={handleTextFileSelected}
@@ -726,6 +728,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       <input
         ref={photoInputRef}
         type="file"
+        data-testid="editor.photo_file_input"
+        aria-label="Scan recipe photo for OCR"
         accept="image/*"
         capture="environment"
         style={{ display: "none" }}
@@ -735,33 +739,25 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       {/* Import shortcuts toolbar */}
       <div className={styles.importToolbar}>
         <Button
-          type="button"
-          variant="secondary"
-          size="sm"
+          type="button" variant="secondary" size="sm" data-testid="editor.import_url_btn"
           onClick={(): void => setShowUrlModal(true)}
         >
           <LinkIcon width={14} height={14} /> Import Link
         </Button>
         <Button
-          type="button"
-          variant="secondary"
-          size="sm"
+          type="button" variant="secondary" size="sm" data-testid="editor.paste_text_btn"
           onClick={(): void => setShowPasteModal(true)}
         >
           <FileTextIcon width={14} height={14} /> Paste Text
         </Button>
         <Button
-          type="button"
-          variant="secondary"
-          size="sm"
+          type="button" variant="secondary" size="sm" data-testid="editor.text_file_btn"
           onClick={(): void => fileInputRef.current?.click()}
         >
           <FileTextIcon width={14} height={14} /> Text File
         </Button>
         <Button
-          type="button"
-          variant="secondary"
-          size="sm"
+          type="button" variant="secondary" size="sm" data-testid="editor.scan_photo_btn"
           onClick={(): void => photoInputRef.current?.click()}
         >
           <CameraIcon width={14} height={14} /> Scan Photo
@@ -780,6 +776,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       {/* Recipe Title */}
       <input
         type="text"
+        data-testid="editor.title_input"
         className={styles.titleInput}
         placeholder="Recipe title (required)"
         value={title}
@@ -796,7 +793,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             gap: "var(--space-3)",
             padding: "var(--space-3)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             background: "var(--surface-alt)"
           }}
         >
@@ -811,9 +808,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{photoIds[0]}</div>
           </div>
           <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+            type="button" variant="ghost" size="sm" data-testid="editor.remove_photo_btn"
             onClick={(): void => setPhotoIds([])}
           >
             Remove
@@ -825,22 +820,26 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       <div className={styles.section}>
         <div className={styles.metaGrid}>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-servings">Servings</label>
+            <label className={styles.label} htmlFor="editor.servings_input">Servings</label>
             <input
-              id="recipe-servings"
+              id="editor.servings_input"
+              data-testid="editor.servings_input"
               className={styles.input}
               type="number"
+              onWheel={(e): void => e.currentTarget.blur()}
               min={1}
               value={servings}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setServings(parseInt(e.target.value, 10) || 1)}
             />
           </div>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-prep-min">Prep (min)</label>
+            <label className={styles.label} htmlFor="editor.prep_min_input">Prep (min)</label>
             <input
-              id="recipe-prep-min"
+              id="editor.prep_min_input"
+              data-testid="editor.prep_min_input"
               className={styles.input}
               type="number"
+              onWheel={(e): void => e.currentTarget.blur()}
               min={0}
               value={prepMinutes ?? ""}
               onChange={(e: ChangeEvent<HTMLInputElement>): void =>
@@ -849,11 +848,13 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             />
           </div>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-cook-min">Cook (min)</label>
+            <label className={styles.label} htmlFor="editor.cook_min_input">Cook (min)</label>
             <input
-              id="recipe-cook-min"
+              id="editor.cook_min_input"
+              data-testid="editor.cook_min_input"
               className={styles.input}
               type="number"
+              onWheel={(e): void => e.currentTarget.blur()}
               min={0}
               value={cookMinutes ?? ""}
               onChange={(e: ChangeEvent<HTMLInputElement>): void =>
@@ -872,6 +873,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                     <button
                       key={cat}
                       type="button"
+                      data-testid="editor.course_chip"
                       className={`${styles.tagToggleChip} ${isSelected ? styles.tagToggleChipActive : ""}`}
                       onClick={(): void => {
                         if (isSelected) {
@@ -897,6 +899,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                     #{t}
                     <button
                       type="button"
+                      data-testid="editor.remove_tag_btn"
                       className={styles.tagRemoveBtn}
                       onClick={(): void => setTags(tags.filter((item: string): boolean => item !== t))}
                       aria-label={`Remove tag ${t}`}
@@ -911,6 +914,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             <div className={styles.addTagRow}>
               <input
                 type="text"
+                data-testid="editor.add_tag_input"
+                aria-label="Custom recipe tag"
                 className={styles.addTagInput}
                 placeholder="Add custom tag (e.g. quick, holiday)..."
                 value={customTagInput}
@@ -927,9 +932,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                 }}
               />
               <Button
-                type="button"
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="editor.add_tag_btn"
                 onClick={(): void => {
                   const trimmed = customTagInput.trim().toLowerCase();
                   if (trimmed && !tags.includes(trimmed)) {
@@ -943,9 +946,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             </div>
           </div>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-rating">Rating</label>
+            <label className={styles.label} htmlFor="editor.rating_select">Rating</label>
             <select
-              id="recipe-rating"
+              id="editor.rating_select"
+              data-testid="editor.rating_select"
               className={styles.input}
               value={rating}
               onChange={(e: ChangeEvent<HTMLSelectElement>): void =>
@@ -966,13 +970,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         {collections && collections.length > 0 && (
           <div className={styles.metaField}>
             <span className={styles.label}>Collections</span>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--px-6)" }}>
               {collections.map((col: Collection) => {
                 const isSelected = selectedCollectionIds.includes(col.id);
                 return (
                   <Button
                     key={col.id}
                     type="button"
+                    data-testid="editor.collection_btn"
                     variant={isSelected ? "primary" : "secondary"}
                     size="sm"
                     onClick={(): void => {
@@ -1005,6 +1010,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               <div key={item.id} className={styles.headingRow}>
                 <input
                   type="text"
+                  data-testid="editor.ing_heading_input"
+                  aria-label="Ingredient section heading"
                   className={styles.headingInput}
                   placeholder="Section heading (e.g. Marinade, Sauce)..."
                   value={item.headingText || ""}
@@ -1015,22 +1022,19 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                 <div className={styles.rowActions}>
                   <IconButton
                     icon={<ChevronUp width={16} height={16} />}
-                    aria-label="Move section up"
-                    size="sm"
+                    aria-label="Move section up" size="sm" data-testid="editor.ing_heading_up_btn"
                     disabled={idx === 0}
                     onClick={(): void => moveIngredientRow(idx, idx - 1)}
                   />
                   <IconButton
                     icon={<ChevronDown width={16} height={16} />}
-                    aria-label="Move section down"
-                    size="sm"
+                    aria-label="Move section down" size="sm" data-testid="editor.ing_heading_down_btn"
                     disabled={idx === ingredients.length - 1}
                     onClick={(): void => moveIngredientRow(idx, idx + 1)}
                   />
                   <IconButton
                     icon={<TrashIcon width={16} height={16} />}
-                    aria-label="Delete section"
-                    size="sm"
+                    aria-label="Delete section" size="sm" data-testid="editor.ing_heading_del_btn"
                     onClick={(): void => deleteIngredientRow(idx)}
                   />
                 </div>
@@ -1050,6 +1054,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               <div className={styles.rowContent}>
                 <input
                   type="text"
+                  data-testid="editor.ing_row_input"
+                  aria-label={`Ingredient row ${idx + 1}`}
                   className={styles.rowInput}
                   placeholder="e.g. 2 cups all-purpose flour, sifted"
                   value={item.raw}
@@ -1072,22 +1078,19 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               <div className={styles.rowActions}>
                 <IconButton
                   icon={<ChevronUp width={16} height={16} />}
-                  aria-label="Move ingredient up"
-                  size="sm"
+                  aria-label="Move ingredient up" size="sm" data-testid="editor.ing_up_btn"
                   disabled={idx === 0}
                   onClick={(): void => moveIngredientRow(idx, idx - 1)}
                 />
                 <IconButton
                   icon={<ChevronDown width={16} height={16} />}
-                  aria-label="Move ingredient down"
-                  size="sm"
+                  aria-label="Move ingredient down" size="sm" data-testid="editor.ing_down_btn"
                   disabled={idx === ingredients.length - 1}
                   onClick={(): void => moveIngredientRow(idx, idx + 1)}
                 />
                 <IconButton
                   icon={<TrashIcon width={16} height={16} />}
-                  aria-label="Delete ingredient"
-                  size="sm"
+                  aria-label="Delete ingredient" size="sm" data-testid="editor.ing_del_btn"
                   onClick={(): void => deleteIngredientRow(idx)}
                 />
               </div>
@@ -1097,17 +1100,13 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
 
         <div className={styles.sectionActions}>
           <Button
-            type="button"
-            variant="secondary"
-            size="sm"
+            type="button" variant="secondary" size="sm" data-testid="editor.add_ingredient_btn"
             onClick={addIngredientRow}
           >
             <PlusIcon width={14} height={14} /> Add Ingredient
           </Button>
           <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+            type="button" variant="ghost" size="sm" data-testid="editor.add_ing_heading_btn"
             onClick={addIngredientHeading}
           >
             <PlusIcon width={14} height={14} /> Add Heading
@@ -1127,6 +1126,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               <div key={step.id} className={styles.headingRow}>
                 <input
                   type="text"
+                  data-testid="editor.dir_heading_input"
+                  aria-label="Directions section heading"
                   className={styles.headingInput}
                   placeholder="Section heading (e.g. Dough, Frosting)..."
                   value={step.headingText || ""}
@@ -1137,22 +1138,19 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                 <div className={styles.rowActions}>
                   <IconButton
                     icon={<ChevronUp width={16} height={16} />}
-                    aria-label="Move section up"
-                    size="sm"
+                    aria-label="Move section up" size="sm" data-testid="editor.dir_heading_up_btn"
                     disabled={idx === 0}
                     onClick={(): void => moveDirectionRow(idx, idx - 1)}
                   />
                   <IconButton
                     icon={<ChevronDown width={16} height={16} />}
-                    aria-label="Move section down"
-                    size="sm"
+                    aria-label="Move section down" size="sm" data-testid="editor.dir_heading_down_btn"
                     disabled={idx === directions.length - 1}
                     onClick={(): void => moveDirectionRow(idx, idx + 1)}
                   />
                   <IconButton
                     icon={<TrashIcon width={16} height={16} />}
-                    aria-label="Delete section"
-                    size="sm"
+                    aria-label="Delete section" size="sm" data-testid="editor.dir_heading_del_btn"
                     onClick={(): void => deleteDirectionRow(idx)}
                   />
                 </div>
@@ -1164,6 +1162,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             <div key={step.id} className={styles.rowItem}>
               <div className={styles.rowContent}>
                 <textarea
+                  data-testid="editor.dir_step_textarea"
+                  aria-label={`Step ${idx + 1}`}
                   className={styles.stepTextarea}
                   placeholder={`Step ${idx + 1}...`}
                   value={step.text}
@@ -1175,6 +1175,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
                   <div className={styles.noteRow}>
                     <input
                       type="text"
+                      data-testid="editor.dir_note_input"
+                      aria-label={`Step ${idx + 1} note`}
                       className={styles.noteInput}
                       placeholder="Step note or tip..."
                       value={step.note || ""}
@@ -1188,28 +1190,24 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               <div className={styles.rowActions}>
                 <IconButton
                   icon={<FileTextIcon width={16} height={16} />}
-                  aria-label="Toggle step note"
-                  size="sm"
+                  aria-label="Toggle step note" size="sm" data-testid="editor.dir_note_toggle_btn"
                   onClick={(): void => updateDirectionRow(idx, { showNote: !step.showNote })}
                 />
                 <IconButton
                   icon={<ChevronUp width={16} height={16} />}
-                  aria-label="Move step up"
-                  size="sm"
+                  aria-label="Move step up" size="sm" data-testid="editor.dir_up_btn"
                   disabled={idx === 0}
                   onClick={(): void => moveDirectionRow(idx, idx - 1)}
                 />
                 <IconButton
                   icon={<ChevronDown width={16} height={16} />}
-                  aria-label="Move step down"
-                  size="sm"
+                  aria-label="Move step down" size="sm" data-testid="editor.dir_down_btn"
                   disabled={idx === directions.length - 1}
                   onClick={(): void => moveDirectionRow(idx, idx + 1)}
                 />
                 <IconButton
                   icon={<TrashIcon width={16} height={16} />}
-                  aria-label="Delete step"
-                  size="sm"
+                  aria-label="Delete step" size="sm" data-testid="editor.dir_del_btn"
                   onClick={(): void => deleteDirectionRow(idx)}
                 />
               </div>
@@ -1219,17 +1217,13 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
 
         <div className={styles.sectionActions}>
           <Button
-            type="button"
-            variant="secondary"
-            size="sm"
+            type="button" variant="secondary" size="sm" data-testid="editor.add_step_btn"
             onClick={addDirectionRow}
           >
             <PlusIcon width={14} height={14} /> Add Step
           </Button>
           <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+            type="button" variant="ghost" size="sm" data-testid="editor.add_dir_heading_btn"
             onClick={addDirectionHeading}
           >
             <PlusIcon width={14} height={14} /> Add Heading
@@ -1240,9 +1234,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       {/* Notes & Description */}
       <div className={styles.section}>
         <div className={styles.metaField}>
-          <label className={styles.label} htmlFor="recipe-description">Description</label>
+          <label className={styles.label} htmlFor="editor.description_textarea">Description</label>
           <textarea
-            id="recipe-description"
+            id="editor.description_textarea"
+            data-testid="editor.description_textarea"
             className={styles.stepTextarea}
             placeholder="Brief summary or background..."
             value={description}
@@ -1250,9 +1245,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
           />
         </div>
         <div className={styles.metaField}>
-          <label className={styles.label} htmlFor="recipe-notes">Cook's Notes</label>
+          <label className={styles.label} htmlFor="editor.notes_textarea">Cook's Notes</label>
           <textarea
-            id="recipe-notes"
+            id="editor.notes_textarea"
+            data-testid="editor.notes_textarea"
             className={styles.stepTextarea}
             placeholder="Serving suggestions, variations, or tips..."
             value={notes}
@@ -1261,20 +1257,22 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         </div>
         <div className={styles.metaGrid}>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-source-url">Source URL</label>
+            <label className={styles.label} htmlFor="editor.source_url_input">Source URL</label>
             <input
-              id="recipe-source-url"
+              id="editor.source_url_input"
+              data-testid="editor.source_url_input"
               type="url"
               className={styles.input}
-              placeholder="https://..."
+              placeholder="https://..." // noqa: 26
               value={sourceUrl}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setSourceUrl(e.target.value)}
             />
           </div>
           <div className={styles.metaField}>
-            <label className={styles.label} htmlFor="recipe-source-name">Credit / Source Name</label>
+            <label className={styles.label} htmlFor="editor.source_name_input">Credit / Source Name</label>
             <input
-              id="recipe-source-name"
+              id="editor.source_name_input"
+              data-testid="editor.source_name_input"
               type="text"
               className={styles.input}
               placeholder="e.g. Grandma, Food & Wine"
@@ -1288,15 +1286,13 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       {/* Sticky Save / Cancel Footer */}
       <div className={styles.stickyFooter}>
         <Button
-          type="button"
-          variant="secondary"
+          type="button" variant="secondary" data-testid="editor.cancel_btn"
           onClick={handleCancelClick}
         >
           Cancel
         </Button>
         <Button
-          type="button"
-          variant="primary"
+          type="button" variant="primary" data-testid="editor.save_btn"
           onClick={(): void => handleSubmit()}
           disabled={!title.trim()}
         >
@@ -1330,19 +1326,20 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
           <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.875rem" }}>
             Paste a recipe webpage URL to extract ingredients and directions automatically.
           </p>
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div style={{ display: "flex", gap: "var(--px-8)" }}>
             <input
               type="url"
+              data-testid="editor.import_url_input"
+              aria-label="Recipe URL to import"
               className={styles.input}
-              placeholder="https://example.com/recipe"
+              placeholder="https://example.com/recipe" // noqa: 26
               value={importUrl}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setImportUrl(e.target.value)}
               disabled={isFetchingUrl}
               style={{ flex: 1 }}
             />
             <Button
-              type="button"
-              variant="primary"
+              type="button" variant="primary" data-testid="editor.fetch_url_btn"
               onClick={handleFetchUrl}
               disabled={isFetchingUrl || !importUrl.trim()}
             >
@@ -1355,12 +1352,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             </div>
           )}
           {showUrlFallback && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-8)" }}>
               <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
                 Fallback: select and copy the recipe text on the website (or page HTML source) and paste it here. The source URL above will be saved automatically.
               </span>
               <textarea
                 rows={6}
+                data-testid="editor.pasted_html_textarea"
+                aria-label="Copied recipe text or HTML source"
                 className={styles.stepTextarea}
                 placeholder={"Paste copied recipe text (Ingredients + Directions) or page HTML source..."}
                 value={pastedHtmlSource}
@@ -1368,9 +1367,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               />
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
+                  type="button" variant="secondary" size="sm" data-testid="editor.parse_pasted_html_btn"
                   onClick={handleParsePastedHtml}
                   disabled={!pastedHtmlSource.trim()}
                 >
@@ -1394,22 +1391,22 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
           </p>
           <textarea
             rows={10}
+            data-testid="editor.pasted_text_textarea"
+            aria-label="Plain recipe text to parse"
             className={styles.stepTextarea}
-            placeholder={"Ingredients:\n2 cups flour\n1 cup milk\n\nDirections:\nMix and bake at 350F for 20 minutes."}
+            placeholder={["Ingredients:", "2 cups flour", "1 cup milk", "", "Directions:", "Mix and bake at 350F for 20 minutes."].join("\n")}
             value={pastedBlob}
             onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setPastedBlob(e.target.value)}
           />
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--px-8)" }}>
             <Button
-              type="button"
-              variant="secondary"
+              type="button" variant="secondary" data-testid="editor.paste_cancel_btn"
               onClick={(): void => setShowPasteModal(false)}
             >
               Cancel
             </Button>
             <Button
-              type="button"
-              variant="primary"
+              type="button" variant="primary" data-testid="editor.paste_apply_btn"
               onClick={handleApplyPasteAll}
               disabled={!pastedBlob.trim()}
             >

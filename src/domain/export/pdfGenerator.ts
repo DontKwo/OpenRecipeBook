@@ -1,4 +1,5 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
+import { CANVAS_WHITE } from "../../styles/palette";
 import { resolvePhotoUrl } from "../recipe/photoPipeline";
 import {
   buildCookbookDocumentLayout,
@@ -159,7 +160,7 @@ export async function loadEmbeddedPdfImages(
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = CANVAS_WHITE;
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
         const dataUrl = canvas.toDataURL("image/jpeg", 0.82);

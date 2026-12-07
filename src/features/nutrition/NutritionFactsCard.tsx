@@ -16,7 +16,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
   return (
     <div
       style={{
-        border: "1px solid var(--border)",
+        border: "var(--px-1) solid var(--border)",
         borderRadius: "var(--radius-lg)",
         padding: "var(--space-6)",
         background: "var(--surface)",
@@ -29,7 +29,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
           display: "flex",
           flexDirection: "column",
           gap: "var(--space-3)",
-          borderBottom: "2px solid var(--border)",
+          borderBottom: "var(--px-2) solid var(--border)",
           paddingBottom: "var(--space-3)",
           marginBottom: "var(--space-4)"
         }}
@@ -52,11 +52,11 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
                 fontWeight: 700,
                 letterSpacing: "0.05em",
                 textTransform: "uppercase",
-                padding: "2px 8px",
+                padding: "var(--px-2) var(--px-8)",
                 borderRadius: "var(--radius-full)",
                 background: "var(--surface-alt)",
                 color: "var(--muted)",
-                border: "1px solid var(--border)"
+                border: "var(--px-1) solid var(--border)"
               }}
             >
               Estimated
@@ -70,12 +70,13 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
             display: "flex",
             background: "var(--surface-alt)",
             borderRadius: "var(--radius-full)",
-            padding: "2px",
+            padding: "var(--px-2)",
             width: "100%"
           }}
         >
           <button
             type="button"
+            data-testid="nutrition.per_serving_btn"
             onClick={(): void => setViewMode("serving")}
             style={{
               flex: 1,
@@ -83,7 +84,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
               color: viewMode === "serving" ? "var(--text)" : "var(--muted)",
               border: "none",
               borderRadius: "var(--radius-full)",
-              padding: "6px 12px",
+              padding: "var(--px-6) var(--px-12)",
               fontSize: "0.8125rem",
               fontWeight: 600,
               cursor: "pointer",
@@ -95,6 +96,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
           </button>
           <button
             type="button"
+            data-testid="nutrition.entire_batch_btn"
             onClick={(): void => setViewMode("batch")}
             style={{
               flex: 1,
@@ -102,7 +104,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
               color: viewMode === "batch" ? "var(--text)" : "var(--muted)",
               border: "none",
               borderRadius: "var(--radius-full)",
-              padding: "6px 12px",
+              padding: "var(--px-6) var(--px-12)",
               fontSize: "0.8125rem",
               fontWeight: 600,
               cursor: "pointer",
@@ -126,7 +128,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          borderBottom: "6px solid var(--border)",
+          borderBottom: "var(--px-6) solid var(--border)",
           paddingBottom: "var(--space-2)",
           marginBottom: "var(--space-3)"
         }}
@@ -137,27 +139,27 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
 
       {/* Nutrients breakdown list */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", fontSize: "0.9rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--border)", paddingBottom: "4px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--px-1) solid var(--border)", paddingBottom: "var(--px-4)" }}>
           <span><strong style={{ fontWeight: 700 }}>Total Fat</strong> {activeValues.fat}g</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--border)", paddingBottom: "4px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--px-1) solid var(--border)", paddingBottom: "var(--px-4)" }}>
           <span><strong style={{ fontWeight: 700 }}>Sodium</strong> {activeValues.sodium}mg</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--border)", paddingBottom: "4px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--px-1) solid var(--border)", paddingBottom: "var(--px-4)" }}>
           <span><strong style={{ fontWeight: 700 }}>Total Carbohydrate</strong> {activeValues.carbs}g</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", paddingLeft: "var(--space-4)", borderBottom: "1px solid var(--border)", paddingBottom: "4px", color: "var(--muted)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", paddingLeft: "var(--space-4)", borderBottom: "var(--px-1) solid var(--border)", paddingBottom: "var(--px-4)", color: "var(--muted)" }}>
           <span>Dietary Fiber {activeValues.fiber}g</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", paddingLeft: "var(--space-4)", borderBottom: "1px solid var(--border)", paddingBottom: "4px", color: "var(--muted)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", paddingLeft: "var(--space-4)", borderBottom: "var(--px-1) solid var(--border)", paddingBottom: "var(--px-4)", color: "var(--muted)" }}>
           <span>Total Sugars {activeValues.sugar}g</span>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "2px solid var(--border)", paddingBottom: "6px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--px-2) solid var(--border)", paddingBottom: "var(--px-6)" }}>
           <span><strong style={{ fontWeight: 700 }}>Protein</strong> {activeValues.protein}g</span>
         </div>
       </div>
@@ -176,6 +178,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
         <span>Coverage: {estimate.coveragePercent}% ({estimate.matchedCount}/{estimate.totalIngredientsCount} items)</span>
         <button
           type="button"
+          data-testid="nutrition.toggle_details_btn"
           onClick={(): void => setShowBreakdown((prev: boolean): boolean => !prev)}
           style={{
             background: "none",
@@ -193,30 +196,30 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
 
       {/* Expanded item breakdown table */}
       {showBreakdown && (
-        <div style={{ marginTop: "var(--space-4)", borderTop: "1px solid var(--border)", paddingTop: "var(--space-3)" }}>
+        <div style={{ marginTop: "var(--space-4)", borderTop: "var(--px-1) solid var(--border)", paddingTop: "var(--space-3)" }}>
           <table style={{ width: "100%", fontSize: "0.8rem", textAlign: "left", borderCollapse: "collapse" }}>
             <thead>
-              <tr style={{ color: "var(--muted)", borderBottom: "1px solid var(--border)" }}>
-                <th style={{ padding: "4px 8px" }}>Ingredient</th>
-                <th style={{ padding: "4px 8px", textAlign: "right" }}>Grams</th>
-                <th style={{ padding: "4px 8px", textAlign: "right" }}>Calories</th>
-                <th style={{ padding: "4px 8px", textAlign: "right" }}>Carbs</th>
-                <th style={{ padding: "4px 8px", textAlign: "right" }}>Fat</th>
-                <th style={{ padding: "4px 8px", textAlign: "right" }}>Protein</th>
+              <tr style={{ color: "var(--muted)", borderBottom: "var(--px-1) solid var(--border)" }}>
+                <th style={{ padding: "var(--px-4) var(--px-8)" }}>Ingredient</th>
+                <th style={{ padding: "var(--px-4) var(--px-8)", textAlign: "right" }}>Grams</th>
+                <th style={{ padding: "var(--px-4) var(--px-8)", textAlign: "right" }}>Calories</th>
+                <th style={{ padding: "var(--px-4) var(--px-8)", textAlign: "right" }}>Carbs</th>
+                <th style={{ padding: "var(--px-4) var(--px-8)", textAlign: "right" }}>Fat</th>
+                <th style={{ padding: "var(--px-4) var(--px-8)", textAlign: "right" }}>Protein</th>
               </tr>
             </thead>
             <tbody>
               {estimate.items.map((item, idx) => (
-                <tr key={`${item.ingredientRaw}-${idx}`} style={{ borderBottom: "1px solid var(--border)", opacity: item.matched ? 1 : 0.5 }}>
-                  <td style={{ padding: "6px 8px" }}>
+                <tr key={`${item.ingredientRaw}-${idx}`} style={{ borderBottom: "var(--px-1) solid var(--border)", opacity: item.matched ? 1 : 0.5 }}>
+                  <td style={{ padding: "var(--px-6) var(--px-8)" }}>
                     {item.ingredientName}
                     {!item.matched && " (not matched)"}
                   </td>
-                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{item.weightGrams}g</td>
-                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{item.nutrients.calories}</td>
-                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{item.nutrients.carbs}g</td>
-                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{item.nutrients.fat}g</td>
-                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{item.nutrients.protein}g</td>
+                  <td style={{ padding: "var(--px-6) var(--px-8)", textAlign: "right" }}>{item.weightGrams}g</td>
+                  <td style={{ padding: "var(--px-6) var(--px-8)", textAlign: "right" }}>{item.nutrients.calories}</td>
+                  <td style={{ padding: "var(--px-6) var(--px-8)", textAlign: "right" }}>{item.nutrients.carbs}g</td>
+                  <td style={{ padding: "var(--px-6) var(--px-8)", textAlign: "right" }}>{item.nutrients.fat}g</td>
+                  <td style={{ padding: "var(--px-6) var(--px-8)", textAlign: "right" }}>{item.nutrients.protein}g</td>
                 </tr>
               ))}
             </tbody>

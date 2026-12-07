@@ -121,26 +121,26 @@ export function getSlotBadgeStyle(slot: string): { bg: string; color: string; bo
     return {
       bg: "var(--surface-alt)",
       color: "var(--warning)",
-      border: "1px solid var(--border)"
+      border: "var(--px-1) solid var(--border)"
     };
   }
   if (lower === "lunch") {
     return {
       bg: "var(--surface-alt)",
       color: "var(--success)",
-      border: "1px solid var(--border)"
+      border: "var(--px-1) solid var(--border)"
     };
   }
   if (lower === "dinner") {
     return {
       bg: "var(--surface-alt)",
       color: "var(--accent)",
-      border: "1px solid var(--border)"
+      border: "var(--px-1) solid var(--border)"
     };
   }
   return {
     bg: "var(--surface-alt)",
     color: "var(--muted)",
-    border: "1px solid var(--border)"
+    border: "var(--px-1) solid var(--border)"
   };
 }

@@ -87,6 +87,7 @@ export function RecipePicker({
         <input
           ref={inputRef}
           type="text"
+          data-testid="recipe_picker.search_input"
           className={styles.searchInput}
           placeholder={placeholder}
           value={query}
@@ -113,6 +114,7 @@ export function RecipePicker({
             <button
               key={recipe.id}
               type="button"
+              data-testid="recipe_picker.result_item"
               role="option"
               aria-selected={isSelected}
               className={`${styles.resultItem} ${isSelected ? styles.selectedItem : ""}`.trim()}
@@ -155,6 +157,7 @@ export function RecipePicker({
         {hasCustomRow && onSelectCustomMeal && (
           <button
             type="button"
+            data-testid="recipe_picker.custom_meal_btn"
             className={`${styles.customMealRow} ${
               selectedIndex === displayList.length ? styles.selectedCustomMeal : ""
             }`.trim()}

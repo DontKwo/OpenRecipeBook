@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   min-height: 100%;
-  padding-bottom: calc(104px + var(--safe-bottom, 0px));
+  padding-bottom: calc(var(--px-104) + var(--safe-bottom, var(--px-0)));
   box-sizing: border-box;
 }
 
@@ -14,8 +14,8 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   background-color: var(--surface);
-  border-top: 3px solid var(--accent);
-  border-bottom: 1px solid var(--border);
+  border-top: var(--px-3) solid var(--accent);
+  border-bottom: var(--px-1) solid var(--border);
   position: sticky;
   top: 0;
   z-index: var(--z-header);
@@ -38,14 +38,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1 1 240px;
-  min-width: 180px;
+  flex: 1 1 var(--px-240);
+  min-width: var(--px-180);
   background-color: var(--surface-alt);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-full);
   padding: 0 var(--space-3);
-  min-height: 44px;
-  height: 44px;
+  min-height: var(--px-44);
+  height: var(--px-44);
   cursor: text;
   box-sizing: border-box;
 }
@@ -53,7 +53,7 @@
 .searchBox:focus-within {
   border-color: var(--accent);
   background-color: var(--surface);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  box-shadow: 0 0 0 var(--px-2) color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .searchInput {
@@ -101,12 +101,12 @@
     flex: 1 1 100%;
     width: 100%;
     justify-content: space-between;
-    gap: 6px;
+    gap: var(--px-6);
   }
 
   .viewToggle button {
-    padding: 0 8px;
-    min-height: 36px;
+    padding: 0 var(--px-8);
+    min-height: var(--px-36);
   }
 
   .viewToggle button span {
@@ -121,7 +121,7 @@
   gap: var(--space-2);
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 2px 0 4px 0;
+  padding: var(--px-2) 0 var(--px-4) 0;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   width: 100%;
@@ -141,7 +141,7 @@
   margin: var(--space-3) var(--space-4) 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
   background-color: var(--surface);
-  border: 1px solid var(--accent);
+  border: var(--px-1) solid var(--accent);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
@@ -183,7 +183,7 @@
 /* Recipe layouts */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--px-260), 1fr));
   gap: var(--space-4);
   padding: var(--space-4);
 }
@@ -195,7 +195,7 @@
     padding: var(--space-2);
   }
   .cardThumbnail {
-    height: 125px !important;
+    height: var(--px-125) !important;
   }
   .cardBody {
     padding: var(--space-2) var(--space-2) !important;
@@ -220,14 +220,13 @@
   display: flex;
   align-items: stretch;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   position: relative;
-  user-select: none;
-  min-height: 120px;
+  min-height: var(--px-120);
 }
 
 .expandedItem:hover {
@@ -236,23 +235,23 @@
 }
 
 .expandedThumbnail {
-  width: 140px;
-  min-width: 140px;
+  width: var(--px-140);
+  min-width: var(--px-140);
   height: 100%;
-  min-height: 120px;
+  min-height: var(--px-120);
   object-fit: cover;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #000) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--hex-000000)) 0%, var(--accent) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--hex-ffffff);
   flex-shrink: 0;
 }
 
 @media (max-width: 767px) {
   .expandedThumbnail {
-    width: 105px;
-    min-width: 105px;
+    width: var(--px-105);
+    min-width: var(--px-105);
   }
 }
 
@@ -261,7 +260,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: var(--px-4);
   flex: 1;
   min-width: 0;
 }
@@ -288,13 +287,12 @@
   display: flex;
   flex-direction: column;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   position: relative;
-  user-select: none;
 }
 
 .card:hover {
@@ -304,29 +302,29 @@
 
 .cardSelected {
   border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  outline: var(--px-2) solid var(--accent);
 }
 
 .cardThumbnail {
   width: 100%;
-  height: 160px;
+  height: var(--px-160);
   object-fit: cover;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #000) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--hex-000000)) 0%, var(--accent) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--hex-ffffff);
 }
 
 .compactThumbnail {
   width: 100%;
-  height: 110px;
+  height: var(--px-110);
   object-fit: cover;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #000) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--hex-000000)) 0%, var(--accent) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--hex-ffffff);
 }
 
 .cardBody {
@@ -358,19 +356,19 @@
 .cardFolders {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--px-4);
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: var(--px-4);
 }
 
 .cardFolderBadge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 0.6875rem;
+  gap: var(--px-3);
+  font-size: 0.75rem;
   background-color: var(--surface-alt);
   color: var(--muted);
-  padding: 2px 6px;
+  padding: var(--px-2) var(--px-6);
   border-radius: var(--radius-full);
 }
 
@@ -380,7 +378,7 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
@@ -390,14 +388,14 @@
 }
 
 .listThumbnail {
-  width: 48px;
-  height: 48px;
+  width: var(--px-48);
+  height: var(--px-48);
   border-radius: var(--radius-sm);
   object-fit: cover;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--hex-ffffff);
   flex-shrink: 0;
 }
 
@@ -406,17 +404,17 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--px-2);
 }
 
 /* Floating Action Button (FAB) on mobile */
 .mobileFab {
   display: flex;
   position: fixed;
-  bottom: calc(56px + var(--safe-bottom) + 16px);
-  right: 16px;
-  width: 56px;
-  height: 56px;
+  bottom: calc(var(--px-56) + var(--safe-bottom) + var(--px-16));
+  right: var(--px-16);
+  width: var(--px-56);
+  height: var(--px-56);
   border-radius: var(--radius-full);
   background-color: var(--accent);
   color: var(--accent-contrast);
@@ -437,11 +435,11 @@
 /* Multi-select bottom bar */
 .multiSelectBar {
   position: fixed;
-  bottom: calc(56px + var(--safe-bottom));
+  bottom: calc(var(--px-56) + var(--safe-bottom));
   left: 0;
   right: 0;
   background-color: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: var(--px-1) solid var(--border);
   padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
@@ -454,13 +452,13 @@
 @media (min-width: 768px) {
   .multiSelectBar {
     bottom: 0;
-    left: 72px;
+    left: var(--px-72);
   }
 }
 
 @media (min-width: 1024px) {
   .multiSelectBar {
-    left: 240px;
+    left: var(--px-240);
   }
 }
 
@@ -469,7 +467,7 @@
   margin-bottom: var(--space-4);
   padding: var(--space-3);
   background-color: var(--surface-alt);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
 }
 
@@ -487,7 +485,7 @@
 
 .matchingFoldersList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--px-240), 1fr));
   gap: var(--space-2);
 }
 
@@ -497,7 +495,7 @@
   gap: var(--space-3);
   padding: var(--space-3);
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   text-align: left;
   cursor: pointer;
@@ -520,8 +518,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--px-36);
+  height: var(--px-36);
   border-radius: var(--radius-md);
   background-color: var(--accent-light, var(--surface-alt));
   color: var(--accent);
@@ -558,7 +556,7 @@
 .folderCardDesc {
   font-size: 0.75rem;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: var(--px-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

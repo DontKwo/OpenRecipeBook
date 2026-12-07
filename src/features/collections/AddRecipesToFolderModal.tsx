@@ -134,17 +134,11 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
             {selectedIds.size} selected in folder
           </span>
           <div style={{ display: "flex", gap: 8 }}>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onClose}
-            >
+            <Button type="button" variant="secondary" data-testid="add_to_folder.cancel_btn" onClick={onClose}>
               Cancel
             </Button>
             <Button
-              type="button"
-              variant="primary"
-              disabled={saving}
+              type="button" variant="primary" data-testid="add_to_folder.save_btn" disabled={saving}
               icon={<CheckIcon width={16} height={16} />}
               onClick={(): void => {
                 void handleSave();
@@ -158,15 +152,20 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
         <div
+          role="presentation"
+          data-testid="add_to_folder.search_box"
           onClick={(): void => searchInputRef.current?.focus()}
+          onKeyDown={(e): void => {
+            if (e.key === "Enter") searchInputRef.current?.focus();
+          }}
           style={{
             display: "flex",
             alignItems: "center",
             gap: 8,
             background: "var(--surface-alt)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             borderRadius: "var(--radius-full)",
-            padding: "0 12px",
+            padding: "0 var(--px-12)",
             minHeight: 44,
             cursor: "text"
           }}
@@ -175,6 +174,7 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
           <input
             ref={searchInputRef}
             type="search"
+            data-testid="add_to_folder.search_input"
             autoFocus
             value={query}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setQuery(e.target.value)}
@@ -194,8 +194,7 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
           />
           {query && (
             <IconButton
-              size="sm"
-              variant="ghost"
+              size="sm" variant="ghost" data-testid="add_to_folder.clear_search_btn"
               icon={<XIcon width={14} height={14} />}
               aria-label="Clear recipe search"
               onClick={(e): void => {
@@ -231,18 +230,14 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
 
           <div style={{ display: "flex", gap: 4 }}>
             <Button
-              type="button"
-              variant="ghost"
-              size="sm"
+              type="button" variant="ghost" size="sm" data-testid="add_to_folder.select_shown_btn"
               onClick={handleSelectShown}
               disabled={matchingRecipes.length === 0}
             >
               Select Shown
             </Button>
             <Button
-              type="button"
-              variant="ghost"
-              size="sm"
+              type="button" variant="ghost" size="sm" data-testid="add_to_folder.clear_shown_btn"
               onClick={handleClearShown}
               disabled={matchingRecipes.length === 0}
             >
@@ -267,16 +262,17 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
                     display: "flex",
                     alignItems: "center",
                     gap: 12,
-                    padding: "10px 12px",
+                    padding: "var(--px-10) var(--px-12)",
                     minHeight: 48,
                     borderRadius: "var(--radius-md)",
-                    border: `1px solid ${checked ? "var(--accent)" : "var(--border)"}`,
+                    border: `var(--px-1) solid ${checked ? "var(--accent)" : "var(--border)"}`,
                     background: checked ? "var(--surface-alt)" : "var(--surface)",
                     cursor: "pointer"
                   }}
                 >
                   <input
                     type="checkbox"
+                    data-testid="add_to_folder.recipe_checkbox"
                     checked={checked}
                     onChange={(): void => toggleRecipe(recipe.id)}
                     style={{ width: 20, height: 20, accentColor: "var(--accent)", flexShrink: 0 }}

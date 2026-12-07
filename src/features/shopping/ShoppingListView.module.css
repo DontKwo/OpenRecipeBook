@@ -1,9 +1,9 @@
 .container {
   width: 100%;
   min-width: 0;
-  max-width: 840px;
+  max-width: var(--px-840);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) 80px var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--px-80) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -55,9 +55,9 @@
   flex: 1;
   min-width: 0;
   width: 100%;
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-full);
-  padding: 10px 16px;
+  padding: var(--px-10) var(--px-16);
   background: var(--surface);
   color: var(--text);
   font-size: 0.9375rem;
@@ -72,17 +72,17 @@
 .searchBar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border);
+  gap: var(--px-8);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-full);
-  padding: 6px 14px;
+  padding: var(--px-6) var(--px-14);
   background: var(--surface-alt);
   min-width: 0;
 }
 
 .searchBar:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  box-shadow: 0 0 0 var(--px-2) color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .searchInput {
@@ -113,7 +113,7 @@
 
 .aisleSection {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-4);
   display: flex;
@@ -127,7 +127,7 @@
   align-items: center;
   justify-content: space-between;
   padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
 }
 
 .aisleTitle {
@@ -143,9 +143,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-  min-height: 44px;
+  padding: var(--px-6) 0;
+  border-bottom: var(--px-1) solid var(--border);
+  min-height: var(--px-44);
 }
 
 .itemRow:last-child {
@@ -153,8 +153,8 @@
 }
 
 .itemCheckbox {
-  width: 20px;
-  height: 20px;
+  width: var(--px-20);
+  height: var(--px-20);
   cursor: pointer;
   accent-color: var(--accent);
   flex-shrink: 0;
@@ -180,7 +180,7 @@
 .itemActions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--px-2);
   flex-shrink: 0;
 }
 

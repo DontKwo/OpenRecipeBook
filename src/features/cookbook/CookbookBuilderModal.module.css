@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--black-a065);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,19 +13,19 @@
   background: var(--surface);
   color: var(--text);
   border-radius: var(--radius-lg);
-  max-width: 1220px;
+  max-width: var(--px-1220);
   width: 100%;
   height: 92vh;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
 }
 
 .header {
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -58,17 +58,17 @@
 
 .mobileTabs {
   display: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
   background: var(--surface);
-  padding: 6px var(--space-3);
-  gap: 6px;
+  padding: var(--px-6) var(--space-3);
+  gap: var(--px-6);
   flex-shrink: 0;
 }
 
 .mobileTabBtn {
   flex: 1;
-  min-height: 40px;
-  border: 1px solid var(--border);
+  min-height: var(--px-40);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-alt);
   color: var(--text);
@@ -79,7 +79,7 @@
 
 .mobileTabBtnActive {
   background: var(--accent);
-  color: var(--accent-contrast, #ffffff);
+  color: var(--accent-contrast, var(--hex-ffffff));
   border-color: var(--accent);
 }
 
@@ -91,9 +91,9 @@
 }
 
 .optionsPane {
-  width: 330px;
-  min-width: 290px;
-  border-right: 1px solid var(--border);
+  width: var(--px-330);
+  min-width: var(--px-290);
+  border-right: var(--px-1) solid var(--border);
   padding: var(--space-4);
   overflow-y: auto;
   display: flex;
@@ -114,10 +114,10 @@
 .quickOptionsBar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: var(--px-6);
+  padding: var(--px-8) var(--px-12);
   background: var(--surface-alt);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
   overflow-x: auto;
   flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
@@ -125,10 +125,10 @@
 
 .quickChip {
   flex-shrink: 0;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: var(--px-36);
+  padding: var(--px-4) var(--px-10);
   border-radius: var(--radius-full);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   background: var(--surface);
   color: var(--text);
   font-size: 0.78rem;
@@ -139,7 +139,7 @@
 
 .quickChipActive {
   background: var(--accent);
-  color: var(--accent-contrast, #ffffff);
+  color: var(--accent-contrast, var(--hex-ffffff));
   border-color: var(--accent);
 }
 
@@ -154,14 +154,14 @@
 }
 
 .paperSheet {
-  max-width: 760px;
+  max-width: var(--px-760);
   width: 100%;
-  background: #ffffff;
-  color: #1c2826;
+  background: var(--hex-ffffff);
+  color: var(--hex-1c2826);
   padding: var(--space-6);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 var(--px-8) var(--px-30) var(--black-a012);
+  border-radius: var(--px-4);
+  border: var(--px-1) solid var(--black-a01);
   box-sizing: border-box;
   font-family: Georgia, "Times New Roman", serif;
 }
@@ -180,7 +180,7 @@
 
 .footer {
   padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--border);
+  border-top: var(--px-1) solid var(--border);
   background: var(--surface-alt);
   display: flex;
   align-items: center;
@@ -210,15 +210,15 @@
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
-  margin-bottom: 6px;
+  margin-bottom: var(--px-6);
 }
 
 .fieldInput {
   width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: var(--px-40);
+  padding: var(--px-6) var(--px-10);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
   box-sizing: border-box;
@@ -226,14 +226,14 @@
 }
 
 .recipeOrderList {
-  max-height: 240px;
+  max-height: var(--px-240);
   overflow-y: auto;
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 4px;
+  padding: var(--px-4);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--px-2);
 }
 
 @media (max-width: 899px) {
@@ -272,8 +272,8 @@
   }
 
   .quickChip {
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: var(--px-40);
+    padding: var(--px-6) var(--px-12);
   }
 
   .footerStatus {

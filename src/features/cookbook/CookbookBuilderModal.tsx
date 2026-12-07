@@ -262,10 +262,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     ]
   );
 
-  const fileSlug = currentOptions.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "openrecipebook";
+  const fileSlug = currentOptions.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "openrecipebook";
 
   const handlePrint = async (): Promise<void> => {
     if (selectedRecipes.length === 0) {
@@ -413,9 +410,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
           </div>
 
           <IconButton
-            variant="ghost"
-            size="sm"
-            data-testid="print-studio-close-btn"
+            variant="ghost" size="sm" data-testid="print_studio.close_btn"
             icon={<CloseIcon width={18} height={18} />}
             aria-label="Close"
             onClick={onClose}
@@ -425,9 +420,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
         {/* Mobile View Tabs (Preview vs Combined Options & Recipes) */}
         <div className={styles.mobileTabs} role="tablist" aria-label="Print Studio Sections">
           <button
-            type="button"
-            role="tab"
-            data-testid="print-tab-preview"
+            type="button" role="tab" data-testid="print_studio.tab_preview"
             aria-selected={mobileTab === "preview"}
             className={`${styles.mobileTabBtn} ${mobileTab === "preview" ? styles.mobileTabBtnActive : ""}`.trim()}
             onClick={(): void => setMobileTab("preview")}
@@ -435,9 +428,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             Preview ({selectedRecipes.length})
           </button>
           <button
-            type="button"
-            role="tab"
-            data-testid="print-tab-options"
+            type="button" role="tab" data-testid="print_studio.tab_options"
             aria-selected={mobileTab === "options"}
             className={`${styles.mobileTabBtn} ${mobileTab === "options" ? styles.mobileTabBtnActive : ""}`.trim()}
             onClick={(): void => setMobileTab("options")}
@@ -453,12 +444,11 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             className={`${styles.optionsPane} ${mobileTab !== "options" ? styles.paneHiddenMobile : ""}`.trim()}
           >
             <div>
-              <label htmlFor="print-output-format" className={styles.sectionLabel}>
+              <label htmlFor="print_studio.format_select" className={styles.sectionLabel}>
                 Output Format (Preview Target)
               </label>
               <select
-                id="print-output-format"
-                data-testid="print-format-select"
+                id="print_studio.format_select" data-testid="print_studio.format_select"
                 value={outputFormat}
                 onChange={(e): void => setOutputFormat(e.target.value as OutputFormat)}
                 className={styles.fieldInput}
@@ -474,10 +464,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             {singleMode && (
               <div>
                 <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  data-testid="print-expand-cookbook-btn"
+                  type="button" variant="secondary" size="sm" data-testid="print_studio.expand_cookbook_btn"
                   onClick={(): void => {
                     setExpandedToCookbook(true);
                     setActiveFolderId("all");
@@ -498,12 +485,11 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             {!singleMode && (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
                 <div>
-                  <label htmlFor="cookbook-folder" className={styles.sectionLabel}>
+                  <label htmlFor="print_studio.folder_select" className={styles.sectionLabel}>
                     Folder / Source
                   </label>
                   <select
-                    id="cookbook-folder"
-                    data-testid="print-folder-select"
+                    id="print_studio.folder_select" data-testid="print_studio.folder_select"
                     value={activeFolderId}
                     onChange={handleFolderChange}
                     className={styles.fieldInput}
@@ -535,7 +521,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                   </div>
 
                   <input
-                    type="text"
+                    type="text" data-testid="print_studio.search_input" aria-label="Filter recipes in cookbook"
                     placeholder="Filter recipes..."
                     value={searchFilter}
                     onChange={(e): void => setSearchFilter(e.target.value)}
@@ -556,14 +542,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                             display: "flex",
                             alignItems: "center",
                             gap: 6,
-                            padding: "4px 6px",
+                            padding: "var(--px-4) var(--px-6)",
                             borderRadius: "var(--radius-sm)",
                             background: isChecked ? "var(--surface-alt)" : "transparent",
                             fontSize: "0.8125rem"
                           }}
                         >
                           <input
-                            type="checkbox"
+                            type="checkbox" data-testid="print_studio.recipe_checkbox" aria-label={`Include ${r.title}`}
                             checked={isChecked}
                             onChange={(): void => toggleRecipe(rId)}
                           />
@@ -580,14 +566,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                             {realIdx + 1}. {r.title}
                           </span>
                           {r.rating > 0 && (
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.72rem", color: "#c77b16", fontWeight: 700, flexShrink: 0 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.72rem", color: "var(--hex-c77b16)", fontWeight: 700, flexShrink: 0 }}>
                               <StarIcon width={11} height={11} fill="currentColor" />
                               {r.rating}
                             </span>
                           )}
                           <div style={{ display: "flex", gap: 2 }}>
                             <button
-                              type="button"
+                              type="button" data-testid="print_studio.move_up_btn"
                               disabled={realIdx <= 0}
                               onClick={(): void => moveRecipe(realIdx, "up")}
                               style={{ background: "none", border: "none", color: "var(--muted)", cursor: realIdx <= 0 ? "default" : "pointer", padding: 2 }}
@@ -596,7 +582,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                               <ChevronUp width={14} height={14} />
                             </button>
                             <button
-                              type="button"
+                              type="button" data-testid="print_studio.move_down_btn"
                               disabled={realIdx < 0 || realIdx >= orderedRecipeIds.length - 1}
                               onClick={(): void => moveRecipe(realIdx, "down")}
                               style={{ background: "none", border: "none", color: "var(--muted)", cursor: realIdx >= orderedRecipeIds.length - 1 ? "default" : "pointer", padding: 2 }}
@@ -616,13 +602,11 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             {/* Document Title & Layout Options */}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label htmlFor="book-title-input" className={styles.sectionLabel}>
+                <label htmlFor="print_studio.title_input" className={styles.sectionLabel}>
                   {singleMode ? "Document Header" : "Book Title & Author"}
                 </label>
                 <input
-                  id="book-title-input"
-                  data-testid="print-title-input"
-                  type="text"
+                  id="print_studio.title_input" data-testid="print_studio.title_input" type="text"
                   placeholder="Title..."
                   value={bookTitle}
                   onChange={(e): void => setBookTitle(e.target.value)}
@@ -631,14 +615,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 {!singleMode && (
                   <>
                     <input
-                      type="text"
+                      type="text" data-testid="print_studio.subtitle_input" aria-label="Cookbook subtitle"
                       placeholder="Subtitle..."
                       value={bookSubtitle}
                       onChange={(e): void => setBookSubtitle(e.target.value)}
                       className={styles.fieldInput}
                     />
                     <input
-                      type="text"
+                      type="text" data-testid="print_studio.author_input" aria-label="Cookbook author"
                       placeholder="Author / Chef name..."
                       value={bookAuthor}
                       onChange={(e): void => setBookAuthor(e.target.value)}
@@ -691,11 +675,11 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                   )}
 
                   <div>
-                    <label htmlFor="cookbook-font-size" style={{ display: "block", fontSize: "0.75rem", color: "var(--muted)", marginBottom: 4 }}>
+                    <label htmlFor="print_studio.font_size_select" style={{ display: "block", fontSize: "0.75rem", color: "var(--muted)", marginBottom: 4 }}>
                       Typography Size
                     </label>
                     <select
-                      id="cookbook-font-size"
+                      id="print_studio.font_size_select" data-testid="print_studio.font_size_select"
                       value={fontSize}
                       onChange={(e): void => setFontSize(e.target.value as "compact" | "standard" | "large")}
                       className={styles.fieldInput}
@@ -719,9 +703,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
             <div className={styles.quickOptionsBar} data-testid="print-quick-options">
               {FORMAT_OPTIONS.map((fmt) => (
                 <button
-                  key={fmt.id}
-                  type="button"
-                  data-testid={`quick-format-${fmt.id}`}
+                  key={fmt.id} type="button" data-testid="print_studio.quick_format_btn" data-format={fmt.id}
                   className={`${styles.quickChip} ${outputFormat === fmt.id ? styles.quickChipActive : ""}`.trim()}
                   onClick={(): void => setOutputFormat(fmt.id)}
                 >
@@ -731,16 +713,14 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               {!singleMode && (
                 <>
                   <button
-                    type="button"
-                    data-testid="quick-opt-cover"
+                    type="button" data-testid="print_studio.quick_opt_cover"
                     className={`${styles.quickChip} ${includeCover ? styles.quickChipActive : ""}`.trim()}
                     onClick={(): void => setIncludeCover((v) => !v)}
                   >
                     Cover
                   </button>
                   <button
-                    type="button"
-                    data-testid="quick-opt-toc"
+                    type="button" data-testid="print_studio.quick_opt_toc"
                     className={`${styles.quickChip} ${includeToc ? styles.quickChipActive : ""}`.trim()}
                     onClick={(): void => setIncludeToc((v) => !v)}
                   >
@@ -749,48 +729,42 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 </>
               )}
               <button
-                type="button"
-                data-testid="quick-opt-photos"
+                type="button" data-testid="print_studio.quick_opt_photos"
                 className={`${styles.quickChip} ${includePhotos ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setIncludePhotos((v) => !v)}
               >
                 Photos
               </button>
               <button
-                type="button"
-                data-testid="quick-opt-notes"
+                type="button" data-testid="print_studio.quick_opt_notes"
                 className={`${styles.quickChip} ${includeNotes ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setIncludeNotes((v) => !v)}
               >
                 Notes
               </button>
               <button
-                type="button"
-                data-testid="quick-opt-ratings"
+                type="button" data-testid="print_studio.quick_opt_ratings"
                 className={`${styles.quickChip} ${includeRatings ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setIncludeRatings((v) => !v)}
               >
                 Ratings
               </button>
               <button
-                type="button"
-                data-testid="quick-opt-nutrition"
+                type="button" data-testid="print_studio.quick_opt_nutrition"
                 className={`${styles.quickChip} ${includeNutrition ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setIncludeNutrition((v) => !v)}
               >
                 Nutrition
               </button>
               <button
-                type="button"
-                data-testid="quick-opt-columns"
+                type="button" data-testid="print_studio.quick_opt_columns"
                 className={`${styles.quickChip} ${twoColumnLayout ? styles.quickChipActive : ""}`.trim()}
                 onClick={(): void => setTwoColumnLayout((v) => !v)}
               >
                 {twoColumnLayout ? "2-Col" : "1-Col"}
               </button>
               <button
-                type="button"
-                data-testid="quick-opt-font"
+                type="button" data-testid="print_studio.quick_opt_font"
                 className={styles.quickChip}
                 onClick={cycleFontSize}
               >
@@ -819,7 +793,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               type="button"
               variant={outputFormat === "print" ? "primary" : "secondary"}
               size="sm"
-              data-testid="print-studio-print-btn"
+              data-testid="print_studio.print_btn"
               disabled={busyAction !== null}
               icon={<PrinterIcon width={16} height={16} />}
               onClick={(): void => {
@@ -833,7 +807,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               type="button"
               variant={outputFormat === "pdf" ? "primary" : "secondary"}
               size="sm"
-              data-testid="print-studio-save-pdf-btn"
+              data-testid="print_studio.save_pdf_btn"
               disabled={busyAction !== null}
               icon={<DownloadIcon width={15} height={15} />}
               onClick={(): void => {
@@ -850,7 +824,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                   type="button"
                   variant={outputFormat === "html" || outputFormat === "md" || outputFormat === "txt" ? "primary" : "secondary"}
                   size="sm"
-                  data-testid="print-studio-save-as-btn"
+                  data-testid="print_studio.save_as_btn"
                   disabled={busyAction !== null}
                 >
                   Save As
@@ -859,7 +833,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
               items={[
                 {
                   id: "save-html",
-                  testId: "print-studio-save-html-btn",
+                  testId: "print_studio.save_html_btn",
                   label: "Save HTML (.html)",
                   disabled: busyAction !== null,
                   onClick: (): void => {
@@ -868,7 +842,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 },
                 {
                   id: "save-md",
-                  testId: "print-studio-save-md-btn",
+                  testId: "print_studio.save_md_btn",
                   label: "Save Markdown (.md)",
                   disabled: busyAction !== null,
                   onClick: (): void => {
@@ -877,7 +851,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 },
                 {
                   id: "save-txt",
-                  testId: "print-studio-save-txt-btn",
+                  testId: "print_studio.save_txt_btn",
                   label: "Save Text (.txt)",
                   disabled: busyAction !== null,
                   onClick: (): void => {

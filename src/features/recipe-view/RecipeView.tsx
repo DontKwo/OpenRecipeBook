@@ -26,6 +26,7 @@ import { convertIngredientUnit } from "../../domain/scaling/universalConverter";
 import { getSubstitutionsForIngredient } from "../../domain/ingredients/substitutions";
 import { parseIngredient } from "../../domain/scaling/parseIngredient";
 import { printRecipeDocument } from "../../domain/export/printRecipe";
+import { TOOLTIPS } from "../../config/tooltips";
 import {
   ArrowLeft,
   EditIcon,
@@ -322,9 +323,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
     return collections.filter((c: Collection): boolean => recipe.collectionIds?.includes(c.id) ?? false);
   }, [collections, recipe.collectionIds]);
 
-  const totalTimeDisplay = formatTimeMinutes(
-    recipe.totalMinutes || (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0)
-  );
+  const totalTimeDisplay = formatTimeMinutes(recipe.totalMinutes || (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0));
 
   return (
     <div className={styles.viewContainer}>
@@ -341,10 +340,9 @@ export const RecipeView: FC<RecipeViewProps> = ({
 
         <div className={styles.topBarActions}>
           {/* Desktop Cook Mode button */}
-          <div style={{ display: "none" }} className="desktop-cook-cta">
+          <div className={styles.desktopCookCta}>
             <Button
-              variant="primary"
-              size="sm"
+              type="button" variant="primary" size="sm" data-testid="recipe_view.desktop_cook_btn"
               icon={<ChefHatIcon width={16} height={16} />}
               onClick={(): void => onOpenCookMode(multiplier)}
             >
@@ -459,6 +457,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
             <button
               key={slotName}
               type="button"
+              data-testid="recipe_view.meal_slot_chip"
               className={`${styles.mealSlotChip} ${isSlotActive ? styles.mealSlotChipActive : ""}`}
               onClick={async (): Promise<void> => {
                 const currentCourses = recipe.courses || [];
@@ -535,6 +534,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
             <div className={styles.scaleTyper}>
               <input
                 type="text"
+                data-testid="recipe_view.scale_input"
                 className={styles.scaleInput}
                 value={scaleInputText}
                 aria-label="Recipe scale multiplier (e.g. 1.22x)"
@@ -589,6 +589,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
               <span>Ingredients</span>
               <button
                 type="button"
+                data-testid="recipe_view.toggle_ingredients_btn"
                 onClick={(): void => setIngredientsCollapsed((prev: boolean): boolean => !prev)}
                 style={{
                   background: "none",
@@ -615,7 +616,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                           textTransform: "uppercase",
                           letterSpacing: "0.05em",
                           color: "var(--muted)",
-                          margin: "var(--space-2) 0 4px 0"
+                          margin: "var(--space-2) 0 var(--px-4) 0"
                         }}
                       >
                         {group.heading}
@@ -648,7 +649,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                               display: "flex",
                               alignItems: "flex-start",
                               gap: 10,
-                              padding: "6px 8px",
+                              padding: "var(--px-6) var(--px-8)",
                               borderRadius: "var(--radius-sm)",
                               background: isChecked ? "var(--surface-alt)" : "transparent",
                               cursor: "pointer",
@@ -657,6 +658,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                           >
                             <input
                               type="checkbox"
+                              data-testid="recipe_view.ingredient_checkbox"
                               checked={isChecked}
                               onChange={(): void => toggleIngredientChecked(ingKey)}
                               style={{
@@ -677,17 +679,18 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                 {baseLine}
                               </span>
                               {convertedResult && (
-                                <span className={styles.inlineConvertedResult} style={{ marginLeft: "8px" }}>
+                                <span className={styles.inlineConvertedResult} style={{ marginLeft: "var(--px-8)" }}>
                                   = {convertedResult.formatted} {convertedResult.unit}
                                   <button
                                     type="button"
+                                    data-testid="recipe_view.remove_unit_btn"
                                     aria-label="Remove converted unit"
                                     style={{
                                       background: "none",
                                       border: "none",
                                       color: "inherit",
                                       cursor: "pointer",
-                                      padding: "0 2px"
+                                      padding: "0 var(--px-2)"
                                     }}
                                     onClick={(): void => {
                                       setInlineConvertedUnits((prev) => {
@@ -710,6 +713,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                               (openUnitSelectorKey === ingKey ? (
                                 <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                                   <select
+                                    data-testid="recipe_view.inline_unit_select"
                                     className={styles.inlineUnitSelect}
                                     aria-label="Select target unit"
                                     defaultValue=""
@@ -730,6 +734,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                   </select>
                                   <button
                                     type="button"
+                                    data-testid="recipe_view.inline_unit_cancel_btn"
                                     className={styles.inlineConvertTrigger}
                                     onClick={(): void => setOpenUnitSelectorKey(null)}
                                   >
@@ -739,6 +744,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                               ) : (
                                 <button
                                   type="button"
+                                  data-testid="recipe_view.inline_convert_btn"
                                   className={styles.inlineConvertTrigger}
                                   onClick={(): void => setOpenUnitSelectorKey(ingKey)}
                                 >
@@ -749,6 +755,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                             {(substitutions.length > 0 || rejectedSubs.length > 0) && (
                               <button
                                 type="button"
+                                data-testid="recipe_view.inline_sub_btn"
                                 className={styles.inlineConvertTrigger}
                                 onClick={(): void =>
                                   setOpenSubstitutionsKey(openSubstitutionsKey === ingKey ? null : ingKey)
@@ -775,6 +782,8 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                 <span>Substitutions for: {ing.raw}</span>
                                 <button
                                   type="button"
+                                  data-testid="recipe_view.close_sub_btn"
+                                  aria-label="Close substitutions"
                                   style={{
                                     background: "none",
                                     border: "none",
@@ -791,16 +800,16 @@ export const RecipeView: FC<RecipeViewProps> = ({
                               {substitutions.map((sub, sIdx: number): ReactElement => {
                                 const isGoodGrade = sub.qualityGrade.startsWith("A");
                                 const isMediumGrade = sub.qualityGrade.startsWith("B");
-                                const badgeBg = isGoodGrade ? "#e8f5e9" : isMediumGrade ? "#fff3e0" : "#ffebee";
-                                const badgeColor = isGoodGrade ? "#2e7d32" : isMediumGrade ? "#b26a00" : "#c62828";
+                                const badgeBg = isGoodGrade ? "var(--hex-e8f5e9)" : isMediumGrade ? "var(--hex-fff3e0)" : "var(--hex-ffebee)";
+                                const badgeColor = isGoodGrade ? "var(--hex-2e7d32)" : isMediumGrade ? "var(--hex-b26a00)" : "var(--hex-c62828)";
 
                                 return (
                                   <div
                                     key={sIdx}
                                     style={{
-                                      padding: "8px",
+                                      padding: "var(--px-8)",
                                       borderRadius: "var(--radius-sm)",
-                                      border: "1px solid var(--border)",
+                                      border: "var(--px-1) solid var(--border)",
                                       background: "var(--surface)",
                                       display: "flex",
                                       flexDirection: "column",
@@ -827,9 +836,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                       </div>
                                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                         <Button
-                                          type="button"
-                                          variant="secondary"
-                                          size="sm"
+                                          type="button" variant="secondary" size="sm" data-testid="recipe_view.use_sub_btn"
                                           onClick={(): void => {
                                             setAppliedSubstitutions((prev) => ({
                                               ...prev,
@@ -841,9 +848,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                           Use Sub
                                         </Button>
                                         <Button
-                                          type="button"
-                                          variant="ghost"
-                                          size="sm"
+                                          type="button" variant="ghost" size="sm" data-testid="recipe_view.disallow_sub_btn"
                                           onClick={(): void =>
                                             handleRejectSubstitution(ingKey, ing.raw, sub.substituteIngredient)
                                           }
@@ -872,9 +877,9 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                 <div
                                   style={{
                                     marginTop: 4,
-                                    padding: "6px 8px",
+                                    padding: "var(--px-6) var(--px-8)",
                                     borderRadius: "var(--radius-sm)",
-                                    border: "1px dashed var(--border)",
+                                    border: "var(--px-1) dashed var(--border)",
                                     background: "var(--surface-alt)",
                                     display: "flex",
                                     alignItems: "center",
@@ -886,6 +891,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                   <span>Disallowed for this recipe: <strong>{rejectedSubs.join(", ")}</strong></span>
                                   <button
                                     type="button"
+                                    data-testid="recipe_view.restore_sub_btn"
                                     onClick={(): void => handleRestoreSubstitutions(ingKey, ing.raw)}
                                     style={{
                                       background: "none",
@@ -938,7 +944,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                       display: "flex",
                       gap: "var(--space-3)",
                       paddingBottom: "var(--space-3)",
-                      borderBottom: "1px solid var(--border)"
+                      borderBottom: "var(--px-1) solid var(--border)"
                     }}
                   >
                     <span
@@ -965,7 +971,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                         <div
                           style={{
                             marginTop: 6,
-                            padding: "6px 10px",
+                            padding: "var(--px-6) var(--px-10)",
                             backgroundColor: "var(--surface-alt)",
                             borderRadius: "var(--radius-sm)",
                             fontSize: "0.875rem",
@@ -984,10 +990,10 @@ export const RecipeView: FC<RecipeViewProps> = ({
                                 display: "inline-flex",
                                 alignItems: "center",
                                 gap: 4,
-                                padding: "3px 8px",
+                                padding: "var(--px-3) var(--px-8)",
                                 borderRadius: "var(--radius-full)",
                                 backgroundColor: "var(--surface-alt)",
-                                border: "1px solid var(--border)",
+                                border: "var(--px-1) solid var(--border)",
                                 fontSize: "0.75rem",
                                 fontWeight: 600,
                                 color: "var(--accent)"
@@ -1021,9 +1027,11 @@ export const RecipeView: FC<RecipeViewProps> = ({
             )}
 
             {/* Always-visible Add a note row */}
-            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border)" }}>
+            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "var(--px-1) solid var(--border)" }}>
               <input
                 type="text"
+                data-testid="recipe_view.new_note_input"
+                aria-label="Add a private kitchen note"
                 placeholder="Add a private kitchen note..."
                 value={newNoteInput}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewNoteInput(e.target.value)}
@@ -1035,17 +1043,16 @@ export const RecipeView: FC<RecipeViewProps> = ({
                 }}
                 style={{
                   flex: 1,
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface-alt)",
                   color: "var(--text)",
                   fontSize: "0.875rem"
                 }}
               />
               <Button
-                variant="primary"
-                size="sm"
+                type="button" variant="primary" size="sm" data-testid="recipe_view.add_note_btn"
                 onClick={handleAddInlineNote}
                 disabled={!newNoteInput.trim()}
               >
@@ -1059,8 +1066,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
             <div className={styles.sectionTitle}>
               <span>Cooking History</span>
               <Button
-                variant="secondary"
-                size="sm"
+                type="button" variant="secondary" size="sm" data-testid="recipe_view.log_cook_btn"
                 icon={<CheckIcon width={14} height={14} />}
                 onClick={(): void => setShowLogModal(true)}
               >
@@ -1074,10 +1080,10 @@ export const RecipeView: FC<RecipeViewProps> = ({
                   <div
                     key={log.id}
                     style={{
-                      padding: "8px 12px",
+                      padding: "var(--px-8) var(--px-12)",
                       background: "var(--surface-alt)",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center"
@@ -1118,6 +1124,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
               <span>Nutrition Facts</span>
               <button
                 type="button"
+                data-testid="recipe_view.toggle_nutrition_btn"
                 onClick={(): void => setNutritionCollapsed((prev: boolean): boolean => !prev)}
                 style={{
                   background: "none",
@@ -1141,7 +1148,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
       {/* Mobile Sticky Bottom Bar: Cook Mode CTA */}
       <div className={styles.mobileStickyBar}>
         <Button
-          variant="primary"
+          type="button" variant="primary" data-testid="recipe_view.mobile_cook_btn"
           icon={<ChefHatIcon width={18} height={18} />}
           onClick={(): void => onOpenCookMode(multiplier)}
           style={{ width: "100%", justifyContent: "center" }}
@@ -1218,6 +1225,9 @@ export const RecipeView: FC<RecipeViewProps> = ({
                   <button
                     key={star}
                     type="button"
+                    data-testid="recipe_view.log_star_btn"
+                    title={TOOLTIPS.rateStar}
+                    aria-label={`Rate ${star} out of 5 stars`}
                     onClick={(): void => setLogRating(star)}
                     style={{
                       background: "none",
@@ -1237,15 +1247,17 @@ export const RecipeView: FC<RecipeViewProps> = ({
                 COOKING NOTES
               </label>
               <textarea
+                data-testid="recipe_view.log_notes_textarea"
+                aria-label="Cooking session notes"
                 value={logNotes}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setLogNotes(e.target.value)}
                 placeholder="How did it turn out? Any changes?"
                 rows={3}
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)",
                   fontFamily: "inherit",

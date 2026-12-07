@@ -51,10 +51,12 @@ interface NativeCapacitorWindow {
   };
 }
 
-function classifyHttpFailure(status?: number, html?: string, rawError?: string): {
+interface HttpFailureClassification {
   reason: FetchFailureReason;
   message: string;
-} {
+}
+
+function classifyHttpFailure(status?: number, html?: string, rawError?: string): HttpFailureClassification {
   if (status === 404 || status === 410) {
     return {
       reason: "not_found",

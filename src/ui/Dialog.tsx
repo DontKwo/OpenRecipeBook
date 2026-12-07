@@ -116,8 +116,13 @@ export function Dialog({
 
   return createPortal(
     <div
+      role="presentation"
+      data-testid="dialog.backdrop"
       className={styles.backdrop}
       onClick={handleBackdropClick}
+      onKeyDown={(e): void => {
+        if (e.key === "Escape") onClose();
+      }}
     >
       {dialogContent}
     </div>,

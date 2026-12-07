@@ -90,15 +90,12 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
       maxWidth={560}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", width: "100%" }}>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-          >
+          <Button type="button" variant="secondary" data-testid="unit_converter.cancel_btn" onClick={onClose}>
             Cancel
           </Button>
           {onApplyConversion && (
             <Button
-              variant="primary"
+              type="button" variant="primary" data-testid="unit_converter.apply_btn"
               disabled={!conversion.success}
               icon={<CheckIcon width={16} height={16} />}
               onClick={(): void => {
@@ -124,28 +121,33 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
             <div style={{ display: "flex", gap: 6 }}>
               <input
                 type="number"
+                data-testid="unit_converter.amount_input"
+                aria-label="Amount to convert"
+                onWheel={(e): void => e.currentTarget.blur()}
                 min="0.01"
                 step="any"
                 value={Number.isNaN(inputValue) ? "" : inputValue}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setInputValue(parseFloat(e.target.value) || 0)}
                 style={{
-                  width: "70px",
-                  padding: "8px",
+                  width: "var(--px-70)",
+                  padding: "var(--px-8)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)",
                   fontWeight: 600
                 }}
               />
               <select
+                data-testid="unit_converter.from_unit_select"
+                aria-label="Source unit"
                 value={fromUnit}
                 onChange={(e: ChangeEvent<HTMLSelectElement>): void => setFromUnit(e.target.value as SupportedUnit)}
                 style={{
                   flex: 1,
-                  padding: "8px",
+                  padding: "var(--px-8)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -169,13 +171,15 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
               CONVERT TO
             </label>
             <select
+              data-testid="unit_converter.to_unit_select"
+              aria-label="Target unit"
               value={toUnit}
               onChange={(e: ChangeEvent<HTMLSelectElement>): void => setToUnit(e.target.value as SupportedUnit)}
               style={{
                 width: "100%",
-                padding: "8px",
+                padding: "var(--px-8)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--accent)",
+                border: "var(--px-1) solid var(--accent)",
                 background: "var(--surface)",
                 color: "var(--text)",
                 fontWeight: 600
@@ -202,15 +206,17 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
           </label>
           <div style={{ display: "flex", gap: 6, flexDirection: "column" }}>
             <select
+              data-testid="unit_converter.density_select"
+              aria-label="Standard ingredient density profile"
               value={Object.values(effectiveDensityTable).find((r) => r.name.toLowerCase() === ingredientQuery.toLowerCase())?.name || ""}
               onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
                 if (e.target.value) setIngredientQuery(e.target.value);
               }}
               style={{
                 width: "100%",
-                padding: "8px",
+                padding: "var(--px-8)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)"
               }}
@@ -228,14 +234,16 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
             </select>
             <input
               type="text"
+              data-testid="unit_converter.ingredient_input"
+              aria-label="Ingredient name for density lookup"
               value={ingredientQuery}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setIngredientQuery(e.target.value)}
               placeholder="Or type ingredient name..."
               style={{
                 width: "100%",
-                padding: "8px 12px",
+                padding: "var(--px-8) var(--px-12)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)",
                 fontSize: "0.875rem"
@@ -256,7 +264,7 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
             padding: "var(--space-3) var(--space-4)",
             background: "var(--surface-alt)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center"
@@ -269,7 +277,7 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
             </div>
           </div>
           {conversion.crossFamily && (
-            <span style={{ fontSize: "0.75rem", background: "var(--surface)", border: "1px solid var(--border)", padding: "2px 8px", borderRadius: "var(--radius-full)" }}>
+            <span style={{ fontSize: "0.75rem", background: "var(--surface)", border: "var(--px-1) solid var(--border)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--radius-full)" }}>
               Volume/Weight
             </span>
           )}
@@ -281,15 +289,15 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
             <div style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--muted)", marginBottom: 6 }}>
               QUICK CONVERSIONS
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--px-130), 1fr))", gap: 6 }}>
               {alternativeList.slice(0, 8).map((alt) => (
                 <div
                   key={alt.unit}
                   style={{
-                    padding: "6px 8px",
+                    padding: "var(--px-6) var(--px-8)",
                     background: "var(--surface-alt)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     fontSize: "0.8125rem",
                     display: "flex",
                     justifyContent: "space-between"

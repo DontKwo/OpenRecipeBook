@@ -35,6 +35,7 @@ export function SegmentedControl<T extends string | number>({
         return (
           <button
             key={String(opt.value)}
+            data-testid="segmented_control.option"
             type="button"
             role="radio"
             aria-checked={isSelected}

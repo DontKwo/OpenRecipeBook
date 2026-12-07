@@ -1,9 +1,9 @@
 .container {
   width: 100%;
   min-width: 0;
-  max-width: 900px;
+  max-width: var(--px-900);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) 80px var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--px-80) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -28,7 +28,7 @@
 
 .section {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   display: flex;
@@ -46,7 +46,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
   padding-bottom: var(--space-2);
   min-width: 0;
 }
@@ -60,7 +60,7 @@
 
 .activeTray {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--px-260), 1fr));
   gap: var(--space-3);
 }
 
@@ -70,10 +70,10 @@
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
   background: var(--surface-alt);
-  border: 1px solid var(--accent);
+  border: var(--px-1) solid var(--accent);
   border-radius: var(--radius-md);
   gap: var(--space-2);
-  min-height: 48px;
+  min-height: var(--px-48);
 }
 
 .recipeTitle {
@@ -88,7 +88,7 @@
 .stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--px-4);
   flex-shrink: 0;
 }
 
@@ -96,13 +96,13 @@
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--accent);
-  min-width: 32px;
+  min-width: var(--px-32);
   text-align: center;
 }
 
 .pickerBox {
   background: var(--surface-alt);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-3);
   width: 100%;
@@ -112,7 +112,7 @@
 
 .totalsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--px-240), 1fr));
   gap: var(--space-3);
   min-width: 0;
 }
@@ -122,7 +122,7 @@
   flex-direction: column;
   gap: var(--space-1);
   background: var(--surface-alt);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-3);
 }

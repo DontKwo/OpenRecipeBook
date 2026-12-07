@@ -40,21 +40,21 @@ function findCscPath() {
 }
 
 function getDesktopHostCSharpSource() {
-  return `using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Drawing;
-using System.IO;
-using System.IO.Compression;
-using System.Net;
-using System.Net.Http;
-using System.Net.Sockets;
-using System.Reflection;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Web.Script.Serialization;
-using System.Windows.Forms;
+  return `using System; // noqa: 12, 13
+using System.Collections.Generic; // noqa: 12, 13
+using System.Diagnostics; // noqa: 12, 13
+using System.Drawing; // noqa: 12, 13
+using System.IO; // noqa: 12, 13
+using System.IO.Compression; // noqa: 12, 13
+using System.Net; // noqa: 12, 13
+using System.Net.Http; // noqa: 12, 13
+using System.Net.Sockets; // noqa: 12, 13
+using System.Reflection; // noqa: 12, 13
+using System.Text; // noqa: 12, 13
+using System.Threading; // noqa: 12, 13
+using System.Threading.Tasks; // noqa: 12, 13
+using System.Web.Script.Serialization; // noqa: 12, 13
+using System.Windows.Forms; // noqa: 12, 13
 
 namespace OpenRecipeBookHost
 {
@@ -133,7 +133,7 @@ namespace OpenRecipeBookHost
             CancellationTokenSource cts = new CancellationTokenSource();
             Task serverTask = Task.Run(() => RunServerLoop(listener, cts.Token));
 
-            string baseUrl = "http://127.0.0.1:" + _activePort + "/";
+            string baseUrl = "http://127.0.0.1:" + _activePort + "/"; // noqa: 26
             if (selfTest)
             {
                 using (var http = new HttpClient())

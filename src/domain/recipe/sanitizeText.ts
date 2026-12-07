@@ -6,10 +6,8 @@ export function sanitizeText(text: string): string {
   result = result.replace(/^~\s*/, "");
 
   // Strip unit-trailing + (e.g. "3 cups+ mini marshmallows" -> "3 cups mini marshmallows")
-  result = result.replace(
-    /(\b(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|oz|ounces?|g|grams?|ml|pinch|dash))\+/gi,
-    "$1"
-  );
+  const unitPlusPattern = /(\b(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|oz|ounces?|g|grams?|ml|pinch|dash))\+/gi;
+  result = result.replace(unitPlusPattern, "$1");
 
   // Normalize temperatures to deg F and deg C symbols
   result = result.replace(/(\d+)\s*(?:degrees|deg\.?)\s*([FC])\b/gi, "$1°$2");

@@ -4,11 +4,13 @@ OpenRecipeBook is a local-first personal recipe manager built from a single Type
 
 ## Core components
 
-- **Frontend application (`src/`)**: Vite, React 18, TypeScript, CSS Modules with custom properties in [theme.css](../src/styles/theme.css), and Dexie.js IndexedDB caching in [db.ts](../src/data/db.ts).
-- **Branding configuration**: App names, package IDs, and repository URLs are centralized in [brand.ts](../src/config/brand.ts).
-- **On-disk recipe storage**: Recipes persist as individual `.recipe.json` files alongside `library-metadata.json` via [recipeStorageService.ts](../src/domain/storage/recipeStorageService.ts).
-- **Desktop hosts**: Windows compiles a C# loopback host via [build_desktop_exe.cjs](../scripts/build_desktop_exe.cjs); macOS and Linux run a self-contained Python loopback host in [unix_host.py](../scripts/unix_host.py) packaged via [build_desktop_unix.cjs](../scripts/build_desktop_unix.cjs). Both expose identical `/api/native/*` storage and HTTP fetch endpoints.
-- **Android container**: Native Android Gradle app loading static assets over `WebViewAssetLoader` and exposing Android filesystem/network APIs in [MainActivity.java](../android/app/src/main/java/org/openrecipebook/app/MainActivity.java).
+| Component | Details | Source |
+|:---|:---|:---|
+| Frontend application | Vite, React 18, TypeScript, CSS Modules, and Dexie.js IndexedDB caching | [theme.css](../src/styles/theme.css), [db.ts](../src/data/db.ts) |
+| Branding configuration | Centralized app names, package IDs, and repository URLs | [brand.ts](../src/config/brand.ts) |
+| On-disk recipe storage | Individual `.recipe.json` files alongside `library-metadata.json` | [recipeStorageService.ts](../src/domain/storage/recipeStorageService.ts) |
+| Desktop hosts | Windows C# host and macOS/Linux Python loopback host exposing `/api/native/*` | [build_desktop_exe.cjs](../scripts/build_desktop_exe.cjs), [unix_host.py](../scripts/unix_host.py), [build_desktop_unix.cjs](../scripts/build_desktop_unix.cjs) |
+| Android container | Native Android Gradle app loading static assets over `WebViewAssetLoader` | [MainActivity.java](../android/app/src/main/java/org/openrecipebook/app/MainActivity.java) |
 
 ## Architectural decisions
 

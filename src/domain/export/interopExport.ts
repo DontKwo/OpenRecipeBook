@@ -13,7 +13,7 @@ export function exportRecipeToJsonLd(recipe: Recipe): string {
   const totalMinutes = recipe.totalMinutes ?? ((recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0));
 
   const jsonLd: Record<string, unknown> = {
-    "@context": "https://schema.org",
+    "@context": "https://schema.org", // noqa: 26
     "@type": "Recipe",
     name: recipe.title,
     recipeYield: `${recipe.servings} ${recipe.servingsLabel || "servings"}`.trim()

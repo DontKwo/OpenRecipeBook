@@ -9,17 +9,17 @@
   position: relative;
   background-color: var(--bg);
   color: var(--text);
-  border-top: 3px solid var(--accent);
+  border-top: var(--px-3) solid var(--accent);
 }
 
 /* LEFT SIDEBAR on Desktop >= 1024px */
 .sidebar {
   display: none;
-  width: 240px;
-  min-width: 240px;
+  width: var(--px-240);
+  min-width: var(--px-240);
   height: 100dvh;
   background-color: var(--surface);
-  border-right: 1px solid var(--border);
+  border-right: var(--px-1) solid var(--border);
   flex-direction: column;
   padding: var(--space-4) var(--space-3);
   z-index: var(--z-nav);
@@ -42,7 +42,6 @@
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text);
-  user-select: none;
 }
 
 .brandIcon {
@@ -66,7 +65,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-3);
-  min-height: 44px;
+  min-height: var(--px-44);
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
@@ -75,7 +74,6 @@
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  user-select: none;
 }
 
 .navButton:hover {
@@ -92,11 +90,11 @@
 /* ICON RAIL on Tablet 768px - 1023px */
 .iconRail {
   display: none;
-  width: 72px;
-  min-width: 72px;
+  width: var(--px-72);
+  min-width: var(--px-72);
   height: 100dvh;
   background-color: var(--surface);
-  border-right: 1px solid var(--border);
+  border-right: var(--px-1) solid var(--border);
   flex-direction: column;
   align-items: center;
   padding: var(--space-4) var(--space-1);
@@ -124,16 +122,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 52px;
+  width: var(--px-56);
+  height: var(--px-52);
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  gap: 2px;
+  gap: var(--px-2);
 }
 
 .railButton:hover {
@@ -166,10 +164,10 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(56px + var(--safe-bottom));
+  height: calc(var(--px-56) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   background-color: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: var(--px-1) solid var(--border);
   z-index: var(--z-nav);
   align-items: center;
   justify-content: space-around;
@@ -186,12 +184,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 0.6875rem;
+  gap: var(--px-2);
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  padding: 4px 2px;
-  min-height: 44px;
+  padding: var(--px-4) var(--px-2);
+  min-height: var(--px-44);
 }
 
 .tabButton:hover {
@@ -208,7 +206,7 @@
     display: flex;
   }
   .mainContent {
-    padding-bottom: calc(64px + var(--safe-bottom, 0px));
+    padding-bottom: calc(var(--px-64) + var(--safe-bottom, var(--px-0)));
   }
   .shellContainer {
     flex-direction: column;
