@@ -23,6 +23,7 @@ import {
 import { parseRecipeKeeperZip } from "../domain/import/recipeKeeper";
 import { parsePaprikaRecipesZip } from "../domain/import/paprika";
 import { parseSchemaRecipeJsonLd } from "../domain/import/jsonld";
+import { parseMealieRecipesZip, parseTandoorRecipesJson } from "../domain/import/serverExports";
 import { parsePlainTextRecipe } from "../domain/import/textRecipeParser";
 import { hydratePhotoUrlCache, saveImportedPhotosToDb } from "../domain/recipe/photoPipeline";
 import {
@@ -283,13 +284,18 @@ function AppContent(): ReactElement {
             showToast("No recipe entries found in JSON-LD file.");
           }
         } else {
-          const parsedRecipe = importRecipeFromJson(text);
-          await saveRecipe(parsedRecipe.recipe);
-          await writeRecipeToStorage(parsedRecipe.recipe);
-          await refreshAllData();
-          setSelectedRecipeId(parsedRecipe.recipe.id);
-          setActiveTab("recipe-view");
-          showToast(`Imported "${parsedRecipe.recipe.title}"`);
+          const serverRecipes = parseTandoorRecipesJson(parsed);
+          if (serverRecipes.length > 0) {
+            setImportCandidates(serverRecipes);
+          } else {
+            const parsedRecipe = importRecipeFromJson(text);
+            await saveRecipe(parsedRecipe.recipe);
+            await writeRecipeToStorage(parsedRecipe.recipe);
+            await refreshAllData();
+            setSelectedRecipeId(parsedRecipe.recipe.id);
+            setActiveTab("recipe-view");
+            showToast(`Imported "${parsedRecipe.recipe.title}"`);
+          }
         }
       } else if (lower.endsWith(".zip") || lower.endsWith(".paprikarecipes")) {
         const buffer = await file.arrayBuffer();
@@ -307,9 +313,14 @@ function AppContent(): ReactElement {
             await saveImportedPhotosToDb(rkResult.photos);
             setImportCandidates(rkResult.recipes);
           } catch {
-            const backupData = importBackupZip(bytes);
-            await saveImportedPhotosToDb(backupData.photos || []);
-            setImportCandidates(backupData.recipes);
+            const mealieRecipes = parseMealieRecipesZip(bytes);
+            if (mealieRecipes.length > 0) {
+              setImportCandidates(mealieRecipes);
+            } else {
+              const backupData = importBackupZip(bytes);
+              await saveImportedPhotosToDb(backupData.photos || []);
+              setImportCandidates(backupData.recipes);
+            }
           }
         }
       } else if (lower.endsWith(".txt") || lower.endsWith(".md")) {
@@ -349,7 +360,7 @@ function AppContent(): ReactElement {
           }
         ]);
       } else {
-        showToast("Unsupported file format. Choose .paprikarecipes, .zip, .recipe.json, .json, .txt, or .md.");
+        showToast("Unsupported file format. Choose a recipe-server zip, .paprikarecipes, .recipe.json, .json, .txt, or .md.");
       }
     } catch (err: unknown) {
       showToast("Failed to read file: " + (err instanceof Error ? err.message : String(err)));
