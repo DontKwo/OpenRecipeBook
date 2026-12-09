@@ -1,871 +1,4099 @@
 {
-  "run_id": "openrecipebook-ui-audit-1794971403639",
-  "framework": "desktop-exe",
+  "run_id": "openrecipebook-playwright-ui-evidence",
+  "framework": "web",
   "commit": "HEAD",
-  "timestamp": "2026-11-18T03:10:03.639Z",
-  "viewports": [
-    {
-      "width": 360,
-      "height": 740,
-      "name": "360x740",
-      "mobile": true
-    },
-    {
-      "width": 390,
-      "height": 844,
-      "name": "390x844",
-      "mobile": true
-    },
-    {
-      "width": 768,
-      "height": 1024,
-      "name": "768x1024",
-      "mobile": false
-    },
-    {
-      "width": 1440,
-      "height": 900,
-      "name": "1440x900",
-      "mobile": false
-    }
-  ],
-  "themes": [
-    "light",
-    "dark"
-  ],
   "interactions": [
     {
-      "screen": "Library",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 278,
-        "height": 42,
-        "left": 51,
-        "top": 9,
-        "right": 329
-      },
-      "screenshot": "library_360x740_light.png"
+      "control_id": "sidebar.tab_library",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 1,
+      "screen_state_id": "desktop",
+      "source_hash": "7f45c8f34f57f10a"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_360x740_light.png"
+      "control_id": "ui.icon_button",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 2,
+      "screen_state_id": "desktop",
+      "source_hash": "17828940eb9b5b6d"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_360x740_light.png"
+      "control_id": "menu.item",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 3,
+      "screen_state_id": "desktop",
+      "source_hash": "941eaeb54338bfc6"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_360x740_light.png"
+      "control_id": "library.select_all_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 4,
+      "screen_state_id": "desktop",
+      "source_hash": "74e0d8b4bea97bdc"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_360x740_light.png"
+      "control_id": "library.batch_delete_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 5,
+      "screen_state_id": "desktop",
+      "source_hash": "0f16bf80a2b60edd"
     },
     {
-      "screen": "Settings",
-      "viewport": "360x740",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_360x740_light.png"
+      "control_id": "ui.button",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 6,
+      "screen_state_id": "desktop",
+      "source_hash": "a1b88ed1bd36d822"
     },
     {
-      "screen": "Library",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 278,
-        "height": 42,
-        "left": 51,
-        "top": 9,
-        "right": 329
-      },
-      "screenshot": "library_360x740_dark.png"
+      "control_id": "library.empty_new_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 7,
+      "screen_state_id": "desktop",
+      "source_hash": "23a11c2026513935"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_360x740_dark.png"
+      "control_id": "editor.cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 8,
+      "screen_state_id": "desktop",
+      "source_hash": "a55578ba98ea0ddb"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_360x740_dark.png"
+      "control_id": "library.empty_import_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 9,
+      "screen_state_id": "desktop",
+      "source_hash": "30ea9711547e3b5f"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_360x740_dark.png"
+      "control_id": "library.empty_load_samples_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 10,
+      "screen_state_id": "desktop",
+      "source_hash": "3e387a4de1ed1ee2"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_360x740_dark.png"
+      "control_id": "library.search_box",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 11,
+      "screen_state_id": "desktop",
+      "source_hash": "baa39bc3f5268dd7"
     },
     {
-      "screen": "Settings",
-      "viewport": "360x740",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_360x740_dark.png"
+      "control_id": "library.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 12,
+      "screen_state_id": "desktop",
+      "source_hash": "62d2962cce08836a"
     },
     {
-      "screen": "Library",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 308,
-        "height": 42,
-        "left": 51,
-        "top": 9,
-        "right": 359
-      },
-      "screenshot": "library_390x844_light.png"
+      "control_id": "library.clear_filters_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 13,
+      "screen_state_id": "desktop",
+      "source_hash": "06b7f2fb569f5d67"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_390x844_light.png"
+      "control_id": "menu.backdrop",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 14,
+      "screen_state_id": "desktop",
+      "source_hash": "20fdb0d04a89169f"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_390x844_light.png"
+      "control_id": "folder_manager.new_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 15,
+      "screen_state_id": "desktop",
+      "source_hash": "752a98c5f790806d"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_390x844_light.png"
+      "control_id": "folder_manager.create_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 16,
+      "screen_state_id": "desktop",
+      "source_hash": "52a76cc7dcbae383"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_390x844_light.png"
+      "control_id": "add_to_folder.search_box",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 17,
+      "screen_state_id": "desktop",
+      "source_hash": "875903698b3265b1"
     },
     {
-      "screen": "Settings",
-      "viewport": "390x844",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_390x844_light.png"
+      "control_id": "add_to_folder.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 18,
+      "screen_state_id": "desktop",
+      "source_hash": "5488a87eb87905f1"
     },
     {
-      "screen": "Library",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 308,
-        "height": 42,
-        "left": 51,
-        "top": 9,
-        "right": 359
-      },
-      "screenshot": "library_390x844_dark.png"
+      "control_id": "add_to_folder.clear_search_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 19,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_390x844_dark.png"
+      "control_id": "add_to_folder.select_shown_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 20,
+      "screen_state_id": "desktop",
+      "source_hash": "7fb666bbdcaf3f0c"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_390x844_dark.png"
+      "control_id": "add_to_folder.clear_shown_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 21,
+      "screen_state_id": "desktop",
+      "source_hash": "55cae8bd7b731809"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_390x844_dark.png"
+      "control_id": "add_to_folder.recipe_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 22,
+      "screen_state_id": "desktop",
+      "source_hash": "b82e3ecb1f7759b2"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_390x844_dark.png"
+      "control_id": "add_to_folder.recipe_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 23,
+      "screen_state_id": "desktop",
+      "source_hash": "b82e3ecb1f7759b2"
     },
     {
-      "screen": "Settings",
-      "viewport": "390x844",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_390x844_dark.png"
+      "control_id": "add_to_folder.save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 24,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Library",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 606,
-        "height": 42,
-        "left": 127,
-        "top": 9,
-        "right": 733
-      },
-      "screenshot": "library_768x1024_light.png"
+      "control_id": "library.folder_add_recipes_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 25,
+      "screen_state_id": "desktop",
+      "source_hash": "33c7ad529be737aa"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_768x1024_light.png"
+      "control_id": "add_to_folder.cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 26,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_768x1024_light.png"
+      "control_id": "library.print_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 27,
+      "screen_state_id": "desktop",
+      "source_hash": "c227e62fd6ee2ae2"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_768x1024_light.png"
+      "control_id": "print_studio.close_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 28,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_768x1024_light.png"
+      "control_id": "library.manage_folders_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 29,
+      "screen_state_id": "desktop",
+      "source_hash": "3de6e8de633698d9"
     },
     {
-      "screen": "Settings",
-      "viewport": "768x1024",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_768x1024_light.png"
+      "control_id": "library.empty_folder_add_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 30,
+      "screen_state_id": "desktop",
+      "source_hash": "4614a647ca4c29e7"
     },
     {
-      "screen": "Library",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 606,
-        "height": 42,
-        "left": 127,
-        "top": 9,
-        "right": 733
-      },
-      "screenshot": "library_768x1024_dark.png"
+      "control_id": "library.all_recipes_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 31,
+      "screen_state_id": "desktop",
+      "source_hash": "c12130ed88d50af8"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_768x1024_dark.png"
+      "control_id": "folder_manager.edit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 32,
+      "screen_state_id": "desktop",
+      "source_hash": "185b789ca4277d62"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_768x1024_dark.png"
+      "control_id": "folder_manager.edit_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 33,
+      "screen_state_id": "desktop",
+      "source_hash": "2b7c0139fc233bd3"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_768x1024_dark.png"
+      "control_id": "folder_manager.save_edit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 34,
+      "screen_state_id": "desktop",
+      "source_hash": "a046429d0b19311e"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_768x1024_dark.png"
+      "control_id": "folder_manager.delete_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 35,
+      "screen_state_id": "desktop",
+      "source_hash": "11c6c4bc9f2d90c8"
     },
     {
-      "screen": "Settings",
-      "viewport": "768x1024",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_768x1024_dark.png"
+      "control_id": "folder_manager.add_recipes_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 36,
+      "screen_state_id": "desktop",
+      "source_hash": "692eb63441af5dc9"
     },
     {
-      "screen": "Library",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 629,
-        "height": 42,
-        "left": 295,
-        "top": 9,
-        "right": 924
-      },
-      "screenshot": "library_1440x900_light.png"
+      "control_id": "folder_manager.folder_row_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 37,
+      "screen_state_id": "desktop",
+      "source_hash": "08f59572317e54c7"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_1440x900_light.png"
+      "control_id": "folder_manager.open_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 38,
+      "screen_state_id": "desktop",
+      "source_hash": "f7fb361b24f7cfed"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_1440x900_light.png"
+      "control_id": "folder_manager.done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 39,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_1440x900_light.png"
+      "control_id": "library.folder_search_card",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 40,
+      "screen_state_id": "desktop",
+      "source_hash": "cbe3c3347d532000"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_1440x900_light.png"
+      "control_id": "library.filters_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 41,
+      "screen_state_id": "desktop",
+      "source_hash": "d0acf1821b959149"
     },
     {
-      "screen": "Settings",
-      "viewport": "1440x900",
-      "theme": "light",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_1440x900_light.png"
+      "control_id": "recipe_filter.sort_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 42,
+      "screen_state_id": "desktop",
+      "source_hash": "d72cff583a01050e"
     },
     {
-      "screen": "Library",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "searchMetrics": {
-        "width": 629,
-        "height": 42,
-        "left": 295,
-        "top": 9,
-        "right": 924
-      },
-      "screenshot": "library_1440x900_dark.png"
+      "control_id": "recipe_filter.only_photo_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 43,
+      "screen_state_id": "desktop",
+      "source_hash": "ab55beaee3372592"
     },
     {
-      "screen": "Recipe View Top",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "recipe_view_top_1440x900_dark.png"
+      "control_id": "recipe_filter.only_photo_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 44,
+      "screen_state_id": "desktop",
+      "source_hash": "ab55beaee3372592"
     },
     {
-      "screen": "Meal Planner Week",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "planner_week_1440x900_dark.png"
+      "control_id": "recipe_filter.reset_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 45,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Shopping List",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "shopping_1440x900_dark.png"
+      "control_id": "recipe_filter.apply_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 46,
+      "screen_state_id": "desktop"
     },
     {
-      "screen": "Ingredient Totals",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "totals_1440x900_dark.png"
+      "control_id": "dialog.backdrop",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 47,
+      "screen_state_id": "desktop",
+      "source_hash": "764f313da5b25de8"
     },
     {
-      "screen": "Settings",
-      "viewport": "1440x900",
-      "theme": "dark",
-      "hasHorizontalScroll": false,
-      "overflowDetails": {
-        "hasOverflow": false,
-        "docOverflow": false,
-        "mainOverflow": false,
-        "clipped": []
-      },
-      "screenshot": "settings_1440x900_dark.png"
+      "control_id": "ui.chip",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 48,
+      "screen_state_id": "desktop",
+      "source_hash": "9cc5466f5140ed3c"
+    },
+    {
+      "control_id": "library.surprise_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 49,
+      "screen_state_id": "desktop",
+      "source_hash": "57f202e674fcf2f0"
+    },
+    {
+      "control_id": "segmented_control.option",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 50,
+      "screen_state_id": "desktop",
+      "source_hash": "c94044347eccdf2b"
+    },
+    {
+      "control_id": "library.recipe_list_item",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 51,
+      "screen_state_id": "desktop",
+      "source_hash": "f05666c64efc07cc"
+    },
+    {
+      "control_id": "library.recipe_expanded_item",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 52,
+      "screen_state_id": "desktop",
+      "source_hash": "9fd62d712414a32e"
+    },
+    {
+      "control_id": "library.recipe_card",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 53,
+      "screen_state_id": "desktop",
+      "source_hash": "97ab101da3dbadd3"
+    },
+    {
+      "control_id": "library.list_select_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 54,
+      "screen_state_id": "desktop",
+      "source_hash": "55f842530bd1863a"
+    },
+    {
+      "control_id": "library.list_select_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 55,
+      "screen_state_id": "desktop",
+      "source_hash": "55f842530bd1863a"
+    },
+    {
+      "control_id": "library.expanded_select_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 56,
+      "screen_state_id": "desktop",
+      "source_hash": "130d307225cb69f0"
+    },
+    {
+      "control_id": "library.expanded_select_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 57,
+      "screen_state_id": "desktop",
+      "source_hash": "130d307225cb69f0"
+    },
+    {
+      "control_id": "library.batch_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 58,
+      "screen_state_id": "desktop",
+      "source_hash": "020e84151a78db85"
+    },
+    {
+      "control_id": "library.batch_folder_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 59,
+      "screen_state_id": "desktop",
+      "source_hash": "6960f869aae34a3e"
+    },
+    {
+      "control_id": "library.batch_done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 60,
+      "screen_state_id": "desktop",
+      "source_hash": "1b4053bffec07d2a"
+    },
+    {
+      "control_id": "editor.remove_photo_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 61,
+      "screen_state_id": "desktop",
+      "source_hash": "4b1932ec9a6add70"
+    },
+    {
+      "control_id": "sidebar.new_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 62,
+      "screen_state_id": "desktop",
+      "source_hash": "c5fc073a5a26da6b"
+    },
+    {
+      "control_id": "editor.title_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 63,
+      "screen_state_id": "desktop",
+      "source_hash": "020bee52d16168fe"
+    },
+    {
+      "control_id": "editor.servings_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 64,
+      "screen_state_id": "desktop",
+      "source_hash": "800e94915f8a296b"
+    },
+    {
+      "control_id": "editor.prep_min_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 65,
+      "screen_state_id": "desktop",
+      "source_hash": "d8476a1dac5d4c08"
+    },
+    {
+      "control_id": "editor.cook_min_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 66,
+      "screen_state_id": "desktop",
+      "source_hash": "b1aae36d0fbf1be5"
+    },
+    {
+      "control_id": "editor.course_chip",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 67,
+      "screen_state_id": "desktop",
+      "source_hash": "87126625c6c31d6f"
+    },
+    {
+      "control_id": "editor.add_tag_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 68,
+      "screen_state_id": "desktop",
+      "source_hash": "e69f98561e76f7e4"
+    },
+    {
+      "control_id": "editor.add_tag_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 69,
+      "screen_state_id": "desktop",
+      "source_hash": "d009a784336c4031"
+    },
+    {
+      "control_id": "editor.remove_tag_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 70,
+      "screen_state_id": "desktop",
+      "source_hash": "8cb5d46543695588"
+    },
+    {
+      "control_id": "editor.rating_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 71,
+      "screen_state_id": "desktop",
+      "source_hash": "2a07fb346fbe3bbb"
+    },
+    {
+      "control_id": "editor.collection_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 72,
+      "screen_state_id": "desktop",
+      "source_hash": "11abbf8aa198c182"
+    },
+    {
+      "control_id": "editor.photo_file_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 73,
+      "screen_state_id": "desktop",
+      "source_hash": "4b5d7beb28798b36"
+    },
+    {
+      "control_id": "editor.paste_text_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 74,
+      "screen_state_id": "desktop",
+      "source_hash": "dd0513b81ee96662"
+    },
+    {
+      "control_id": "editor.pasted_text_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 75,
+      "screen_state_id": "desktop",
+      "source_hash": "9ef620cdfd5433ec"
+    },
+    {
+      "control_id": "editor.paste_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 76,
+      "screen_state_id": "desktop",
+      "source_hash": "5d7b158bfa7900a4"
+    },
+    {
+      "control_id": "editor.paste_apply_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 77,
+      "screen_state_id": "desktop",
+      "source_hash": "0b401851b6b6839c"
+    },
+    {
+      "control_id": "editor.text_file_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 78,
+      "screen_state_id": "desktop",
+      "source_hash": "c15aefba6351077d"
+    },
+    {
+      "control_id": "editor.text_file_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 79,
+      "screen_state_id": "desktop",
+      "source_hash": "cda2459c9b7163bb"
+    },
+    {
+      "control_id": "editor.scan_photo_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 80,
+      "screen_state_id": "desktop",
+      "source_hash": "e2cc14686bef5b90"
+    },
+    {
+      "control_id": "editor.import_url_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 81,
+      "screen_state_id": "desktop",
+      "source_hash": "33f0f5518393e6ca"
+    },
+    {
+      "control_id": "editor.import_url_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 82,
+      "screen_state_id": "desktop",
+      "source_hash": "1b927d5b12d0d67c"
+    },
+    {
+      "control_id": "editor.fetch_url_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 83,
+      "screen_state_id": "desktop",
+      "source_hash": "39e7cde48193f46f"
+    },
+    {
+      "control_id": "editor.pasted_html_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 84,
+      "screen_state_id": "desktop",
+      "source_hash": "e33276b691d6e898"
+    },
+    {
+      "control_id": "editor.parse_pasted_html_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 85,
+      "screen_state_id": "desktop",
+      "source_hash": "fb4f095276e3cd5e"
+    },
+    {
+      "control_id": "editor.add_ing_heading_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 86,
+      "screen_state_id": "desktop",
+      "source_hash": "27bcf1f668bce6e5"
+    },
+    {
+      "control_id": "editor.ing_heading_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 87,
+      "screen_state_id": "desktop",
+      "source_hash": "8bf9026e74f3c4b0"
+    },
+    {
+      "control_id": "editor.ing_row_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 88,
+      "screen_state_id": "desktop",
+      "source_hash": "9544b4ee9fe79635"
+    },
+    {
+      "control_id": "editor.add_ingredient_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 89,
+      "screen_state_id": "desktop",
+      "source_hash": "4a05620168564412"
+    },
+    {
+      "control_id": "editor.add_dir_heading_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 90,
+      "screen_state_id": "desktop",
+      "source_hash": "7dd179a0af6a490b"
+    },
+    {
+      "control_id": "editor.dir_heading_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 91,
+      "screen_state_id": "desktop",
+      "source_hash": "86bb65f652a5aa80"
+    },
+    {
+      "control_id": "editor.dir_step_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 92,
+      "screen_state_id": "desktop",
+      "source_hash": "a7d68e1ac1079389"
+    },
+    {
+      "control_id": "editor.dir_note_toggle_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 93,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "editor.dir_note_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 94,
+      "screen_state_id": "desktop",
+      "source_hash": "ffd419d0009741d8"
+    },
+    {
+      "control_id": "editor.add_step_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 95,
+      "screen_state_id": "desktop",
+      "source_hash": "294e102e31834a9b"
+    },
+    {
+      "control_id": "editor.description_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 96,
+      "screen_state_id": "desktop",
+      "source_hash": "93602bb5c9e46099"
+    },
+    {
+      "control_id": "editor.notes_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 97,
+      "screen_state_id": "desktop",
+      "source_hash": "469c4cf1be99793a"
+    },
+    {
+      "control_id": "editor.source_url_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 98,
+      "screen_state_id": "desktop",
+      "source_hash": "b56a7bfee5a02425"
+    },
+    {
+      "control_id": "editor.source_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 99,
+      "screen_state_id": "desktop",
+      "source_hash": "3d77df76df3c0d0d"
+    },
+    {
+      "control_id": "editor.save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 100,
+      "screen_state_id": "desktop",
+      "source_hash": "5d07441326785492"
+    },
+    {
+      "control_id": "recipe_view.meal_slot_chip",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 101,
+      "screen_state_id": "desktop",
+      "source_hash": "bd52e2e78e85c5b6"
+    },
+    {
+      "control_id": "recipe_view.scale_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 102,
+      "screen_state_id": "desktop",
+      "source_hash": "506f94a1855ec0ef"
+    },
+    {
+      "control_id": "recipe_view.toggle_ingredients_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 103,
+      "screen_state_id": "desktop",
+      "source_hash": "439d492a4785d506"
+    },
+    {
+      "control_id": "recipe_view.ingredient_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 104,
+      "screen_state_id": "desktop",
+      "source_hash": "ced5165e2a3a2bbd"
+    },
+    {
+      "control_id": "recipe_view.ingredient_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 105,
+      "screen_state_id": "desktop",
+      "source_hash": "ced5165e2a3a2bbd"
+    },
+    {
+      "control_id": "recipe_view.inline_convert_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 106,
+      "screen_state_id": "desktop",
+      "source_hash": "426963744df184d3"
+    },
+    {
+      "control_id": "recipe_view.inline_unit_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 107,
+      "screen_state_id": "desktop",
+      "source_hash": "1f0fa1d8dbf18253"
+    },
+    {
+      "control_id": "recipe_view.inline_unit_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 108,
+      "screen_state_id": "desktop",
+      "source_hash": "71946d2254de1640"
+    },
+    {
+      "control_id": "recipe_view.remove_unit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 109,
+      "screen_state_id": "desktop",
+      "source_hash": "a9801bee00197db3"
+    },
+    {
+      "control_id": "recipe_view.inline_sub_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 110,
+      "screen_state_id": "desktop",
+      "source_hash": "063229fb7ed7ef2d"
+    },
+    {
+      "control_id": "recipe_view.disallow_sub_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 111,
+      "screen_state_id": "desktop",
+      "source_hash": "88f98aa6d99d3ce0"
+    },
+    {
+      "control_id": "recipe_view.restore_sub_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 112,
+      "screen_state_id": "desktop",
+      "source_hash": "8c5fb66dcf5fad02"
+    },
+    {
+      "control_id": "recipe_view.use_sub_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 113,
+      "screen_state_id": "desktop",
+      "source_hash": "6207c84a61cfb31e"
+    },
+    {
+      "control_id": "recipe_view.close_sub_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 114,
+      "screen_state_id": "desktop",
+      "source_hash": "e308dbb781bed478"
+    },
+    {
+      "control_id": "recipe_view.new_note_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 115,
+      "screen_state_id": "desktop",
+      "source_hash": "de6b475909b7e1ad"
+    },
+    {
+      "control_id": "recipe_view.add_note_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 116,
+      "screen_state_id": "desktop",
+      "source_hash": "b0151c52ed1c343c"
+    },
+    {
+      "control_id": "recipe_view.toggle_nutrition_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 117,
+      "screen_state_id": "desktop",
+      "source_hash": "c0a40e17621d8c76"
+    },
+    {
+      "control_id": "nutrition.per_serving_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 118,
+      "screen_state_id": "desktop",
+      "source_hash": "cd487df7438c2ee9"
+    },
+    {
+      "control_id": "nutrition.entire_batch_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 119,
+      "screen_state_id": "desktop",
+      "source_hash": "488ed2d70e7f2f86"
+    },
+    {
+      "control_id": "nutrition.toggle_details_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 120,
+      "screen_state_id": "desktop",
+      "source_hash": "c5524bba10aa3122"
+    },
+    {
+      "control_id": "recipe_view.log_cook_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 121,
+      "screen_state_id": "desktop",
+      "source_hash": "8d320bf69deedf14"
+    },
+    {
+      "control_id": "recipe_view.log_star_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 122,
+      "screen_state_id": "desktop",
+      "source_hash": "de845cf687ab0e21"
+    },
+    {
+      "control_id": "recipe_view.log_notes_textarea",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 123,
+      "screen_state_id": "desktop",
+      "source_hash": "63b3bf9f199c0a20"
+    },
+    {
+      "control_id": "rich_text.link",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 124,
+      "screen_state_id": "desktop",
+      "source_hash": "110624469bbdda70"
+    },
+    {
+      "control_id": "folder_assignment.folder_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 125,
+      "screen_state_id": "desktop",
+      "source_hash": "ead99bacfeb405ba"
+    },
+    {
+      "control_id": "folder_assignment.folder_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 126,
+      "screen_state_id": "desktop",
+      "source_hash": "ead99bacfeb405ba"
+    },
+    {
+      "control_id": "folder_assignment.new_folder_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 127,
+      "screen_state_id": "desktop",
+      "source_hash": "4e4065fecea2da04"
+    },
+    {
+      "control_id": "folder_assignment.add_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 128,
+      "screen_state_id": "desktop",
+      "source_hash": "6f807a861f74bb60"
+    },
+    {
+      "control_id": "folder_assignment.cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 129,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "add_to_meal_plan.date_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 130,
+      "screen_state_id": "desktop",
+      "source_hash": "aabb54f86bfe7fbf"
+    },
+    {
+      "control_id": "add_to_meal_plan.slot_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 131,
+      "screen_state_id": "desktop",
+      "source_hash": "bca982b2a76c3297"
+    },
+    {
+      "control_id": "add_to_meal_plan.servings_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 132,
+      "screen_state_id": "desktop",
+      "source_hash": "f198f3cf33231e1b"
+    },
+    {
+      "control_id": "unit_converter.amount_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 133,
+      "screen_state_id": "desktop",
+      "source_hash": "53e1b02ecb60e910"
+    },
+    {
+      "control_id": "unit_converter.amount_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 134,
+      "screen_state_id": "desktop",
+      "source_hash": "53e1b02ecb60e910"
+    },
+    {
+      "control_id": "unit_converter.from_unit_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 135,
+      "screen_state_id": "desktop",
+      "source_hash": "3d06ece8ef11f775"
+    },
+    {
+      "control_id": "unit_converter.to_unit_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 136,
+      "screen_state_id": "desktop",
+      "source_hash": "f1e44f2310606f2b"
+    },
+    {
+      "control_id": "unit_converter.density_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 137,
+      "screen_state_id": "desktop",
+      "source_hash": "1ca3cbd6843e326f"
+    },
+    {
+      "control_id": "unit_converter.ingredient_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 138,
+      "screen_state_id": "desktop",
+      "source_hash": "adb716f611393797"
+    },
+    {
+      "control_id": "unit_converter.ingredient_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 139,
+      "screen_state_id": "desktop",
+      "source_hash": "adb716f611393797"
+    },
+    {
+      "control_id": "recipe_history.restore_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 140,
+      "screen_state_id": "desktop",
+      "source_hash": "3b84c248db768f3e"
+    },
+    {
+      "control_id": "recipe_view.desktop_cook_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 141,
+      "screen_state_id": "desktop",
+      "source_hash": "c7894897e2ba6c75"
+    },
+    {
+      "control_id": "cook_mode.detected_timer_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 142,
+      "screen_state_id": "desktop",
+      "source_hash": "8ef63ea06f1fe81c"
+    },
+    {
+      "control_id": "cook_mode.quick_timer_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 143,
+      "screen_state_id": "desktop",
+      "source_hash": "f2cece27c0715c03"
+    },
+    {
+      "control_id": "cook_mode.timers_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 144,
+      "screen_state_id": "desktop",
+      "source_hash": "0a903a3ac07bccff"
+    },
+    {
+      "control_id": "cook_mode.add_timer_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 145,
+      "screen_state_id": "desktop",
+      "source_hash": "32a6da4ff113b66a"
+    },
+    {
+      "control_id": "cook_mode.timer_label_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 146,
+      "screen_state_id": "desktop",
+      "source_hash": "51c44828c4cd79fc"
+    },
+    {
+      "control_id": "cook_mode.timer_minutes_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 147,
+      "screen_state_id": "desktop",
+      "source_hash": "12ec3558b6d3ed5e"
+    },
+    {
+      "control_id": "cook_mode.timer_seconds_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 148,
+      "screen_state_id": "desktop",
+      "source_hash": "cee4994f99db0c12"
+    },
+    {
+      "control_id": "cook_mode.timer_start_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 149,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "cook_mode.timer_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 150,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "cook_mode.drawer_backdrop",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 151,
+      "screen_state_id": "desktop",
+      "source_hash": "9a856bc59ee0a1e3"
+    },
+    {
+      "control_id": "cook_mode.ingredients_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 152,
+      "screen_state_id": "desktop",
+      "source_hash": "f5e22a85ec695732"
+    },
+    {
+      "control_id": "cook_mode.ingredient_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 153,
+      "screen_state_id": "desktop",
+      "source_hash": "9b8e0eb71b9e2bd8"
+    },
+    {
+      "control_id": "cook_mode.ingredient_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 154,
+      "screen_state_id": "desktop",
+      "source_hash": "9b8e0eb71b9e2bd8"
+    },
+    {
+      "control_id": "cook_mode.steps_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 155,
+      "screen_state_id": "desktop",
+      "source_hash": "fcb44b71c9a39730"
+    },
+    {
+      "control_id": "cook_mode.step_done_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 156,
+      "screen_state_id": "desktop",
+      "source_hash": "f754c11389aa25f5"
+    },
+    {
+      "control_id": "cook_mode.step_done_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 157,
+      "screen_state_id": "desktop",
+      "source_hash": "f754c11389aa25f5"
+    },
+    {
+      "control_id": "cook_mode.step_row",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 158,
+      "screen_state_id": "desktop",
+      "source_hash": "f97fa4b0e49e4021"
+    },
+    {
+      "control_id": "cook_mode.next_step_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 159,
+      "screen_state_id": "desktop",
+      "source_hash": "a368eb2c1d20602a"
+    },
+    {
+      "control_id": "cook_mode.prev_step_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 160,
+      "screen_state_id": "desktop",
+      "source_hash": "8f75f9130330cc29"
+    },
+    {
+      "control_id": "sidebar.tab_planner",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 161,
+      "screen_state_id": "desktop",
+      "source_hash": "e1ceb4079487d718"
+    },
+    {
+      "control_id": "planner.today_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 162,
+      "screen_state_id": "desktop",
+      "source_hash": "0f1a814a7e52892c"
+    },
+    {
+      "control_id": "planner.add_slot_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 163,
+      "screen_state_id": "desktop",
+      "source_hash": "15dbb63f7f1262e1"
+    },
+    {
+      "control_id": "recipe_picker.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 164,
+      "screen_state_id": "desktop",
+      "source_hash": "ddd42ec6261b1f99"
+    },
+    {
+      "control_id": "recipe_picker.result_item",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 165,
+      "screen_state_id": "desktop",
+      "source_hash": "9d4bedb3a5dffe0a"
+    },
+    {
+      "control_id": "planner.add_date_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 166,
+      "screen_state_id": "desktop",
+      "source_hash": "3aedfb31f047ebe6"
+    },
+    {
+      "control_id": "planner.add_slot_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 167,
+      "screen_state_id": "desktop",
+      "source_hash": "8bd07c1031418b54"
+    },
+    {
+      "control_id": "planner.add_multiplier_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 168,
+      "screen_state_id": "desktop",
+      "source_hash": "cd20f27a09da8d6d"
+    },
+    {
+      "control_id": "planner.add_change_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 169,
+      "screen_state_id": "desktop",
+      "source_hash": "ddb87f0319a789cf"
+    },
+    {
+      "control_id": "recipe_picker.custom_meal_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 170,
+      "screen_state_id": "desktop",
+      "source_hash": "166478cb7a986f41"
+    },
+    {
+      "control_id": "planner.custom_dish_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 171,
+      "screen_state_id": "desktop",
+      "source_hash": "1e1e8d1a508f5845"
+    },
+    {
+      "control_id": "planner.add_confirm_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 172,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "planner.new_slot_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 173,
+      "screen_state_id": "desktop",
+      "source_hash": "ce3b11f96bdc799d"
+    },
+    {
+      "control_id": "planner.add_slot_submit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 174,
+      "screen_state_id": "desktop",
+      "source_hash": "d74d9495f383fa19"
+    },
+    {
+      "control_id": "planner.slots_done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 175,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "planner.meal_card",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 176,
+      "screen_state_id": "desktop",
+      "source_hash": "08f0d7d3bb6f8204"
+    },
+    {
+      "control_id": "planner.move_date_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 177,
+      "screen_state_id": "desktop",
+      "source_hash": "7e8cf9c4e0162c0b"
+    },
+    {
+      "control_id": "planner.move_slot_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 178,
+      "screen_state_id": "desktop",
+      "source_hash": "fc3edc383a082d07"
+    },
+    {
+      "control_id": "planner.move_slot_select",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 179,
+      "screen_state_id": "desktop",
+      "source_hash": "fc3edc383a082d07"
+    },
+    {
+      "control_id": "planner.save_week_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 180,
+      "screen_state_id": "desktop",
+      "source_hash": "1e7e6638c6e70f17"
+    },
+    {
+      "control_id": "planner.save_week_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 181,
+      "screen_state_id": "desktop",
+      "source_hash": "efcff16ed4d50131"
+    },
+    {
+      "control_id": "planner.save_week_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 182,
+      "screen_state_id": "desktop",
+      "source_hash": "7fb13b316253e698"
+    },
+    {
+      "control_id": "planner.save_week_submit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 183,
+      "screen_state_id": "desktop",
+      "source_hash": "377b3ce202337f99"
+    },
+    {
+      "control_id": "planner.saved_plans_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 184,
+      "screen_state_id": "desktop",
+      "source_hash": "966296ae73a41d76"
+    },
+    {
+      "control_id": "planner.menus_save_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 185,
+      "screen_state_id": "desktop",
+      "source_hash": "542d24727baa5a4e"
+    },
+    {
+      "control_id": "planner.menus_save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 186,
+      "screen_state_id": "desktop",
+      "source_hash": "34375d988c919ac3"
+    },
+    {
+      "control_id": "planner.menu_apply_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 187,
+      "screen_state_id": "desktop",
+      "source_hash": "93ddb3344f57dfdf"
+    },
+    {
+      "control_id": "planner.month_cell",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 188,
+      "screen_state_id": "desktop",
+      "source_hash": "a7e25000f5ac8706"
+    },
+    {
+      "control_id": "planner.add_to_shopping_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 189,
+      "screen_state_id": "desktop",
+      "source_hash": "63712d09c4bcc9ec"
+    },
+    {
+      "control_id": "sidebar.tab_totals",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 190,
+      "screen_state_id": "desktop",
+      "source_hash": "9594d5d97e84d1ff"
+    },
+    {
+      "control_id": "totals.add_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 191,
+      "screen_state_id": "desktop",
+      "source_hash": "10ef43576ff7b511"
+    },
+    {
+      "control_id": "totals.folder_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 192,
+      "screen_state_id": "desktop",
+      "source_hash": "1741048b9249ebb7"
+    },
+    {
+      "control_id": "totals.folder_row_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 193,
+      "screen_state_id": "desktop",
+      "source_hash": "991f9e172cf51897"
+    },
+    {
+      "control_id": "totals.add_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 194,
+      "screen_state_id": "desktop",
+      "source_hash": "8c0020a13532f1bc"
+    },
+    {
+      "control_id": "totals.save_combo_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 195,
+      "screen_state_id": "desktop",
+      "source_hash": "2ebc53d36605416e"
+    },
+    {
+      "control_id": "totals.combo_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 196,
+      "screen_state_id": "desktop",
+      "source_hash": "d595095835273439"
+    },
+    {
+      "control_id": "totals.combo_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 197,
+      "screen_state_id": "desktop",
+      "source_hash": "ca31b58520a1c97f"
+    },
+    {
+      "control_id": "totals.combo_save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 198,
+      "screen_state_id": "desktop",
+      "source_hash": "d89f2aa08dc644a3"
+    },
+    {
+      "control_id": "totals.apply_combo_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 199,
+      "screen_state_id": "desktop",
+      "source_hash": "17e338c47a50fd6f"
+    },
+    {
+      "control_id": "totals.toggle_trace_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 200,
+      "screen_state_id": "desktop",
+      "source_hash": "c20fe4e963572c1e"
+    },
+    {
+      "control_id": "totals.convert_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 201,
+      "screen_state_id": "desktop",
+      "source_hash": "b7662d802240b432"
+    },
+    {
+      "control_id": "ui.icon_button",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 202,
+      "screen_state_id": "desktop",
+      "source_hash": "17828940eb9b5b6d"
+    },
+    {
+      "control_id": "totals.custom_ingredients_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 203,
+      "screen_state_id": "desktop",
+      "source_hash": "f57272fb96f4044b"
+    },
+    {
+      "control_id": "totals.clear_all_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 204,
+      "screen_state_id": "desktop",
+      "source_hash": "c26039c275aa2320"
+    },
+    {
+      "control_id": "totals.add_to_shopping_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 205,
+      "screen_state_id": "desktop",
+      "source_hash": "6a701f449dfdc259"
+    },
+    {
+      "control_id": "sidebar.tab_shopping",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 206,
+      "screen_state_id": "desktop",
+      "source_hash": "de41c48bc9b5c602"
+    },
+    {
+      "control_id": "shopping.new_list_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 207,
+      "screen_state_id": "desktop",
+      "source_hash": "a5c37c2754a0b7cb"
+    },
+    {
+      "control_id": "shopping.new_list_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 208,
+      "screen_state_id": "desktop",
+      "source_hash": "781f4378d7b3df2a"
+    },
+    {
+      "control_id": "shopping.new_list_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 209,
+      "screen_state_id": "desktop",
+      "source_hash": "4b948da0abd34686"
+    },
+    {
+      "control_id": "shopping.new_list_create_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 210,
+      "screen_state_id": "desktop",
+      "source_hash": "2477f60aee156889"
+    },
+    {
+      "control_id": "shopping.list_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 211,
+      "screen_state_id": "desktop",
+      "source_hash": "9d347a32ef13747f"
+    },
+    {
+      "control_id": "shopping.add_item_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 212,
+      "screen_state_id": "desktop",
+      "source_hash": "e8569d190bf34259"
+    },
+    {
+      "control_id": "shopping.add_item_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 213,
+      "screen_state_id": "desktop",
+      "source_hash": "544c64444857330b"
+    },
+    {
+      "control_id": "shopping.filter_items_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 214,
+      "screen_state_id": "desktop",
+      "source_hash": "b982f77d66d83b1b"
+    },
+    {
+      "control_id": "shopping.item_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 215,
+      "screen_state_id": "desktop",
+      "source_hash": "6811ce3b9233e415"
+    },
+    {
+      "control_id": "shopping.item_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 216,
+      "screen_state_id": "desktop",
+      "source_hash": "6811ce3b9233e415"
+    },
+    {
+      "control_id": "shopping.toggle_aisle_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 217,
+      "screen_state_id": "desktop",
+      "source_hash": "6bf87c663f4e7b1f"
+    },
+    {
+      "control_id": "shopping.item_text_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 218,
+      "screen_state_id": "desktop",
+      "source_hash": "9fc6619e103358b9"
+    },
+    {
+      "control_id": "shopping.edit_item_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 219,
+      "screen_state_id": "desktop",
+      "source_hash": "02b0922ab713b5f7"
+    },
+    {
+      "control_id": "shopping.edit_item_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 220,
+      "screen_state_id": "desktop",
+      "source_hash": "02b0922ab713b5f7"
+    },
+    {
+      "control_id": "shopping.need_to_buy_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 221,
+      "screen_state_id": "desktop",
+      "source_hash": "56bde7f9bc8fab3f"
+    },
+    {
+      "control_id": "shopping.pick_aisle_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 222,
+      "screen_state_id": "desktop",
+      "source_hash": "39f664fc0bf9b3b0"
+    },
+    {
+      "control_id": "shopping.custom_aisle_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 223,
+      "screen_state_id": "desktop",
+      "source_hash": "03c1d285fec070e5"
+    },
+    {
+      "control_id": "shopping.add_custom_aisle_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 224,
+      "screen_state_id": "desktop",
+      "source_hash": "ecd93cd6d7a9ad15"
+    },
+    {
+      "control_id": "shopping.reset_aisles_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 225,
+      "screen_state_id": "desktop",
+      "source_hash": "7eb308f1e76650a8"
+    },
+    {
+      "control_id": "shopping.aisles_done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 226,
+      "screen_state_id": "desktop",
+      "source_hash": "22e835a43efef589"
+    },
+    {
+      "control_id": "shopping.clear_checked_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 227,
+      "screen_state_id": "desktop",
+      "source_hash": "2e587d09ac72ecb7"
+    },
+    {
+      "control_id": "sidebar.tab_settings",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 228,
+      "screen_state_id": "desktop",
+      "source_hash": "00d7421868996dcc"
+    },
+    {
+      "control_id": "settings.theme_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 229,
+      "screen_state_id": "desktop",
+      "source_hash": "cc1651c0abae6d48"
+    },
+    {
+      "control_id": "settings.accent_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 230,
+      "screen_state_id": "desktop",
+      "source_hash": "5e87708cb24f6831"
+    },
+    {
+      "control_id": "settings.custom_color_input",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 231,
+      "screen_state_id": "desktop",
+      "source_hash": "4a19a27e4ba28c86"
+    },
+    {
+      "control_id": "settings.custom_hex_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 232,
+      "screen_state_id": "desktop",
+      "source_hash": "3d72c0780610a7e0"
+    },
+    {
+      "control_id": "settings.sync_guide_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 233,
+      "screen_state_id": "desktop",
+      "source_hash": "c7bf422dc2d25379"
     },
     {
       "control_id": "sync_guide.close_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::sync_guide::sync_guide.close_btn",
-      "sequence_number": 999,
-      "screen_state_id": "sync_guide"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 234,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "settings.manage_conversions_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 235,
+      "screen_state_id": "desktop",
+      "source_hash": "3082ac0c5b8507f4"
+    },
+    {
+      "control_id": "unit_conversions.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 236,
+      "screen_state_id": "desktop",
+      "source_hash": "46d595d988322113"
+    },
+    {
+      "control_id": "unit_conversions.add_unit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 237,
+      "screen_state_id": "desktop",
+      "source_hash": "4fb9c7d3ac4957be"
+    },
+    {
+      "control_id": "unit_conversions.unit_key_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 238,
+      "screen_state_id": "desktop",
+      "source_hash": "31a38aae1e86fe63"
+    },
+    {
+      "control_id": "unit_conversions.unit_label_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 239,
+      "screen_state_id": "desktop",
+      "source_hash": "d2f54bf289435c39"
+    },
+    {
+      "control_id": "unit_conversions.unit_family_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 240,
+      "screen_state_id": "desktop",
+      "source_hash": "991724a8cf6aa222"
+    },
+    {
+      "control_id": "unit_conversions.unit_factor_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 241,
+      "screen_state_id": "desktop",
+      "source_hash": "fe0080b700f954da"
+    },
+    {
+      "control_id": "unit_conversions.unit_aliases_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 242,
+      "screen_state_id": "desktop",
+      "source_hash": "93114c4893a31187"
+    },
+    {
+      "control_id": "unit_conversions.unit_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 243,
+      "screen_state_id": "desktop",
+      "source_hash": "4fb7335c579a6221"
+    },
+    {
+      "control_id": "unit_conversions.unit_save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 244,
+      "screen_state_id": "desktop",
+      "source_hash": "5d5afe81b8353488"
+    },
+    {
+      "control_id": "unit_conversions.unit_edit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 245,
+      "screen_state_id": "desktop",
+      "source_hash": "3a76fe60e1221f16"
+    },
+    {
+      "control_id": "unit_conversions.unit_revert_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 246,
+      "screen_state_id": "desktop",
+      "source_hash": "b57431c7f8d54ce0"
+    },
+    {
+      "control_id": "unit_conversions.unit_restore_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 247,
+      "screen_state_id": "desktop",
+      "source_hash": "1c91d5eb66e50395"
+    },
+    {
+      "control_id": "unit_conversions.tab_densities_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 248,
+      "screen_state_id": "desktop",
+      "source_hash": "fe16bbd5febeecf0"
+    },
+    {
+      "control_id": "unit_conversions.density_restore_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 249,
+      "screen_state_id": "desktop",
+      "source_hash": "7df766581c124141"
+    },
+    {
+      "control_id": "unit_conversions.add_density_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 250,
+      "screen_state_id": "desktop",
+      "source_hash": "0c9ffcdfb274a508"
+    },
+    {
+      "control_id": "unit_conversions.density_name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 251,
+      "screen_state_id": "desktop",
+      "source_hash": "14bb21a94e9834ac"
+    },
+    {
+      "control_id": "unit_conversions.density_value_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 252,
+      "screen_state_id": "desktop",
+      "source_hash": "ef454e48882c1179"
+    },
+    {
+      "control_id": "unit_conversions.density_category_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 253,
+      "screen_state_id": "desktop",
+      "source_hash": "5a4d7d2772285300"
+    },
+    {
+      "control_id": "unit_conversions.density_aliases_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 254,
+      "screen_state_id": "desktop",
+      "source_hash": "6b39f138bbc6cac8"
+    },
+    {
+      "control_id": "unit_conversions.density_source_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 255,
+      "screen_state_id": "desktop",
+      "source_hash": "e4d4e18febe30669"
+    },
+    {
+      "control_id": "unit_conversions.density_cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 256,
+      "screen_state_id": "desktop",
+      "source_hash": "c6139e3e953f95c8"
+    },
+    {
+      "control_id": "unit_conversions.density_save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 257,
+      "screen_state_id": "desktop",
+      "source_hash": "012ad76b86067fb3"
+    },
+    {
+      "control_id": "unit_conversions.density_edit_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 258,
+      "screen_state_id": "desktop",
+      "source_hash": "8c041b1299b96668"
+    },
+    {
+      "control_id": "unit_conversions.density_revert_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 259,
+      "screen_state_id": "desktop",
+      "source_hash": "54865c20aeefb929"
+    },
+    {
+      "control_id": "unit_conversions.tab_units_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 260,
+      "screen_state_id": "desktop",
+      "source_hash": "3da51be67cf2f2bc"
+    },
+    {
+      "control_id": "unit_conversions.reset_all_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 261,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "unit_conversions.done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 262,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "settings.manage_ingredients_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 263,
+      "screen_state_id": "desktop",
+      "source_hash": "02b2759da34273d2"
+    },
+    {
+      "control_id": "ingredients.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 264,
+      "screen_state_id": "desktop",
+      "source_hash": "bb1ebfb046c9814c"
+    },
+    {
+      "control_id": "ingredients.filter_subs_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 265,
+      "screen_state_id": "desktop",
+      "source_hash": "1e3eff6279227b60"
+    },
+    {
+      "control_id": "ingredients.subs_toggle_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 266,
+      "screen_state_id": "desktop",
+      "source_hash": "5f7627fdb9d56445"
+    },
+    {
+      "control_id": "ingredients.add_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 267,
+      "screen_state_id": "desktop",
+      "source_hash": "63bce9bedca8e332"
+    },
+    {
+      "control_id": "ingredients.name_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 268,
+      "screen_state_id": "desktop",
+      "source_hash": "6caae70aae48ff68"
+    },
+    {
+      "control_id": "ingredients.aisle_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 269,
+      "screen_state_id": "desktop",
+      "source_hash": "d7a41a53edcbd850"
+    },
+    {
+      "control_id": "ingredients.aliases_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 270,
+      "screen_state_id": "desktop",
+      "source_hash": "3dc414fc489eeb05"
+    },
+    {
+      "control_id": "ingredients.unit_family_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 271,
+      "screen_state_id": "desktop",
+      "source_hash": "2ad19c64612646f1"
+    },
+    {
+      "control_id": "ingredients.density_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 272,
+      "screen_state_id": "desktop",
+      "source_hash": "f4b7060aac173918"
+    },
+    {
+      "control_id": "ingredients.cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 273,
+      "screen_state_id": "desktop",
+      "source_hash": "490f4019a051eb91"
+    },
+    {
+      "control_id": "ingredients.save_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 274,
+      "screen_state_id": "desktop",
+      "source_hash": "77983f88c144bccb"
+    },
+    {
+      "control_id": "ingredients.export_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 275,
+      "screen_state_id": "desktop",
+      "source_hash": "52489cc1b6fd3e33"
+    },
+    {
+      "control_id": "ingredients.import_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 276,
+      "screen_state_id": "desktop",
+      "source_hash": "2fcc8300ec7cc881"
+    },
+    {
+      "control_id": "ingredients.import_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 277,
+      "screen_state_id": "desktop",
+      "source_hash": "6e286cfcadf5e51d"
+    },
+    {
+      "control_id": "settings.change_save_location_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 278,
+      "screen_state_id": "desktop",
+      "source_hash": "85e7173e82f996d4"
+    },
+    {
+      "control_id": "change_location.path_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 279,
+      "screen_state_id": "desktop",
+      "source_hash": "5d03b7f9d08af265"
     },
     {
       "control_id": "change_location.cancel_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::settings::change_location.cancel_btn",
-      "sequence_number": 1000,
-      "screen_state_id": "settings"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 280,
+      "screen_state_id": "desktop",
+      "source_hash": "7dfee2330aa2df40"
+    },
+    {
+      "control_id": "change_location.confirm_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 281,
+      "screen_state_id": "desktop",
+      "source_hash": "58c006c19c314542"
+    },
+    {
+      "control_id": "settings.browse_storage_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 282,
+      "screen_state_id": "desktop",
+      "source_hash": "6417949ce95e12d5"
+    },
+    {
+      "control_id": "storage_modal.dismiss_transfer_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 283,
+      "screen_state_id": "desktop",
+      "source_hash": "26f94bb26b3038f3"
+    },
+    {
+      "control_id": "storage_modal.done_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 284,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "settings.history_switch_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 285,
+      "screen_state_id": "desktop",
+      "source_hash": "ccf6d206d6881940"
+    },
+    {
+      "control_id": "settings.transfer_remove_old_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 286,
+      "screen_state_id": "desktop",
+      "source_hash": "6f0cefeb011aa63b"
+    },
+    {
+      "control_id": "settings.transfer_remove_old_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 287,
+      "screen_state_id": "desktop",
+      "source_hash": "6f0cefeb011aa63b"
+    },
+    {
+      "control_id": "settings.transfer_dismiss_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 288,
+      "screen_state_id": "desktop",
+      "source_hash": "793e661f1b060023"
+    },
+    {
+      "control_id": "settings.history_copy_path_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 289,
+      "screen_state_id": "desktop",
+      "source_hash": "f51f85a06493f163"
+    },
+    {
+      "control_id": "settings.transfer_files_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 290,
+      "screen_state_id": "desktop",
+      "source_hash": "cac3a220080caa33"
+    },
+    {
+      "control_id": "storage_modal.copy_path_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 291,
+      "screen_state_id": "desktop",
+      "source_hash": "80c33fc908b21664"
+    },
+    {
+      "control_id": "storage_modal.rescan_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 292,
+      "screen_state_id": "desktop",
+      "source_hash": "166aac5f5a4bc352"
+    },
+    {
+      "control_id": "storage_modal.sync_guide_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 293,
+      "screen_state_id": "desktop",
+      "source_hash": "f36b9158dddd0be8"
+    },
+    {
+      "control_id": "storage_modal.add_files_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 294,
+      "screen_state_id": "desktop",
+      "source_hash": "997a370715d641a7"
+    },
+    {
+      "control_id": "storage_modal.file_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 295,
+      "screen_state_id": "desktop",
+      "source_hash": "2443b5dafd1d1a8f"
+    },
+    {
+      "control_id": "storage_modal.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 296,
+      "screen_state_id": "desktop",
+      "source_hash": "363b38c831899ce1"
+    },
+    {
+      "control_id": "storage_modal.open_file_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 297,
+      "screen_state_id": "desktop",
+      "source_hash": "63cf47b411b9750c"
+    },
+    {
+      "control_id": "settings.export_backup_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 298,
+      "screen_state_id": "desktop",
+      "source_hash": "252a33fca070af01"
+    },
+    {
+      "control_id": "settings.restore_backup_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 299,
+      "screen_state_id": "desktop",
+      "source_hash": "abbb3e4d791eb91a"
+    },
+    {
+      "control_id": "settings.restore_backup_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 300,
+      "screen_state_id": "desktop",
+      "source_hash": "7d701d4d7d7df2d0"
     },
     {
       "control_id": "restore_diff.cancel_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::settings::restore_diff.cancel_btn",
-      "sequence_number": 1001,
-      "screen_state_id": "settings"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 301,
+      "screen_state_id": "desktop",
+      "source_hash": "36c40d8ef364bd35"
     },
     {
-      "control_id": "print_studio.sort_az",
+      "control_id": "restore_diff.add_checkbox",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.sort_az",
-      "sequence_number": 1002,
-      "screen_state_id": "print_studio"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 302,
+      "screen_state_id": "desktop",
+      "source_hash": "cd1c8557c21882cd"
+    },
+    {
+      "control_id": "restore_diff.add_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 303,
+      "screen_state_id": "desktop",
+      "source_hash": "cd1c8557c21882cd"
+    },
+    {
+      "control_id": "restore_diff.keep_all_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 304,
+      "screen_state_id": "desktop",
+      "source_hash": "36a8cd731bef27f1"
+    },
+    {
+      "control_id": "restore_diff.overwrite_all_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 305,
+      "screen_state_id": "desktop",
+      "source_hash": "055c037d0e29f4fd"
+    },
+    {
+      "control_id": "restore_diff.keep_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 306,
+      "screen_state_id": "desktop",
+      "source_hash": "5a16a7b08643e734"
+    },
+    {
+      "control_id": "restore_diff.overwrite_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 307,
+      "screen_state_id": "desktop",
+      "source_hash": "2f4216c2f376f524"
+    },
+    {
+      "control_id": "restore_diff.enable_delete_toggle",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 308,
+      "screen_state_id": "desktop",
+      "source_hash": "3f5a42020007674b"
+    },
+    {
+      "control_id": "restore_diff.enable_delete_toggle",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 309,
+      "screen_state_id": "desktop",
+      "source_hash": "3f5a42020007674b"
+    },
+    {
+      "control_id": "restore_diff.delete_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 310,
+      "screen_state_id": "desktop",
+      "source_hash": "f312e4d31ca9d1ad"
+    },
+    {
+      "control_id": "restore_diff.delete_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 311,
+      "screen_state_id": "desktop",
+      "source_hash": "f312e4d31ca9d1ad"
+    },
+    {
+      "control_id": "restore_diff.merge_metadata_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 312,
+      "screen_state_id": "desktop",
+      "source_hash": "900011b49082dc3f"
+    },
+    {
+      "control_id": "restore_diff.merge_metadata_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 313,
+      "screen_state_id": "desktop",
+      "source_hash": "900011b49082dc3f"
+    },
+    {
+      "control_id": "restore_diff.apply_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 314,
+      "screen_state_id": "desktop",
+      "source_hash": "d9ba007cc35f2cec"
+    },
+    {
+      "control_id": "restore_diff.back_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 315,
+      "screen_state_id": "desktop",
+      "source_hash": "31632efa79066902"
+    },
+    {
+      "control_id": "restore_diff.confirm_overwrite_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 316,
+      "screen_state_id": "desktop",
+      "source_hash": "e64d373cddeccae6"
+    },
+    {
+      "control_id": "settings.citation_link",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 317,
+      "screen_state_id": "desktop",
+      "source_hash": "5607894cb6e15609"
+    },
+    {
+      "control_id": "toast.undo_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 318,
+      "screen_state_id": "desktop",
+      "source_hash": "8c3118d59314bf66"
+    },
+    {
+      "control_id": "settings.restore_trash_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 319,
+      "screen_state_id": "desktop",
+      "source_hash": "0337c9a65030f5ce"
+    },
+    {
+      "control_id": "settings.empty_trash_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 320,
+      "screen_state_id": "desktop",
+      "source_hash": "a61f3b45d17b650d"
+    },
+    {
+      "control_id": "print_studio.format_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 321,
+      "screen_state_id": "desktop",
+      "source_hash": "86b703b20b34f60b"
+    },
+    {
+      "control_id": "print_studio.folder_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 322,
+      "screen_state_id": "desktop",
+      "source_hash": "b64711a02f38ad11"
+    },
+    {
+      "control_id": "print_studio.search_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 323,
+      "screen_state_id": "desktop",
+      "source_hash": "4106b22ed491c105"
     },
     {
       "control_id": "print_studio.sort_course",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.sort_course",
-      "sequence_number": 1003,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.select_all",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.select_all",
-      "sequence_number": 1004,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.select_none",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.select_none",
-      "sequence_number": 1005,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_cover",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_cover",
-      "sequence_number": 1006,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_toc",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_toc",
-      "sequence_number": 1007,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_photos",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_photos",
-      "sequence_number": 1008,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_notes",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_notes",
-      "sequence_number": 1009,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_nutrition",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_nutrition",
-      "sequence_number": 1010,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_two_col",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_two_col",
-      "sequence_number": 1011,
-      "screen_state_id": "print_studio"
-    },
-    {
-      "control_id": "print_studio.opt_page_break",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_page_break",
-      "sequence_number": 1012,
-      "screen_state_id": "print_studio"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 324,
+      "screen_state_id": "desktop",
+      "source_hash": "e54d0cd26f2b5adf"
     },
     {
       "control_id": "print_studio.sort_rating",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.sort_rating",
-      "sequence_number": 1013,
-      "screen_state_id": "print_studio"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 325,
+      "screen_state_id": "desktop",
+      "source_hash": "248fab0efd2c3373"
+    },
+    {
+      "control_id": "print_studio.sort_az",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 326,
+      "screen_state_id": "desktop",
+      "source_hash": "d825e1279e117a0d"
+    },
+    {
+      "control_id": "print_studio.select_none",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 327,
+      "screen_state_id": "desktop",
+      "source_hash": "cb83b5f934886619"
+    },
+    {
+      "control_id": "print_studio.select_all",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 328,
+      "screen_state_id": "desktop",
+      "source_hash": "33c03088d2b09c24"
+    },
+    {
+      "control_id": "print_studio.move_down_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 329,
+      "screen_state_id": "desktop",
+      "source_hash": "78297cbc96c4f004"
+    },
+    {
+      "control_id": "print_studio.move_up_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 330,
+      "screen_state_id": "desktop",
+      "source_hash": "bdb82fdf010f6069"
+    },
+    {
+      "control_id": "print_studio.recipe_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 331,
+      "screen_state_id": "desktop",
+      "source_hash": "6026b9fb8c248c37"
+    },
+    {
+      "control_id": "print_studio.title_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 332,
+      "screen_state_id": "desktop",
+      "source_hash": "e2d2604720edf5cb"
+    },
+    {
+      "control_id": "print_studio.subtitle_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 333,
+      "screen_state_id": "desktop",
+      "source_hash": "592636149b12e312"
+    },
+    {
+      "control_id": "print_studio.author_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 334,
+      "screen_state_id": "desktop",
+      "source_hash": "0fe344f34ea42293"
+    },
+    {
+      "control_id": "print_studio.opt_cover",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 335,
+      "screen_state_id": "desktop",
+      "source_hash": "29d38c3d8a6e94c9"
+    },
+    {
+      "control_id": "print_studio.opt_cover",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 336,
+      "screen_state_id": "desktop",
+      "source_hash": "29d38c3d8a6e94c9"
+    },
+    {
+      "control_id": "print_studio.opt_toc",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 337,
+      "screen_state_id": "desktop",
+      "source_hash": "91a3658eb4130247"
+    },
+    {
+      "control_id": "print_studio.opt_toc",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 338,
+      "screen_state_id": "desktop",
+      "source_hash": "91a3658eb4130247"
+    },
+    {
+      "control_id": "print_studio.opt_photos",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 339,
+      "screen_state_id": "desktop",
+      "source_hash": "3d514a74550c3c7f"
+    },
+    {
+      "control_id": "print_studio.opt_photos",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 340,
+      "screen_state_id": "desktop",
+      "source_hash": "3d514a74550c3c7f"
+    },
+    {
+      "control_id": "print_studio.opt_notes",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 341,
+      "screen_state_id": "desktop",
+      "source_hash": "b052341fc352334b"
+    },
+    {
+      "control_id": "print_studio.opt_notes",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 342,
+      "screen_state_id": "desktop",
+      "source_hash": "b052341fc352334b"
     },
     {
       "control_id": "print_studio.opt_ratings",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.opt_ratings",
-      "sequence_number": 1014,
-      "screen_state_id": "print_studio"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 343,
+      "screen_state_id": "desktop",
+      "source_hash": "a18f2597def52da5"
+    },
+    {
+      "control_id": "print_studio.opt_ratings",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 344,
+      "screen_state_id": "desktop",
+      "source_hash": "a18f2597def52da5"
+    },
+    {
+      "control_id": "print_studio.opt_nutrition",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 345,
+      "screen_state_id": "desktop",
+      "source_hash": "37e8634caa6bc427"
+    },
+    {
+      "control_id": "print_studio.opt_nutrition",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 346,
+      "screen_state_id": "desktop",
+      "source_hash": "37e8634caa6bc427"
+    },
+    {
+      "control_id": "print_studio.opt_two_col",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 347,
+      "screen_state_id": "desktop",
+      "source_hash": "3936707f0833ebc3"
+    },
+    {
+      "control_id": "print_studio.opt_two_col",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 348,
+      "screen_state_id": "desktop",
+      "source_hash": "3936707f0833ebc3"
+    },
+    {
+      "control_id": "print_studio.opt_page_break",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 349,
+      "screen_state_id": "desktop",
+      "source_hash": "a2078b05bf5b56e2"
+    },
+    {
+      "control_id": "print_studio.opt_page_break",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 350,
+      "screen_state_id": "desktop",
+      "source_hash": "a2078b05bf5b56e2"
+    },
+    {
+      "control_id": "print_studio.font_size_select",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 351,
+      "screen_state_id": "desktop",
+      "source_hash": "9a97f1d96de399ed"
+    },
+    {
+      "control_id": "print_studio.quick_opt_cover",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 352,
+      "screen_state_id": "desktop",
+      "source_hash": "918e0eb2ab793657"
+    },
+    {
+      "control_id": "print_studio.quick_opt_toc",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 353,
+      "screen_state_id": "desktop",
+      "source_hash": "e7b5ca6f5767cac4"
+    },
+    {
+      "control_id": "print_studio.quick_opt_photos",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 354,
+      "screen_state_id": "desktop",
+      "source_hash": "5cbe087703f93aae"
+    },
+    {
+      "control_id": "print_studio.quick_opt_notes",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 355,
+      "screen_state_id": "desktop",
+      "source_hash": "a7a8681019fde388"
+    },
+    {
+      "control_id": "print_studio.quick_opt_ratings",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 356,
+      "screen_state_id": "desktop",
+      "source_hash": "7f2498af8927e4c0"
+    },
+    {
+      "control_id": "print_studio.quick_opt_nutrition",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 357,
+      "screen_state_id": "desktop",
+      "source_hash": "50d93bf8a2ea429a"
+    },
+    {
+      "control_id": "print_studio.quick_opt_columns",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 358,
+      "screen_state_id": "desktop",
+      "source_hash": "c26a099b0b920fd8"
+    },
+    {
+      "control_id": "print_studio.quick_opt_font",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 359,
+      "screen_state_id": "desktop",
+      "source_hash": "188239bc806b7cbc"
+    },
+    {
+      "control_id": "print_studio.preview_link",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 360,
+      "screen_state_id": "desktop",
+      "source_hash": "a07bc41adef9d23b"
+    },
+    {
+      "control_id": "print_studio.quick_format_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 361,
+      "screen_state_id": "desktop",
+      "source_hash": "7cd1ce14ca9a3712"
     },
     {
       "control_id": "print_studio.doc_link",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "playwright::print_studio::print_studio.doc_link",
-      "sequence_number": 1015,
-      "screen_state_id": "print_studio"
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 362,
+      "screen_state_id": "desktop",
+      "source_hash": "f676b81e976bfe0d"
+    },
+    {
+      "control_id": "print_studio.print",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 363,
+      "screen_state_id": "print_export_toolbar",
+      "source_hash": "9b4089b5ae9ae56e"
+    },
+    {
+      "control_id": "print_studio.save_pdf",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 364,
+      "screen_state_id": "print_export_toolbar",
+      "source_hash": "edb11bad54077760"
+    },
+    {
+      "control_id": "print_studio.close",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 365,
+      "screen_state_id": "print_export_toolbar",
+      "source_hash": "4fb6c4e695ec1301"
+    },
+    {
+      "control_id": "print_studio.save_as_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 366,
+      "screen_state_id": "desktop"
+    },
+    {
+      "control_id": "print_studio.print_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 367,
+      "screen_state_id": "desktop",
+      "source_hash": "b77bfb8d5b8eb002"
+    },
+    {
+      "control_id": "print_studio.save_pdf_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 368,
+      "screen_state_id": "desktop",
+      "source_hash": "5bf3cfeb8bf0aaf6"
+    },
+    {
+      "control_id": "print_studio.expand_cookbook_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 369,
+      "screen_state_id": "desktop",
+      "source_hash": "283c6929c011c683"
+    },
+    {
+      "control_id": "settings.import_recipes_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 370,
+      "screen_state_id": "desktop",
+      "source_hash": "f257cafabc40738a"
+    },
+    {
+      "control_id": "settings.import_recipes_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 371,
+      "screen_state_id": "desktop",
+      "source_hash": "ce19e1f583bad447"
+    },
+    {
+      "control_id": "import_review.candidate_row",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 372,
+      "screen_state_id": "desktop",
+      "source_hash": "172d318c683656a1"
+    },
+    {
+      "control_id": "import_review.dup_replace",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 373,
+      "screen_state_id": "desktop",
+      "source_hash": "b04fca27eaf3e8c5"
+    },
+    {
+      "control_id": "import_review.dup_keep_both",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 374,
+      "screen_state_id": "desktop",
+      "source_hash": "ef228d4160907906"
+    },
+    {
+      "control_id": "import_review.dup_keep_both",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 375,
+      "screen_state_id": "desktop",
+      "source_hash": "ef228d4160907906"
+    },
+    {
+      "control_id": "import_review.dup_skip",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 376,
+      "screen_state_id": "desktop",
+      "source_hash": "9f21e558e98d9d86"
+    },
+    {
+      "control_id": "import_review.dup_skip",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 377,
+      "screen_state_id": "desktop",
+      "source_hash": "9f21e558e98d9d86"
+    },
+    {
+      "control_id": "import_review.candidate_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 378,
+      "screen_state_id": "desktop",
+      "source_hash": "5c05c80044703796"
+    },
+    {
+      "control_id": "import_review.candidate_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 379,
+      "screen_state_id": "desktop",
+      "source_hash": "5c05c80044703796"
+    },
+    {
+      "control_id": "import_review.cancel_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 380,
+      "screen_state_id": "desktop",
+      "source_hash": "0ec606234829731e"
+    },
+    {
+      "control_id": "import_review.confirm_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 381,
+      "screen_state_id": "desktop",
+      "source_hash": "f560f117876e3556"
+    },
+    {
+      "control_id": "mobile_nav.tab_shopping",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 382,
+      "screen_state_id": "mobile_android",
+      "source_hash": "127119ba18d03b5d"
+    },
+    {
+      "control_id": "shopping.create_first_list_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 383,
+      "screen_state_id": "mobile_android",
+      "source_hash": "d9b974ad5cf20a11"
+    },
+    {
+      "control_id": "mobile_nav.tab_planner",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 384,
+      "screen_state_id": "mobile_android",
+      "source_hash": "4fc86adb2988bcb1"
+    },
+    {
+      "control_id": "mobile_nav.tab_totals",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 385,
+      "screen_state_id": "mobile_android",
+      "source_hash": "01026ea3d241f8cd"
+    },
+    {
+      "control_id": "mobile_nav.tab_settings",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 386,
+      "screen_state_id": "mobile_android",
+      "source_hash": "d28ddada59db5f63"
+    },
+    {
+      "control_id": "mobile_nav.tab_library",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 387,
+      "screen_state_id": "mobile_android",
+      "source_hash": "ca9cfa38d8ffd875"
+    },
+    {
+      "control_id": "library.mobile_fab_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 388,
+      "screen_state_id": "mobile_android",
+      "source_hash": "5186a6f6828ff309"
+    },
+    {
+      "control_id": "print_studio.tab_preview",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 389,
+      "screen_state_id": "mobile_android",
+      "source_hash": "2c4aa5de38d73296"
+    },
+    {
+      "control_id": "print_studio.tab_options",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 390,
+      "screen_state_id": "mobile_android",
+      "source_hash": "67aa793b7de9ff05"
+    },
+    {
+      "control_id": "recipe_view.mobile_cook_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 391,
+      "screen_state_id": "mobile_android",
+      "source_hash": "2de6aca84dd2d079"
+    },
+    {
+      "control_id": "settings.open_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 392,
+      "screen_state_id": "mobile_android",
+      "source_hash": "63772ef4fe35189f"
+    },
+    {
+      "control_id": "storage_modal.open_folder_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 393,
+      "screen_state_id": "mobile_android",
+      "source_hash": "4ad1658e9094e3c1"
+    },
+    {
+      "control_id": "storage_modal.change_location_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 394,
+      "screen_state_id": "mobile_android",
+      "source_hash": "12928902a88bd8ac"
+    },
+    {
+      "control_id": "storage_modal.remove_old_checkbox",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 395,
+      "screen_state_id": "mobile_android",
+      "source_hash": "b6c735c37d5e04de"
+    },
+    {
+      "control_id": "storage_modal.remove_old_checkbox",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 396,
+      "screen_state_id": "mobile_android",
+      "source_hash": "b6c735c37d5e04de"
+    },
+    {
+      "control_id": "storage_modal.transfer_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 397,
+      "screen_state_id": "mobile_android",
+      "source_hash": "31cb0daf61f87194"
+    },
+    {
+      "control_id": "storage_modal.history_switch_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 398,
+      "screen_state_id": "mobile_android",
+      "source_hash": "c432204e8341852e"
+    },
+    {
+      "control_id": "storage_modal.history_copy_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 399,
+      "screen_state_id": "mobile_android",
+      "source_hash": "7637237c826df399"
+    },
+    {
+      "control_id": "rail.tab_planner",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 400,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "4e4170f335651ed0"
+    },
+    {
+      "control_id": "rail.tab_totals",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 401,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "943c0aa77b1657a5"
+    },
+    {
+      "control_id": "rail.tab_shopping",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 402,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "f0bf811f5046ac41"
+    },
+    {
+      "control_id": "rail.tab_settings",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 403,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "f870edde3e0a38a3"
+    },
+    {
+      "control_id": "rail.tab_library",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 404,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "38e71d615f419185"
+    },
+    {
+      "control_id": "rail.new_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 405,
+      "screen_state_id": "tablet_rail",
+      "source_hash": "2781cf42b922b61d"
+    },
+    {
+      "control_id": "sidebar.tab_gallery",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 406,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "82bacfb647b3af84"
+    },
+    {
+      "control_id": "gallery.new_recipe_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 407,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "9014a795e2cdea0d"
+    },
+    {
+      "control_id": "gallery.secondary_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 408,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "c7b281f791094010"
+    },
+    {
+      "control_id": "gallery.favorite_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 409,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "8f73c3c18f1f0013"
+    },
+    {
+      "control_id": "gallery.multiplier_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 410,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "b5c1962771894e89"
+    },
+    {
+      "control_id": "gallery.star_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 411,
+      "screen_state_id": "dev_gallery",
+      "source_hash": "4d6e88c5bf4c7858"
     }
   ]
 }

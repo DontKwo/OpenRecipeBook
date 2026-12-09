@@ -53,7 +53,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
         </p>
 
         {/* Recipe list */}
-        <div style={{ maxHeight: "280px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div style={{ maxHeight: "var(--px-280)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
           {candidates.map((candidate: Recipe) => {
             const isSelected = selectedIds.has(candidate.id);
             const isDuplicate = existingTitles.has(candidate.title.toLowerCase().trim());
@@ -61,14 +61,23 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
             return (
               <div
                 key={candidate.id}
+                role="button"
+                tabIndex={0}
+                data-testid="import_review.candidate_row"
                 onClick={(): void => toggleSelect(candidate.id)}
+                onKeyDown={(e): void => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleSelect(candidate.id);
+                  }
+                }}
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   background: isSelected ? "var(--surface-alt)" : "transparent",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   borderRadius: "var(--radius-sm)",
                   cursor: "pointer"
                 }}
@@ -76,6 +85,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
                 <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
                   <input
                     type="checkbox"
+                    data-testid="import_review.candidate_checkbox"
                     checked={isSelected}
                     onChange={(): void => {}}
                     style={{ cursor: "pointer", accentColor: "var(--accent)" }}
@@ -95,7 +105,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
                       fontSize: "0.75rem",
                       background: "rgba(184, 76, 42, 0.15)",
                       color: "var(--accent)",
-                      padding: "2px 8px",
+                      padding: "var(--px-2) var(--px-8)",
                       borderRadius: "var(--radius-full)",
                       fontWeight: 600
                     }}
@@ -114,34 +124,37 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
             padding: "var(--space-3)",
             background: "var(--surface-alt)",
             borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--border)"
+            border: "var(--px-1) solid var(--border)"
           }}
         >
-          <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "6px", color: "var(--muted)" }}>
+          <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "var(--px-6)", color: "var(--muted)" }}>
             If recipe already exists:
           </span>
           <div style={{ display: "flex", gap: "var(--space-4)", fontSize: "0.875rem" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "var(--px-6)", cursor: "pointer" }}>
               <input
                 type="radio"
+                data-testid="import_review.dup_replace"
                 name="dup"
                 checked={duplicateAction === "replace"}
                 onChange={(): void => setDuplicateAction("replace")}
               />
               Replace existing
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "var(--px-6)", cursor: "pointer" }}>
               <input
                 type="radio"
+                data-testid="import_review.dup_keep_both"
                 name="dup"
                 checked={duplicateAction === "keepBoth"}
                 onChange={(): void => setDuplicateAction("keepBoth")}
               />
               Keep both
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "var(--px-6)", cursor: "pointer" }}>
               <input
                 type="radio"
+                data-testid="import_review.dup_skip"
                 name="dup"
                 checked={duplicateAction === "skip"}
                 onChange={(): void => setDuplicateAction("skip")}
@@ -156,6 +169,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
           <Button
             type="button"
             variant="secondary"
+            data-testid="import_review.cancel_btn"
             onClick={onCancel}
           >
             Cancel
@@ -163,6 +177,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
           <Button
             type="button"
             variant="primary"
+            data-testid="import_review.confirm_btn"
             disabled={selectedIds.size === 0}
             onClick={handleConfirm}
           >

@@ -15,10 +15,7 @@ export function cleanOcrText(rawText: string): string {
 
 export function splitOcrRecipeText(rawOcrText: string): OcrParsedRecipe {
   const cleanedText = cleanOcrText(rawOcrText);
-  const lines = cleanedText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const lines = cleanedText.split(/\r?\n/).map((lineText) => lineText.trim()).filter(Boolean);
 
   if (lines.length === 0) {
     return { title: "Scanned Recipe", ingredients: [], directions: [] };

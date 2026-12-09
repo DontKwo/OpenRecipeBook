@@ -91,7 +91,9 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
         footer={
           <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
             <Button
+              type="button"
               variant="secondary"
+              data-testid="folder_manager.done_btn"
               onClick={onClose}
             >
               Done
@@ -104,6 +106,8 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
           <div style={{ display: "flex", gap: 8 }}>
             <input
               type="text"
+              data-testid="folder_manager.new_name_input"
+              aria-label="New folder name"
               placeholder="New folder name..."
               value={newFolderName}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewFolderName(e.target.value)}
@@ -115,17 +119,16 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
               }}
               style={{
                 flex: 1,
-                padding: "8px 12px",
+                padding: "var(--px-8) var(--px-12)",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)",
                 fontSize: "0.9375rem"
               }}
             />
             <Button
-              variant="primary"
-              size="sm"
+              type="button" variant="primary" size="sm" data-testid="folder_manager.create_btn"
               icon={<PlusIcon width={16} height={16} />}
               onClick={handleCreate}
               disabled={!newFolderName.trim()}
@@ -152,10 +155,10 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      padding: "8px 12px",
+                      padding: "var(--px-8) var(--px-12)",
                       borderRadius: "var(--radius-md)",
                       background: "var(--surface-alt)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       gap: 8
                     }}
                   >
@@ -163,6 +166,8 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1 }}>
                         <input
                           type="text"
+                          data-testid="folder_manager.edit_name_input"
+                          aria-label={`Edit folder name for ${col.name}`}
                           value={editName}
                           onChange={(e: ChangeEvent<HTMLInputElement>): void => setEditName(e.target.value)}
                           onKeyDown={(e): void => {
@@ -174,31 +179,28 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                           autoFocus
                           style={{
                             flex: 1,
-                            padding: "4px 8px",
+                            padding: "var(--px-4) var(--px-8)",
                             borderRadius: "var(--radius-sm)",
-                            border: "1px solid var(--accent)",
+                            border: "var(--px-1) solid var(--accent)",
                             background: "var(--surface)",
                             color: "var(--text)"
                           }}
                         />
                         <Button
-                          variant="primary"
-                          size="sm"
+                          type="button" variant="primary" size="sm" data-testid="folder_manager.save_edit_btn"
+                          aria-label={`Save folder name ${col.name}`}
                           icon={<CheckIcon width={14} height={14} />}
                           onClick={(): Promise<void> => handleSaveEdit(col)}
                         />
                       </div>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={(): void => {
+                        <button type="button" data-testid="folder_manager.folder_row_btn" onClick={(): void => {
                             if (onOpenCollection) {
                               onOpenCollection(col.id);
                               onClose();
                             }
-                          }}
-                          style={{
+                          }} style={{
                             display: "flex",
                             alignItems: "center",
                             gap: 8,
@@ -207,7 +209,7 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                             border: "none",
                             background: "transparent",
                             color: "var(--text)",
-                            padding: "4px 0",
+                            padding: "var(--px-4) 0",
                             cursor: onOpenCollection ? "pointer" : "default",
                             textAlign: "left"
                           }}
@@ -228,21 +230,16 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                         </button>
                         <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                           {onOpenCollection && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={(): void => {
+                            <Button type="button" variant="secondary" size="sm" data-testid="folder_manager.open_btn" onClick={(): void => {
                                 onOpenCollection(col.id);
                                 onClose();
-                              }}
-                            >
+                              }}>
                               Open
                             </Button>
                           )}
                           {onAddRecipesToCollection && (
                             <Button
-                              variant="primary"
-                              size="sm"
+                              type="button" variant="primary" size="sm" data-testid="folder_manager.add_recipes_btn"
                               icon={<PlusIcon width={14} height={14} />}
                               aria-label={`Add recipes to ${col.name}`}
                               onClick={(): void => {
@@ -255,15 +252,13 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
                             </Button>
                           )}
                           <Button
-                            variant="ghost"
-                            size="sm"
+                            type="button" variant="ghost" size="sm" data-testid="folder_manager.edit_btn"
                             icon={<EditIcon width={16} height={16} />}
                             aria-label={`Edit ${col.name}`}
                             onClick={(): void => handleStartEdit(col)}
                           />
                           <Button
-                            variant="ghost"
-                            size="sm"
+                            type="button" variant="ghost" size="sm" data-testid="folder_manager.delete_btn"
                             icon={<TrashIcon width={16} height={16} />}
                             aria-label={`Delete ${col.name}`}
                             onClick={(): void => setDeletingCol(col)}

@@ -181,24 +181,24 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     # 1. Change Save Location + Transfer Files (cancel check first, then switch + transfer)
     old_path = page.inner_text("[data-testid='settings-storage-path']").strip()
     assert old_path, "Initial save location path must render"
-    page.click("[data-testid='settings-change-save-location-btn']")
+    page.click("[data-testid='settings.change_save_location_btn']")
     page.wait_for_selector("[data-testid='change_location.cancel_btn']")
     page.click("[data-testid='change_location.cancel_btn']")
     page.wait_for_function(
-        "() => !document.querySelector('[data-testid=\"change-location-path-input\"]')",
+        "() => !document.querySelector('[data-testid=\"change_location.path_input\"]')",
         timeout=5000,
     )
     assert page.inner_text("[data-testid='settings-storage-path']").strip() == old_path
 
-    page.click("[data-testid='settings-change-save-location-btn']")
-    page.wait_for_selector("[data-testid='change-location-path-input']")
-    page.fill("[data-testid='change-location-path-input']", "CustomSync/FamilyRecipes")
-    page.click("[data-testid='change-location-confirm-btn']")
+    page.click("[data-testid='settings.change_save_location_btn']")
+    page.wait_for_selector("[data-testid='change_location.path_input']")
+    page.fill("[data-testid='change_location.path_input']", "CustomSync/FamilyRecipes")
+    page.click("[data-testid='change_location.confirm_btn']")
     page.wait_for_selector("[data-testid='settings-transfer-banner']", timeout=5000)
     assert page.inner_text("[data-testid='settings-storage-path']").strip() == "CustomSync/FamilyRecipes"
     assert _parse_file_count(page.inner_text("[data-testid='settings-storage-file-count']")) == 0
 
-    page.click("[data-testid='settings-transfer-files-btn']")
+    page.click("[data-testid='settings.transfer_files_btn']")
     page.wait_for_function(
         "() => !document.querySelector('[data-testid=\"settings-transfer-banner\"]')",
         timeout=5000,
@@ -217,29 +217,29 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
         }
         """
     )
-    page.click("[data-testid='settings-change-save-location-btn']")
+    page.click("[data-testid='settings.change_save_location_btn']")
     page.wait_for_selector("[data-testid='settings-transfer-banner']", timeout=5000)
     pick_count = page.evaluate("window.__orbDirectoryPickCount")
     cur_path = page.inner_text("[data-testid='settings-storage-path']").strip()
     assert pick_count == 1, f"pick_count={pick_count}, cur_path={cur_path}"
     assert cur_path == "PickedCloudFolder", f"cur_path={cur_path}"
-    page.click("[data-testid='settings-transfer-files-btn']")
+    page.click("[data-testid='settings.transfer_files_btn']")
     page.wait_for_function(
         "() => !document.querySelector('[data-testid=\"settings-transfer-banner\"]')",
         timeout=5000,
     )
 
     # 2. Custom Ingredients Export + Import
-    page.click("[data-testid='settings-manage-ingredients-btn']")
-    page.wait_for_selector("[data-testid='ingredients-add-btn']")
-    page.click("[data-testid='ingredients-add-btn']")
-    page.fill("[data-testid='ingredient-name-input']", "oat milk")
-    page.click("[data-testid='ingredient-save-btn']")
+    page.click("[data-testid='settings.manage_ingredients_btn']")
+    page.wait_for_selector("[data-testid='ingredients.add_btn']")
+    page.click("[data-testid='ingredients.add_btn']")
+    page.fill("[data-testid='ingredients.name_input']", "oat milk")
+    page.click("[data-testid='ingredients.save_btn']")
     page.wait_for_selector("text=1 custom entries", timeout=5000)
     assert "oat milk" in page.inner_text("body").lower()
 
     before_saved = page.evaluate("window.__orbSavedFiles.length")
-    page.click("[data-testid='ingredients-export-btn']")
+    page.click("[data-testid='ingredients.export_btn']")
     page.wait_for_function(f"() => window.__orbSavedFiles.length > {before_saved}", timeout=5000)
     ing_export = page.evaluate("window.__orbSavedFiles[window.__orbSavedFiles.length - 1]")
     assert ing_export["name"].endswith(".json")
@@ -253,7 +253,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     assert "0 custom entries" in page.inner_text("body")
 
     with page.expect_file_chooser() as fc_info:
-        page.click("[data-testid='ingredients-import-btn']")
+        page.click("[data-testid='ingredients.import_btn']")
     fc_info.value.set_files(str(ing_file))
     page.wait_for_selector(
         "[data-testid='ingredients-status-banner']:has-text('Imported 1 custom ingredient')",
@@ -265,7 +265,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
 
     # 3. Export Full Library Backup (.zip) -> Modify/Delete/Add Local -> Git-Diff Restore
     before_zip = page.evaluate("window.__orbSavedFiles.length")
-    page.click("[data-testid='settings-export-backup-btn']")
+    page.click("[data-testid='settings.export_backup_btn']")
     page.wait_for_function(f"() => window.__orbSavedFiles.length > {before_zip}", timeout=5000)
     zip_export = page.evaluate("window.__orbSavedFiles[window.__orbSavedFiles.length - 1]")
     assert zip_export["name"].endswith(".openrecipebook.zip")
@@ -300,19 +300,19 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     # Restore backup #1: keep local-only, ask explicit permission before overwriting modified BBQ Mac
     _open_settings(page)
     with page.expect_file_chooser() as fc_restore:
-        page.click("[data-testid='settings-restore-backup-btn']")
+        page.click("[data-testid='settings.restore_backup_btn']")
     fc_restore.value.set_files(str(backup_zip_path))
     page.wait_for_selector("[data-testid='restore-diff-summary']")
     assert "+1 New" in page.inner_text("[data-testid='restore-count-added']")
     assert "~1 Modified" in page.inner_text("[data-testid='restore-count-modified']")
     assert "1 Local Only" in page.inner_text("[data-testid='restore-count-local']")
-    assert not page.is_checked("[data-testid='restore-enable-delete-toggle']")
+    assert not page.is_checked("[data-testid='restore_diff.enable_delete_toggle']")
 
-    page.locator("[data-testid^='restore-overwrite-btn-']").first.click()
-    page.click("[data-testid='restore-apply-btn']")
+    page.locator("[data-testid='restore_diff.overwrite_btn']").first.click()
+    page.click("[data-testid='restore_diff.apply_btn']")
     page.wait_for_selector("[data-testid='restore-confirm-permission-panel']")
     assert "BBQ Mac" in page.inner_text("[data-testid='restore-confirm-permission-panel']")
-    page.click("[data-testid='restore-confirm-overwrite-btn']")
+    page.click("[data-testid='restore_diff.confirm_overwrite_btn']")
     page.wait_for_function(
         "() => !document.querySelector('[data-testid=\"restore-diff-summary\"]')",
         timeout=5000,
@@ -326,14 +326,14 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     # Restore backup #2: explicitly opt into deleting Local Only Dish
     _open_settings(page)
     with page.expect_file_chooser() as fc_restore2:
-        page.click("[data-testid='settings-restore-backup-btn']")
+        page.click("[data-testid='settings.restore_backup_btn']")
     fc_restore2.value.set_files(str(backup_zip_path))
     page.wait_for_selector("[data-testid='restore-diff-summary']")
-    page.check("[data-testid='restore-enable-delete-toggle']")
-    page.locator("[data-testid^='restore-delete-checkbox-']").first.check()
-    page.click("[data-testid='restore-apply-btn']")
+    page.check("[data-testid='restore_diff.enable_delete_toggle']")
+    page.locator("[data-testid='restore_diff.delete_checkbox']").first.check()
+    page.click("[data-testid='restore_diff.apply_btn']")
     page.wait_for_selector("[data-testid='restore-confirm-permission-panel']")
-    page.click("[data-testid='restore-confirm-overwrite-btn']")
+    page.click("[data-testid='restore_diff.confirm_overwrite_btn']")
     page.wait_for_function(
         "() => !document.querySelector('[data-testid=\"restore-diff-summary\"]')",
         timeout=5000,
@@ -344,7 +344,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     # Also verify cancel on Restore Diff modal makes zero modifications
     _open_settings(page)
     with page.expect_file_chooser() as fc_restore_cancel:
-        page.click("[data-testid='settings-restore-backup-btn']")
+        page.click("[data-testid='settings.restore_backup_btn']")
     fc_restore_cancel.value.set_files(str(backup_zip_path))
     page.wait_for_selector("[data-testid='restore_diff.cancel_btn']")
     page.click("[data-testid='restore_diff.cancel_btn']")
@@ -384,18 +384,18 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
         page.click(f"[data-testid='{opt_id}']")
 
     before_pdf = page.evaluate("window.__orbSavedFiles.length")
-    page.click("[data-testid='print-studio-save-pdf-btn']")
+    page.click("[data-testid='print_studio.save_pdf_btn']")
     page.wait_for_function(f"() => window.__orbSavedFiles.length > {before_pdf}", timeout=5000)
     pdf_file = page.evaluate("window.__orbSavedFiles[window.__orbSavedFiles.length - 1]")
     assert pdf_file["name"].endswith(".pdf")
     assert bytes(pdf_file["bytes"]).startswith(b"%PDF-1.4")
 
     # Verify interactive TOC / Appendix anchor links inside HTML preview
-    page.click("[data-testid='quick-format-html']")
+    page.click("[data-testid='print_studio.quick_format_btn'][data-format='html']")
     html_frame = page.frame_locator("iframe[title='Cookbook html preview']")
     html_frame.locator("[data-testid='print_studio.doc_link']").first.click()
-    page.click("[data-testid='quick-format-pdf']")
-    page.click("[data-testid='print-studio-close-btn']")
+    page.click("[data-testid='print_studio.quick_format_btn'][data-format='pdf']")
+    page.click("[data-testid='print_studio.close_btn']")
 
 
 def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
@@ -422,36 +422,36 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
         page.screenshot(path=str(scratch_dir / "android_print_single.png"), full_page=False)
 
     # Toggle quick options above preview & switch tabs
-    page.click("[data-testid='quick-opt-columns']")
+    page.click("[data-testid='print_studio.quick_opt_columns']")
     assert page.get_attribute("[data-testid='print-preview-paper']", "data-columns") == "1"
-    page.click("[data-testid='quick-opt-font']")
-    page.click("[data-testid='print-tab-options']")
+    page.click("[data-testid='print_studio.quick_opt_font']")
+    page.click("[data-testid='print_studio.tab_options']")
     assert page.locator("[data-testid='print-studio-options-pane']").is_visible()
-    page.click("[data-testid='print-tab-preview']")
+    page.click("[data-testid='print_studio.tab_preview']")
 
     # Exercise all output buttons: Print, Save PDF, Save HTML, Save Markdown, Save Text
-    page.click("[data-testid='print-studio-print-btn']")
+    page.click("[data-testid='print_studio.print_btn']")
     page.wait_for_function("() => window.__orbAndroidPrinted.length >= 1", timeout=5000)
 
-    page.click("[data-testid='print-studio-save-pdf-btn']")
+    page.click("[data-testid='print_studio.save_pdf_btn']")
     page.wait_for_function("() => window.__orbAndroidSaved.length >= 1", timeout=5000)
     android_pdf = page.evaluate("window.__orbAndroidSaved[window.__orbAndroidSaved.length - 1]")
     assert bytes(android_pdf["bytes"]).startswith(b"%PDF-1.4")
 
     for btn_id, ext in [
-        ("print-studio-save-html-btn", ".html"),
-        ("print-studio-save-md-btn", ".md"),
-        ("print-studio-save-txt-btn", ".txt"),
+        ("print_studio.save_html_btn", ".html"),
+        ("print_studio.save_md_btn", ".md"),
+        ("print_studio.save_txt_btn", ".txt"),
     ]:
         prev_len = page.evaluate("window.__orbAndroidSaved.length")
-        page.click("[data-testid='print-studio-save-as-btn']")
-        page.click(f"[data-testid='{btn_id}']")
+        page.click("[data-testid='print_studio.save_as_btn']")
+        page.click(f"[data-testid='menu.item'][data-action-id='{btn_id}']")
         page.wait_for_function(f"() => window.__orbAndroidSaved.length > {prev_len}", timeout=5000)
         saved_doc = page.evaluate("window.__orbAndroidSaved[window.__orbAndroidSaved.length - 1]")
         assert saved_doc["name"].endswith(ext)
         assert len(saved_doc["bytes"]) > 50
 
-    page.click("[data-testid='print-studio-close-btn']")
+    page.click("[data-testid='print_studio.close_btn']")
 
     # Cookbook multi-recipe studio on Android viewport
     _open_recipes_tab(page)
@@ -461,17 +461,17 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
     assert page.locator("[data-testid='print-preview-paper']").is_visible()
     if scratch_dir is not None:
         page.screenshot(path=str(scratch_dir / "android_print_cookbook.png"), full_page=False)
-    page.click("[data-testid='print-tab-options']")
-    assert page.locator("[data-testid='print-folder-select']").is_visible()
-    page.click("[data-testid='print-studio-close-btn']")
+    page.click("[data-testid='print_studio.tab_options']")
+    assert page.locator("[data-testid='print_studio.folder_select']").is_visible()
+    page.click("[data-testid='print_studio.close_btn']")
 
     # Verify Android Change Save Location + Transfer Files bridge
     _open_settings(page)
     assert page.inner_text("[data-testid='settings-storage-path']").strip() == "primary:Recipes"
-    page.click("[data-testid='settings-change-save-location-btn']")
+    page.click("[data-testid='settings.change_save_location_btn']")
     page.wait_for_selector("[data-testid='settings-transfer-banner']", timeout=5000)
     assert page.inner_text("[data-testid='settings-storage-path']").strip() == "primary:Documents/KitchenSync"
-    page.click("[data-testid='settings-transfer-files-btn']")
+    page.click("[data-testid='settings.transfer_files_btn']")
     page.wait_for_function(
         "() => !document.querySelector('[data-testid=\"settings-transfer-banner\"]')",
         timeout=5000,

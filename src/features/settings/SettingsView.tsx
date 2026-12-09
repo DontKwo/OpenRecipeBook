@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FC, type ReactElement, type ChangeEvent } from "react";
 import type { Recipe } from "../../domain/recipe/types";
 import { BRAND } from "../../config/brand";
+import { DEFAULT_ACCENT_HEX } from "../../styles/palette";
 import { DownloadIcon, UploadIcon, TrashIcon, FolderIcon, SyncIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
 import { applyThemeAndAccent } from "../../styles/themeManager";
@@ -52,7 +53,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
   const [accent, setAccent] = useState<string>(() => localStorage.getItem("accentTheme") || "sage");
   const [customColor, setCustomColor] = useState<string>(() => {
     const saved = localStorage.getItem("accentTheme") || "sage";
-    return saved.startsWith("#") ? saved : "#3d7250";
+    return saved.startsWith("#") ? saved : DEFAULT_ACCENT_HEX;
   });
   const [showConversionsModal, setShowConversionsModal] = useState<boolean>(false);
   const [showSyncGuideModal, setShowSyncGuideModal] = useState<boolean>(false);
@@ -174,13 +175,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
         <h2 className={styles.sectionTitle}>Appearance</h2>
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
           {["system", "light", "dark"].map((mode) => (
-            <Button
-              key={mode}
-              type="button"
-              variant={theme === mode ? "primary" : "secondary"}
-              size="sm"
-              onClick={(): void => handleThemeChange(mode)}
-            >
+            <Button key={mode} type="button" variant={theme === mode ? "primary" : "secondary"} size="sm" data-testid="settings.theme_btn" data-theme-id={mode} onClick={(): void => handleThemeChange(mode)}>
               {mode.charAt(0).toUpperCase() + mode.slice(1)}
             </Button>
           ))}
@@ -198,13 +193,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
               { id: "berry", label: "Berry" },
               { id: "ochre", label: "Ochre" }
             ].map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant={accent === item.id ? "primary" : "secondary"}
-                size="sm"
-                onClick={(): void => handleAccentChange(item.id)}
-              >
+              <Button key={item.id} type="button" variant={accent === item.id ? "primary" : "secondary"} size="sm" data-testid="settings.accent_btn" data-accent-id={item.id} onClick={(): void => handleAccentChange(item.id)}>
                 {item.label}
               </Button>
             ))}
@@ -214,6 +203,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
             <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>Custom Color:</span>
             <input
               type="color"
+              data-testid="settings.custom_color_input"
               value={customColor}
               aria-label="Custom color picker wheel"
               onChange={(colorEvent: ChangeEvent<HTMLInputElement>): void => {
@@ -232,6 +222,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
             />
             <input
               type="text"
+              data-testid="settings.custom_hex_input"
               value={customColor}
               aria-label="Custom hex color code"
               onChange={(textEvent: ChangeEvent<HTMLInputElement>): void => {
@@ -241,12 +232,12 @@ export const SettingsView: FC<SettingsViewProps> = ({
                   handleAccentChange(nextHexColor);
                 }
               }}
-              placeholder="#3d7250"
+              placeholder={DEFAULT_ACCENT_HEX}
               style={{
                 width: 85,
-                padding: "4px 8px",
+                padding: "var(--px-4) var(--px-8)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)",
                 fontFamily: "var(--font-mono)",
@@ -270,7 +261,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           style={{
             padding: "var(--space-3)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             background: "var(--surface-alt)",
             fontFamily: "var(--font-mono)",
             fontSize: "0.8125rem",
@@ -287,48 +278,24 @@ export const SettingsView: FC<SettingsViewProps> = ({
             : ""}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            data-testid="settings-change-save-location-btn"
-            icon={<FolderIcon width={15} height={15} />}
-            onClick={(): void => {
+          <Button type="button" variant="primary" size="sm" data-testid="settings.change_save_location_btn" icon={<FolderIcon width={15} height={15} />} onClick={(): void => {
               void applyLocationChange();
-            }}
-          >
+            }}>
             Change Save Location
           </Button>
           {onOpenStorageModal && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              icon={<FolderIcon width={15} height={15} />}
-              onClick={onOpenStorageModal}
-            >
+            <Button type="button" variant="secondary" size="sm" data-testid="settings.browse_storage_btn" icon={<FolderIcon width={15} height={15} />} onClick={onOpenStorageModal}>
               Browse & Add Recipe Files
             </Button>
           )}
           {storageInfo?.canOpenSystemFolder && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={(): void => {
+            <Button type="button" variant="secondary" size="sm" data-testid="settings.open_folder_btn" onClick={(): void => {
                 void handleOpenSystemFolder();
-              }}
-            >
+              }}>
               Open Folder Location
             </Button>
           )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            icon={<SyncIcon width={15} height={15} />}
-            onClick={(): void => setShowSyncGuideModal(true)}
-          >
+          <Button type="button" variant="secondary" size="sm" data-testid="settings.sync_guide_btn" icon={<SyncIcon width={15} height={15} />} onClick={(): void => setShowSyncGuideModal(true)}>
             Sync Across Devices
           </Button>
         </div>
@@ -340,7 +307,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
               marginTop: "var(--space-2)",
               padding: "var(--space-3)",
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--accent)",
+              border: "var(--px-1) solid var(--accent)",
               background: "var(--surface-alt)",
               display: "flex",
               flexDirection: "column",
@@ -357,38 +324,19 @@ export const SettingsView: FC<SettingsViewProps> = ({
                 : ""}
             </div>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "0.8125rem", cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                data-testid="settings-transfer-remove-old"
-                checked={removeOldAfterTransfer}
-                onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)}
-              />
+              <input type="checkbox" data-testid="settings.transfer_remove_old_checkbox" checked={removeOldAfterTransfer} onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)} />
               Remove files from old location after transfer
             </label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                data-testid="settings-transfer-files-btn"
-                disabled={isTransferring}
-                onClick={(): void => {
+              <Button type="button" variant="primary" size="sm" data-testid="settings.transfer_files_btn" disabled={isTransferring} onClick={(): void => {
                   setIsTransferring(true);
                   void handleTransferFromOldLocation();
-                }}
-              >
+                }}>
                 {isTransferring ? "Transferring..." : "Transfer Files from Old Location"}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-testid="settings-transfer-dismiss-btn"
-                disabled={isTransferring}
-                onClick={(): void => {
+              <Button type="button" variant="ghost" size="sm" data-testid="settings.transfer_dismiss_btn" disabled={isTransferring} onClick={(): void => {
                   void dismissPendingLocationTransfer().then(reloadStorageInfo);
-                }}
-              >
+                }}>
                 Dismiss
               </Button>
             </div>
@@ -432,12 +380,12 @@ export const SettingsView: FC<SettingsViewProps> = ({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    padding: "6px 10px",
+                    padding: "var(--px-6) var(--px-10)",
                     borderRadius: "var(--radius-sm)",
                     background: entry.path === storageInfo.storagePath
                       ? "color-mix(in srgb, var(--accent) 10%, var(--surface-alt))"
                       : "var(--surface-alt)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     fontSize: "0.8125rem",
                     gap: 8
                   }}
@@ -451,26 +399,16 @@ export const SettingsView: FC<SettingsViewProps> = ({
                     )}
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={(): void => {
+                    <Button type="button" variant="ghost" size="sm" data-testid="settings.history_copy_path_btn" onClick={(): void => {
                         void navigator.clipboard?.writeText(entry.path);
                         setFolderStatus(`Copied path: ${entry.path}`);
-                      }}
-                    >
+                      }}>
                       Copy Path
                     </Button>
                     {entry.path !== storageInfo.storagePath && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={(): void => {
+                      <Button type="button" variant="secondary" size="sm" data-testid="settings.history_switch_btn" onClick={(): void => {
                           void applyLocationChange(entry.path);
-                        }}
-                      >
+                        }}>
                         Switch To
                       </Button>
                     )}
@@ -490,48 +428,35 @@ export const SettingsView: FC<SettingsViewProps> = ({
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
-          <Button
-            type="button"
-            variant="primary"
-            data-testid="settings-export-backup-btn"
-            onClick={(): void => {
+          <Button type="button" variant="primary" data-testid="settings.export_backup_btn" onClick={(): void => {
               void onExportFullBackup();
-            }}
-          >
+            }}>
             <DownloadIcon width={16} height={16} /> Export Full Library (.zip)
           </Button>
 
           <input
             ref={restoreInputRef}
-            data-testid="settings-restore-backup-input"
+            data-testid="settings.restore_backup_input"
+            aria-label="Restore library backup zip"
             type="file"
             accept=".zip,.openrecipebook.zip"
             onChange={handleFileInput}
             style={{ display: "none" }}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            data-testid="settings-restore-backup-btn"
-            onClick={(): void => restoreInputRef.current?.click()}
-          >
+          <Button type="button" variant="secondary" data-testid="settings.restore_backup_btn" onClick={(): void => restoreInputRef.current?.click()}>
             <UploadIcon width={16} height={16} /> Restore from Backup (.zip)
           </Button>
 
           <input
             ref={importInputRef}
-            data-testid="settings-import-recipes-input"
+            data-testid="settings.import_recipes_input"
+            aria-label="Import recipes file"
             type="file"
             accept=".paprikarecipes,.zip,.openrecipebook.zip,.recipe.json,.json,.jsonld,.txt,.md"
             onChange={handleImportRecipesInput}
             style={{ display: "none" }}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            data-testid="settings-import-recipes-btn"
-            onClick={(): void => importInputRef.current?.click()}
-          >
+          <Button type="button" variant="secondary" data-testid="settings.import_recipes_btn" onClick={(): void => importInputRef.current?.click()}>
             <UploadIcon width={16} height={16} /> Import Paprika / Recipe Keeper / File
           </Button>
         </div>
@@ -544,11 +469,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           Volume and weight conversions follow NIST Handbook 44 and USDA FoodData Central standards. You can override, add, remove, and reset conversions.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={(): void => setShowConversionsModal(true)}
-          >
+          <Button type="button" variant="secondary" data-testid="settings.manage_conversions_btn" onClick={(): void => setShowConversionsModal(true)}>
             Manage Unit Conversions & Densities
           </Button>
         </div>
@@ -558,7 +479,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
             marginTop: "var(--space-3)",
             padding: "var(--space-3)",
             borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             background: "var(--surface-alt)"
           }}
         >
@@ -567,7 +488,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           </summary>
           <div style={{ marginTop: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             {TRUSTED_CONVERSION_SOURCES.map((source, sIdx: number) => (
-              <div key={sIdx} style={{ fontSize: "0.8125rem", display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div key={sIdx} style={{ fontSize: "0.8125rem", display: "flex", flexDirection: "column", gap: "var(--px-2)" }}>
                 <div style={{ fontWeight: 600 }}>{source.name} ({source.organization})</div>
                 <div style={{ color: "var(--muted)" }}>{source.scope}</div>
                 <div style={{ fontSize: "0.75rem", color: "var(--text)" }}>{source.verifiedNotes}</div>
@@ -575,6 +496,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
                   href={source.url}
                   target="_blank"
                   rel="noreferrer noopener"
+                  data-testid="settings.citation_link"
                   style={{ color: "var(--accent)", wordBreak: "break-all", fontSize: "0.75rem" }}
                 >
                   {source.url}
@@ -592,12 +514,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           Manage custom ingredients, aisles, aliases, and density values used for autocomplete, shopping lists, and ingredient totals.
         </p>
         <div>
-          <Button
-            type="button"
-            variant="secondary"
-            data-testid="settings-manage-ingredients-btn"
-            onClick={onOpenUserIngredients}
-          >
+          <Button type="button" variant="secondary" data-testid="settings.manage_ingredients_btn" onClick={onOpenUserIngredients}>
             Manage Custom Ingredients
           </Button>
         </div>
@@ -610,12 +527,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
             Trash ({trashedRecipes.length})
           </h2>
           {trashedRecipes.length > 0 && onEmptyTrash && (
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              onClick={onEmptyTrash}
-            >
+            <Button type="button" variant="danger" size="sm" data-testid="settings.empty_trash_btn" onClick={onEmptyTrash}>
               Empty Trash
             </Button>
           )}
@@ -633,10 +545,10 @@ export const SettingsView: FC<SettingsViewProps> = ({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   background: "var(--surface-alt)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)"
+                  border: "var(--px-1) solid var(--border)"
                 }}
               >
                 <div>
@@ -647,12 +559,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
                 </div>
                 <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
                   {onRestoreRecipe && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={(): void => onRestoreRecipe(r.id)}
-                    >
+                    <Button type="button" variant="secondary" size="sm" data-testid="settings.restore_trash_btn" onClick={(): void => onRestoreRecipe(r.id)}>
                       Restore
                     </Button>
                   )}
@@ -692,27 +599,27 @@ export const SettingsView: FC<SettingsViewProps> = ({
       {/* Desktop Keyboard Shortcuts (Hidden on touch devices) */}
       <section className={styles.keyboardSection}>
         <h2 className={styles.sectionTitle}>Keyboard Shortcuts (Desktop)</h2>
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--space-2)" }}>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--px-200), 1fr))", gap: "var(--space-2)" }}>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>/</kbd> Focus search
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>/</kbd> Focus search
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>N</kbd> New recipe
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>N</kbd> New recipe
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>E</kbd> Edit recipe
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>E</kbd> Edit recipe
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>S</kbd> Cycle scale multiplier
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>S</kbd> Cycle scale multiplier
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>C</kbd> Launch cook mode
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>C</kbd> Launch cook mode
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>Esc</kbd> Close view or editor
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>Esc</kbd> Close view or editor
           </li>
           <li>
-            <kbd style={{ background: "var(--surface-alt)", padding: "2px 8px", borderRadius: "4px", border: "1px solid var(--border)", fontFamily: "var(--font-mono)" }}>?</kbd> Toggle shortcuts help
+            <kbd style={{ background: "var(--surface-alt)", padding: "var(--px-2) var(--px-8)", borderRadius: "var(--px-4)", border: "var(--px-1) solid var(--border)", fontFamily: "var(--font-mono)" }}>?</kbd> Toggle shortcuts help
           </li>
         </ul>
       </section>
@@ -725,11 +632,11 @@ export const SettingsView: FC<SettingsViewProps> = ({
             width={56}
             height={56}
             alt="OpenRecipeBook Logo"
-            style={{ borderRadius: "10px", boxShadow: "var(--shadow-sm)", objectFit: "contain" }}
+            style={{ borderRadius: "var(--px-10)", boxShadow: "var(--shadow-sm)", objectFit: "contain" }}
           />
           <div>
             <h2 className={styles.sectionTitle} style={{ margin: 0 }}>About {BRAND.appName}</h2>
-            <p style={{ fontSize: "0.8125rem", color: "var(--muted)", margin: "4px 0 0" }}>
+            <p style={{ fontSize: "0.8125rem", color: "var(--muted)", margin: "var(--px-4) 0 0" }}>
               Package ID: <code>{BRAND.packageId}</code> · Version 0.1.3
             </p>
           </div>

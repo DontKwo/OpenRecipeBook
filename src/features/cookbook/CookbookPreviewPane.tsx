@@ -7,6 +7,7 @@ import {
   type ReactElement
 } from "react";
 import type { Recipe, DictionaryIngredient } from "../../domain/recipe/types";
+import { PREVIEW_FALLBACK_INK, rgbChannelCss } from "../../styles/palette";
 import { resolvePhotoUrl } from "../../domain/recipe/photoPipeline";
 import {
   generateCookbookHtml,
@@ -34,8 +35,8 @@ export interface CookbookPreviewPaneProps {
 
 function rgbCss(rgb: string): string {
   const parts = rgb.trim().split(/\s+/).map(Number);
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return "#1a1a1a";
-  return `rgb(${Math.round(parts[0] * 255)}, ${Math.round(parts[1] * 255)}, ${Math.round(parts[2] * 255)})`;
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return PREVIEW_FALLBACK_INK;
+  return rgbChannelCss(parts[0], parts[1], parts[2]);
 }
 
 function fontCss(font: PdfFontKey): { fontFamily: string; fontWeight: number; fontStyle: string } {
@@ -131,7 +132,7 @@ function renderPdfOpElement(
           left: op.x,
           top,
           display: "inline-flex",
-          gap: "2px",
+          gap: "var(--px-2)",
           pointerEvents: "none"
         }}
       >
@@ -145,10 +146,8 @@ function renderPdfOpElement(
           >
             <polygon
               points="12,2 15.1,8.5 22,9.3 17,14.1 18.3,21 12,17.6 5.7,21 7,14.1 2,9.3 8.9,8.5"
-              fill={starIdx < count ? "#d68a1f" : "none"}
-              stroke={starIdx < count ? "#d68a1f" : "#cfd4cf"}
-              strokeWidth="1.6"
-            />
+              fill={starIdx < count ? "var(--hex-d68a1f)" : "none"}
+              stroke={starIdx < count ? "var(--hex-d68a1f)" : "var(--hex-cfd4cf)"} strokeWidth="1.6" />
           </svg>
         ))}
       </div>
@@ -173,7 +172,7 @@ function renderPdfOpElement(
           width: op.width,
           height: op.height,
           objectFit: "cover",
-          borderRadius: "3px",
+          borderRadius: "var(--px-3)",
           pointerEvents: "none"
         }}
       />
@@ -285,15 +284,15 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
         style={{
           width: "100%",
           maxWidth: 680,
-          background: "#ffffff",
-          color: "#444",
-          padding: "36px 16px",
+          background: "var(--hex-ffffff)",
+          color: "var(--hex-444444)",
+          padding: "var(--px-36) var(--px-16)",
           borderRadius: 4,
           textAlign: "center",
-          border: "1px solid rgba(0,0,0,0.1)"
+          border: "var(--px-1) solid var(--black-a01)"
         }}
       >
-        <h3 style={{ margin: "0 0 8px 0" }}>No Recipes Selected</h3>
+        <h3 style={{ margin: "0 0 var(--px-8) 0" }}>No Recipes Selected</h3>
         <p style={{ margin: 0, fontSize: "0.875rem" }}>
           Select at least one recipe in Options to preview, print, or export.
         </p>
@@ -312,16 +311,16 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
         style={{
           width: "100%",
           maxWidth: 740,
-          background: "#ffffff",
-          color: "#1a1f1c",
-          padding: "20px",
+          background: "var(--hex-ffffff)",
+          color: "var(--hex-1a1f1c)",
+          padding: "var(--px-20)",
           borderRadius: 4,
-          border: "1px solid rgba(0, 0, 0, 0.12)",
-          boxShadow: "0 6px 24px rgba(0,0,0,0.1)",
+          border: "var(--px-1) solid var(--black-a012)",
+          boxShadow: "0 var(--px-6) var(--px-24) var(--black-a01)",
           boxSizing: "border-box"
         }}
       >
-        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#666", textTransform: "uppercase", marginBottom: 10 }}>
+        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--hex-666666)", textTransform: "uppercase", marginBottom: 10 }}>
           Exact {outputFormat === "md" ? "Markdown (.md)" : "Plain Text (.txt)"} Output Preview
         </div>
         <pre
@@ -361,10 +360,10 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
             width: scaledWidth,
             height: scaledHeight,
             overflow: "hidden",
-            background: "#ffffff",
+            background: "var(--hex-ffffff)",
             borderRadius: 4,
-            boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
-            border: "1px solid rgba(0,0,0,0.12)"
+            boxShadow: "0 var(--px-6) var(--px-24) var(--black-a012)",
+            border: "var(--px-1) solid var(--black-a012)"
           }}
         >
           <iframe
@@ -384,7 +383,7 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
               border: "none",
               transform: `scale(${scale})`,
               transformOrigin: "top left",
-              background: "#ffffff"
+              background: "var(--hex-ffffff)"
             }}
           />
         </div>
@@ -426,10 +425,10 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
             height: scaledPageH,
             position: "relative",
             overflow: "hidden",
-            background: "#ffffff",
+            background: "var(--hex-ffffff)",
             borderRadius: 4,
-            border: "1px solid rgba(0, 0, 0, 0.14)",
-            boxShadow: "0 8px 26px rgba(0, 0, 0, 0.13)",
+            border: "var(--px-1) solid var(--black-a014)",
+            boxShadow: "0 var(--px-8) var(--px-26) var(--black-a013)",
             flexShrink: 0
           }}
         >
@@ -438,7 +437,7 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
               width: PDF_PAGE_WIDTH,
               height: PDF_PAGE_HEIGHT,
               position: "relative",
-              background: "#ffffff",
+              background: "var(--hex-ffffff)",
               transform: `scale(${pdfScale})`,
               transformOrigin: "top left",
               userSelect: "text"
@@ -450,6 +449,7 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
               <button
                 key={`lnk-${lIdx}`}
                 type="button"
+                data-testid="print_studio.preview_link"
                 title={`${lnk.label} (Go to page ${lnk.targetPage})`}
                 onClick={(): void => jumpToPage(lnk.targetPage)}
                 style={{

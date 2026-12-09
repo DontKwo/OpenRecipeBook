@@ -267,8 +267,7 @@ export function parseRecipeKeeperHtml(
   const parsedFallbackRecipes: Recipe[] = [];
 
   for (const block of blocksToParse) {
-    const titleMatch = /<[^>]+itemprop=["']name["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block) ||
-      /<h1[^>]*>([^<]+)<\/h1>/i.exec(block);
+    const titleMatch = /<[^>]+itemprop=["']name["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block) || /<h1[^>]*>([^<]+)<\/h1>/i.exec(block);
     const title = titleMatch ? titleMatch[1].trim() : "Imported Recipe";
 
     const descMatch = /<[^>]+itemprop=["']description["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block);

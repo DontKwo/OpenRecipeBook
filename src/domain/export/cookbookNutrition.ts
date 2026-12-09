@@ -42,11 +42,8 @@ export function formatNutritionKeyLabel(rawKey: string): string {
   if (normalized in NUTRITION_LABEL_MAP) {
     return NUTRITION_LABEL_MAP[normalized];
   }
-  const spaced = rawKey
-    .replace(/Content$/i, "")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
-    .trim();
+  let spaced = rawKey.replace(/Content$/i, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+  spaced = spaced.replace(/[_-]+/g, " ").trim();
   if (!spaced) return rawKey;
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }

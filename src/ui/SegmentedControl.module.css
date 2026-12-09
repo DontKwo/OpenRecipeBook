@@ -2,11 +2,10 @@
   display: inline-flex;
   align-items: center;
   background-color: var(--surface-alt);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-full);
-  padding: 2px;
-  gap: 2px;
-  user-select: none;
+  padding: var(--px-2);
+  gap: var(--px-2);
 }
 
 .item {
@@ -15,7 +14,7 @@
   justify-content: center;
   gap: var(--space-1);
   padding: 0 var(--space-3);
-  min-height: 36px;
+  min-height: var(--px-36);
   border-radius: var(--radius-full);
   border: none;
   background: transparent;

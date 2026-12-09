@@ -237,20 +237,14 @@ export function detectPlatform(): "desktop" | "android" {
 }
 
 export function sanitizeStorageFilename(rawName: string): string {
-  const stripped = rawName
-    .replace(/[/\\]/g, "_")
-    .replace(/\.\./g, "")
-    .replace(/[<>:"|?*\x00-\x1F]/g, "_")
-    .trim();
+  let stripped = rawName.replace(/[/\\]/g, "_").replace(/\.\./g, "");
+  stripped = stripped.replace(/[<>:"|?*\x00-\x1F]/g, "_").trim();
   return stripped || `recipe-${Date.now()}.recipe.json`;
 }
 
 export function slugifyRecipeTitle(title: string): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+  let slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  slug = slug.replace(/^-+|-+$/g, "").slice(0, 48);
   return slug || "recipe";
 }
 

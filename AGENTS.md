@@ -4,11 +4,13 @@ Operational context and invariants for agents working in `OpenRecipeBook`.
 
 ## Architecture
 
-- **Frontend Stack (`src/`)**: Vite, React 18, TypeScript, CSS Modules with CSS custom properties (`src/styles/theme.css`), and Dexie.js IndexedDB cache (`src/data/db.ts`).
-- **Branding Isolation (`src/config/brand.ts`)**: All user-facing app names, package IDs, and repository links live in [brand.ts](src/config/brand.ts).
-- **On-Disk Recipe Storage (`src/domain/storage/recipeStorageService.ts`)**: Recipes persist as `.recipe.json` files alongside `library-metadata.json` in the local recipe directory (`Documents/OpenRecipeBook/recipes` on Desktop; app external `recipes/` folder on Android).
-- **Desktop Packaging (`scripts/build_desktop_exe.cjs`, `scripts/build_desktop_unix.cjs`)**: Packages `dist/` into standalone Windows `.exe` (`DesktopHost` C# loopback server with `--self-test`), macOS `.app` zip (`OpenRecipeBook-macOS.zip`), and Linux bundle (`OpenRecipeBook-Linux.tar.gz`) with `/api/native/*` filesystem and HTTP fetch endpoints.
-- **Android Wrapper (`android/`)**: Native Gradle app using `WebViewAssetLoader` (`https://appassets.androidplatform.net`) and `JavascriptInterface` in [MainActivity.java](android/app/src/main/java/org/openrecipebook/app/MainActivity.java).
+| Component | Purpose | Location |
+|:---|:---|:---|
+| Frontend Stack | Vite, React 18, TypeScript, CSS Modules, and Dexie.js IndexedDB cache | [theme.css](src/styles/theme.css), [db.ts](src/data/db.ts) |
+| Branding Isolation | Centralized user-facing app names, package IDs, and repository links | [brand.ts](src/config/brand.ts) |
+| On-Disk Recipe Storage | Persists `.recipe.json` files and `library-metadata.json` in the recipe directory | [recipeStorageService.ts](src/domain/storage/recipeStorageService.ts) |
+| Desktop Packaging | Packages `dist/` into Windows `.exe`, macOS `.app` zip, and Linux `.tar.gz` hosts | [build_desktop_exe.cjs](scripts/build_desktop_exe.cjs), [build_desktop_unix.cjs](scripts/build_desktop_unix.cjs) |
+| Android Wrapper | Native Gradle app using `WebViewAssetLoader` and `JavascriptInterface` | [MainActivity.java](android/app/src/main/java/org/openrecipebook/app/MainActivity.java) |
 
 ## Verification Commands
 

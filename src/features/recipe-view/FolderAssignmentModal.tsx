@@ -72,14 +72,11 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
       maxWidth={440}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", width: "100%" }}>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-          >
+          <Button type="button" variant="secondary" data-testid="folder_assignment.cancel_btn" onClick={onClose}>
             Cancel
           </Button>
           <Button
-            variant="primary"
+            type="button" variant="primary" data-testid="folder_assignment.save_btn"
             disabled={saving}
             icon={<CheckIcon width={16} height={16} />}
             onClick={handleSave}
@@ -110,15 +107,16 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
                     display: "flex",
                     alignItems: "center",
                     gap: 10,
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
                     background: isChecked ? "var(--surface-alt)" : "transparent",
                     cursor: "pointer",
-                    border: "1px solid var(--border)"
+                    border: "var(--px-1) solid var(--border)"
                   }}
                 >
                   <input
                     type="checkbox"
+                    data-testid="folder_assignment.folder_checkbox"
                     checked={isChecked}
                     onChange={(): void => toggleFolder(col.id)}
                     style={{ width: 18, height: 18, accentColor: "var(--accent)" }}
@@ -132,13 +130,14 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
         </div>
 
         {/* Create new folder input */}
-        <div style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-3)" }}>
+        <div style={{ borderTop: "var(--px-1) solid var(--border)", paddingTop: "var(--space-3)" }}>
           <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--muted)", marginBottom: 4 }}>
             CREATE NEW FOLDER
           </label>
           <div style={{ display: "flex", gap: 8 }}>
             <input
               type="text"
+              data-testid="folder_assignment.new_folder_input"
               placeholder="Folder name..."
               value={newFolderName}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewFolderName(e.target.value)}
@@ -150,15 +149,15 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
               }}
               style={{
                 flex: 1,
-                padding: "8px 12px",
+                padding: "var(--px-8) var(--px-12)",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text)"
               }}
             />
             <Button
-              variant="secondary"
+              type="button" variant="secondary" data-testid="folder_assignment.add_folder_btn"
               icon={<PlusIcon width={16} height={16} />}
               onClick={handleCreateFolder}
               disabled={!newFolderName.trim()}

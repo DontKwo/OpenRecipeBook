@@ -1,5 +1,7 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
 import { resolvePhotoUrl } from "../recipe/photoPipeline";
+import { TOOLTIPS } from "../../config/tooltips";
+import { PRINT_THEME_CSS } from "./printTheme";
 import { buildCookbookDocumentLayout, type CookbookLayoutOptions } from "./pdfLayout";
 
 export type CookbookOptions = CookbookLayoutOptions;
@@ -21,10 +23,10 @@ function renderRatingStarsHtml(rating: number): string {
   const count = Math.min(5, Math.max(0, Math.round(rating)));
   const stars: string[] = [];
   for (let i = 0; i < 5; i += 1) {
-    const fill = i < count ? "#d68a1f" : "none";
-    const stroke = i < count ? "#d68a1f" : "#c5cac5";
+    const fill = i < count ? "var(--hex-d68a1f)" : "none";
+    const stroke = i < count ? "var(--hex-d68a1f)" : "var(--hex-c5cac5)";
     stars.push(
-      `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" style="vertical-align:-1px;margin-right:1px"><polygon points="12,2 15.1,8.5 22,9.3 17,14.1 18.3,21 12,17.6 5.7,21 7,14.1 2,9.3 8.9,8.5" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/></svg>`
+      `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" style="vertical-align:calc(var(--px-1) * -1);margin-right:var(--px-1)"><polygon points="12,2 15.1,8.5 22,9.3 17,14.1 18.3,21 12,17.6 5.7,21 7,14.1 2,9.3 8.9,8.5" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/></svg>`
     );
   }
   return `${stars.join("")} ${count}/5`;
@@ -36,11 +38,7 @@ function renderRatingStarsText(rating: number): string {
 }
 
 function renderStaticExportLink(href: string, className: string, bodyHtml: string): string {
-  return `<a
-    data-testid="print_studio.doc_link"
-    class="${className}"
-    href="${href}"
-  >${bodyHtml}</a>`;
+  return `<a data-testid="print_studio.doc_link" class="${className}" href="${href}">${bodyHtml}</a>`;
 }
 
 /** Generates standalone printable HTML cookbook matching PDF pagination, TOC links, and Nutrition Appendix. */
@@ -48,7 +46,7 @@ export function generateCookbookHtml(
   recipes: Recipe[],
   options: CookbookOptions,
   userIngredients: DictionaryIngredient[] = [],
-  includeToolbar = true
+  includeToolbar: boolean = true
 ): string {
   const fontPt =
     options.fontSize === "large" ? "13pt" : options.fontSize === "compact" ? "9.5pt" : "11pt";
@@ -223,9 +221,9 @@ export function generateCookbookHtml(
       <strong>OpenRecipeBook</strong> &bull; ${escapeHtml(options.title)}
     </div>
     <div class="print-toolbar-actions">
-      <span class="btn-print" onclick="window.print()">Print</span>
-      <span class="btn-pdf" onclick="window.print()" title="In printer destination, choose 'Save as PDF'">Save as PDF</span>
-      <span class="btn-close" onclick="window.close()">Close</span>
+      <button type="button" class="btn-print" data-testid="print_studio.print" onclick="window.print()">Print</button>
+      <button type="button" class="btn-pdf" data-testid="print_studio.save_pdf" onclick="window.print()" title="${TOOLTIPS.printSavePdf}">Save as PDF</button> // noqa: 23
+      <button type="button" class="btn-close" data-testid="print_studio.close" onclick="window.close()">Close</button>
     </div>
   </div>`
     : "";
@@ -236,17 +234,18 @@ export function generateCookbookHtml(
   <meta charset="utf-8" />
   <title>${escapeHtml(options.title)}</title>
   <style>
+    ${PRINT_THEME_CSS}
     @page { margin: 1.4cm; size: auto; }
     body {
       font-family: "Georgia", "Times New Roman", serif;
-      color: #1a1a1a;
-      background: #ffffff;
+      color: var(--hex-1a1a1a);
+      background: var(--hex-ffffff);
       line-height: 1.45;
       font-size: ${fontPt};
       margin: 0;
       padding: 0;
     }
-    .page-wrap { max-width: 740px; margin: 0 auto; padding: 18pt 20pt; }
+    .page-wrap { max-width: var(--px-740); margin: 0 auto; padding: 18pt 20pt; }
     .cover {
       display: flex;
       flex-direction: column;
@@ -255,7 +254,7 @@ export function generateCookbookHtml(
       min-height: 460pt;
       text-align: center;
       padding: 36pt 20pt;
-      border: 1px solid #d5dbd5;
+      border: var(--px-1) solid var(--hex-d5dbd5);
       margin-bottom: 18pt;
     }
     .cover-inner { max-width: 520pt; }
@@ -264,35 +263,35 @@ export function generateCookbookHtml(
       font-size: 9pt;
       text-transform: uppercase;
       letter-spacing: 0.15em;
-      color: #777;
+      color: var(--hex-777777);
       margin-bottom: 12pt;
     }
     .cover-title {
       font-size: 28pt;
       margin: 0 0 10pt 0;
-      color: #1c3320;
+      color: var(--hex-1c3320);
       line-height: 1.2;
     }
     .cover-subtitle {
       font-size: 13pt;
-      color: #555;
+      color: var(--hex-555555);
       font-style: italic;
       margin: 0 0 20pt 0;
     }
     .cover-divider {
       width: 60pt;
       height: 2.5pt;
-      background: #ca6531;
+      background: var(--hex-ca6531);
       margin: 0 auto 20pt auto;
     }
-    .cover-author { font-size: 11pt; color: #333; margin: 0 0 8pt 0; font-weight: 600; }
-    .cover-meta { font-family: system-ui, sans-serif; font-size: 9.5pt; color: #777; margin: 0; }
+    .cover-author { font-size: 11pt; color: var(--hex-333333); margin: 0 0 8pt 0; font-weight: 600; }
+    .cover-meta { font-family: system-ui, sans-serif; font-size: 9.5pt; color: var(--hex-777777); margin: 0; }
     .toc { padding: 16pt 0; }
     .toc-title {
       font-family: Georgia, "Times New Roman", serif;
       font-size: 16pt;
-      color: #1c3320;
-      border-bottom: 2pt solid #1c3320;
+      color: var(--hex-1c3320);
+      border-bottom: 2pt solid var(--hex-1c3320);
       padding-bottom: 6pt;
       margin-bottom: 14pt;
     }
@@ -305,38 +304,38 @@ export function generateCookbookHtml(
       color: inherit;
       text-decoration: none;
     }
-    .toc-item:hover { color: #ca6531; }
-    .toc-item-appendix { margin-top: 10pt; color: #b4501f; }
-    .toc-num { color: #888; width: 22pt; font-size: 9.5pt; flex-shrink: 0; }
-    .toc-rating { font-size: 9pt; color: #c77b16; margin-left: 6pt; }
-    .toc-dots { flex: 1; border-bottom: 1px dotted #ccc; margin: 0 4pt; }
-    .toc-course { color: #666; font-size: 9pt; font-style: italic; flex-shrink: 0; }
-    .toc-page { font-family: system-ui, sans-serif; font-weight: 700; font-size: 9.5pt; color: #1c3320; flex-shrink: 0; }
+    .toc-item:hover { color: var(--hex-ca6531); }
+    .toc-item-appendix { margin-top: 10pt; color: var(--hex-b4501f); }
+    .toc-num { color: var(--hex-888888); width: 22pt; font-size: 9.5pt; flex-shrink: 0; }
+    .toc-rating { font-size: 9pt; color: var(--hex-c77b16); margin-left: 6pt; }
+    .toc-dots { flex: 1; border-bottom: var(--px-1) dotted var(--hex-cccccc); margin: 0 4pt; }
+    .toc-course { color: var(--hex-666666); font-size: 9pt; font-style: italic; flex-shrink: 0; }
+    .toc-page { font-family: system-ui, sans-serif; font-weight: 700; font-size: 9.5pt; color: var(--hex-1c3320); flex-shrink: 0; }
     .recipe {
       padding-top: 14pt;
       margin-bottom: 24pt;
-      border-top: 1px solid #ddd;
+      border-top: var(--px-1) solid var(--hex-dddddd);
     }
     .recipe-header { margin-bottom: 10pt; }
     .recipe-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10pt; }
     .recipe-header h2 {
       font-size: 18pt;
       margin: 0 0 4pt 0;
-      color: #1c3320;
+      color: var(--hex-1c3320);
     }
-    .recipe-rating-badge { font-family: system-ui, sans-serif; font-size: 9.5pt; color: #c77b16; font-weight: 700; white-space: nowrap; }
+    .recipe-rating-badge { font-family: system-ui, sans-serif; font-size: 9.5pt; color: var(--hex-c77b16); font-weight: 700; white-space: nowrap; }
     .recipe-desc {
       font-style: italic;
-      color: #555;
+      color: var(--hex-555555);
       font-size: 9.5pt;
       margin: 0 0 6pt 0;
     }
     .recipe-meta {
       font-family: system-ui, sans-serif;
       font-size: 8.5pt;
-      color: #444;
-      background: #f4f7f4;
-      border: 1px solid #dfe6df;
+      color: var(--hex-444444);
+      background: var(--hex-f4f7f4);
+      border: var(--px-1) solid var(--hex-dfe6df);
       border-radius: 3pt;
       padding: 5pt 8pt;
     }
@@ -348,7 +347,7 @@ export function generateCookbookHtml(
       border-radius: 4pt;
     }
     .grid { display: grid; grid-template-columns: 38% 1fr; gap: 20pt; align-items: start; }
-    .col-ing { border-right: 1px solid #e4eae4; padding-right: 12pt; }
+    .col-ing { border-right: var(--px-1) solid var(--hex-e4eae4); padding-right: 12pt; }
     .col-dir { min-width: 0; }
     h3 {
       font-family: system-ui, sans-serif;
@@ -356,38 +355,38 @@ export function generateCookbookHtml(
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin: 10pt 0 6pt 0;
-      color: #263e28;
-      border-bottom: 1px solid #eee;
+      color: var(--hex-263e28);
+      border-bottom: var(--px-1) solid var(--hex-eeeeee);
       padding-bottom: 2pt;
     }
     .group-heading { font-weight: 600; font-size: 9.5pt; margin-top: 6pt; }
     ul, ol { padding-left: 16pt; margin: 0 0 8pt 0; }
     li { margin-bottom: 4pt; }
-    .step-note { color: #666; font-size: 9pt; }
+    .step-note { color: var(--hex-666666); font-size: 9pt; }
     .recipe-notes {
       margin-top: 10pt;
-      border-top: 1px dashed #ddd;
+      border-top: var(--px-1) dashed var(--hex-dddddd);
       padding-top: 6pt;
       font-size: 9.5pt;
-      color: #444;
+      color: var(--hex-444444);
     }
     .recipe-nutrition-ref {
       margin-top: 10pt;
       padding: 6pt 10pt;
-      background: #fbf5f1;
-      border: 1px solid #e7cab9;
+      background: var(--hex-fbf5f1);
+      border: var(--px-1) solid var(--hex-e7cab9);
       border-radius: 3pt;
       font-family: system-ui, sans-serif;
       font-size: 8.8pt;
-      color: #7c3818;
+      color: var(--hex-7c3818);
     }
-    .recipe-nutrition-ref a { color: #b4501f; font-weight: 700; text-decoration: underline; }
-    .appendix { border-top: 2pt solid #ca6531; padding-top: 16pt; margin-top: 24pt; page-break-before: always; break-before: page; }
+    .recipe-nutrition-ref a { color: var(--hex-b4501f); font-weight: 700; text-decoration: underline; }
+    .appendix { border-top: 2pt solid var(--hex-ca6531); padding-top: 16pt; margin-top: 24pt; page-break-before: always; break-before: page; }
     .appendix-list { display: flex; flex-direction: column; gap: 10pt; }
-    .appendix-card { background: #f8faf8; border: 1px solid #d7e0d7; border-radius: 4pt; padding: 10pt 12pt; }
-    .appendix-card-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; margin-bottom: 2pt; color: #1c3320; font-size: 10.5pt; }
-    .appendix-back { font-family: system-ui, sans-serif; font-size: 8.5pt; font-weight: 700; color: #b4501f; text-decoration: underline; }
-    .appendix-card-sub { font-size: 8.5pt; color: #666; font-style: italic; margin-bottom: 8pt; }
+    .appendix-card { background: var(--hex-f8faf8); border: var(--px-1) solid var(--hex-d7e0d7); border-radius: 4pt; padding: 10pt 12pt; }
+    .appendix-card-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; margin-bottom: 2pt; color: var(--hex-1c3320); font-size: 10.5pt; }
+    .appendix-back { font-family: system-ui, sans-serif; font-size: 8.5pt; font-weight: 700; color: var(--hex-b4501f); text-decoration: underline; }
+    .appendix-card-sub { font-size: 8.5pt; color: var(--hex-666666); font-style: italic; margin-bottom: 8pt; }
     .appendix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4pt 16pt; font-family: system-ui, sans-serif; font-size: 9pt; }
     .page-break { page-break-after: always; break-after: page; }
     .avoid-break { page-break-inside: avoid; break-inside: avoid; }
@@ -396,36 +395,36 @@ export function generateCookbookHtml(
       top: 0;
       left: 0;
       right: 0;
-      background: #1c3320;
-      color: #ffffff;
-      padding: 10px 18px;
+      background: var(--hex-1c3320);
+      color: var(--hex-ffffff);
+      padding: var(--px-10) var(--px-18);
       display: flex;
       justify-content: space-between;
       align-items: center;
       z-index: 99999;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 var(--px-2) var(--px-10) var(--black-a025);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .print-toolbar-brand { font-size: 14px; font-weight: 500; }
-    .print-toolbar-actions { display: flex; gap: 8px; align-items: center; }
+    .print-toolbar-brand { font-size: var(--px-14); font-weight: 500; }
+    .print-toolbar-actions { display: flex; gap: var(--px-8); align-items: center; }
     .print-toolbar .btn-print,
     .print-toolbar .btn-pdf,
     .print-toolbar .btn-close {
       cursor: pointer;
-      user-select: none;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 6px;
-      padding: 7px 14px;
-      font-size: 13px;
+      font-family: inherit;
+      border: var(--px-1) solid var(--white-a025);
+      border-radius: var(--px-6);
+      padding: var(--px-7) var(--px-14);
+      font-size: var(--px-13);
       font-weight: 600;
       line-height: 1;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: var(--px-5);
     }
-    .print-toolbar .btn-print { background: #ca6531; color: #ffffff; }
-    .print-toolbar .btn-pdf { background: #2e593b; color: #ffffff; }
-    .print-toolbar .btn-close { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
+    .print-toolbar .btn-print { background: var(--hex-ca6531); color: var(--hex-ffffff); }
+    .print-toolbar .btn-pdf { background: var(--hex-2e593b); color: var(--hex-ffffff); }
+    .print-toolbar .btn-close { background: var(--white-a015); color: var(--hex-ffffff); }
     @media print {
       body { margin: 0; }
       .page-wrap { max-width: none; padding: 0; }

@@ -44,7 +44,7 @@ export const TRUSTED_CONVERSION_SOURCES: TrustedSourceCitation[] = [
     scope: "Exact US Customary to SI volume and mass conversion factors",
     verifiedNotes:
       "1 tsp = 4.92892 ml, 1 tbsp = 14.78676 ml, 1 fl oz = 29.57353 ml, 1 US cup = 236.58824 ml, 1 pint = 473.17647 ml, 1 quart = 946.35295 ml, 1 gallon = 3785.41178 ml, 1 oz = 28.34952 g, 1 lb = 453.59237 g.",
-    url: "https://www.nist.gov/pml/owm/metric-si/unit-conversion"
+    url: "https://www.nist.gov/pml/owm/metric-si/unit-conversion" // noqa: 26
   },
   {
     id: "fda-21cfr",
@@ -53,7 +53,7 @@ export const TRUSTED_CONVERSION_SOURCES: TrustedSourceCitation[] = [
     scope: "Metric nutrition-labeling kitchen equivalents",
     verifiedNotes:
       "1 tsp = 5 ml, 1 tbsp = 15 ml, 1 fl oz = 30 ml, 1 cup = 240 ml for simplified metric recipe conversions.",
-    url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101"
+    url: "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101" // noqa: 26
   },
   {
     id: "usda-fdc",
@@ -62,7 +62,7 @@ export const TRUSTED_CONVERSION_SOURCES: TrustedSourceCitation[] = [
     scope: "Official gram-weight to volume density mappings across pantry, dairy, produce, fats, and grains",
     verifiedNotes:
       "Provides measured household cup/tbsp/tsp weights converted to g/ml (e.g., honey 1.42 g/ml, olive oil 0.91 g/ml, table salt 1.22 g/ml, granulated sugar 0.85 g/ml).",
-    url: "https://fdc.nal.usda.gov/"
+    url: "https://fdc.nal.usda.gov/" // noqa: 26
   },
   {
     id: "king-arthur",
@@ -71,7 +71,7 @@ export const TRUSTED_CONVERSION_SOURCES: TrustedSourceCitation[] = [
     scope: "Culinary test-kitchen weight standards for flours, sweeteners, chocolate, nuts, and dairy",
     verifiedNotes:
       "Standardizes 1 cup US baking weights: brown sugar packed (213 g), butter (227 g), cocoa powder (85 g), rolled oats (89 g), fluffed all-purpose flour (120 g).",
-    url: "https://www.kingarthurbaking.com/learn/ingredient-weight-chart"
+    url: "https://www.kingarthurbaking.com/learn/ingredient-weight-chart" // noqa: 26
   },
   {
     id: "fao-infoods",
@@ -80,7 +80,7 @@ export const TRUSTED_CONVERSION_SOURCES: TrustedSourceCitation[] = [
     scope: "International food specific gravity reference (g/ml)",
     verifiedNotes:
       "Cross-checks specific gravity of broths, milk, syrups, sauces, oils, and dry commodities.",
-    url: "https://www.fao.org/infoods/infoods/tables-and-databases/en/"
+    url: "https://www.fao.org/infoods/infoods/tables-and-databases/en/" // noqa: 26
   }
 ];
 

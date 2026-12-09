@@ -6,9 +6,8 @@
   border-radius: var(--radius-full);
   font-weight: 500;
   cursor: pointer;
-  border: 1px solid transparent;
+  border: var(--px-1) solid transparent;
   white-space: nowrap;
-  user-select: none;
   text-decoration: none;
   min-height: var(--touch-target);
   padding: 0 var(--space-4);
@@ -75,12 +74,12 @@
 
 .danger:hover:not(:disabled) {
   background-color: var(--danger);
-  color: #ffffff;
+  color: var(--hex-ffffff);
 }
 
 /* Sizes */
 .sizeSm {
-  min-height: 36px;
+  min-height: var(--px-36);
   padding: 0 var(--space-3);
   font-size: 0.8125rem;
 }
@@ -92,7 +91,7 @@
 }
 
 .sizeLg {
-  min-height: 48px;
+  min-height: var(--px-48);
   padding: 0 var(--space-6);
   font-size: 1rem;
 }
@@ -107,15 +106,15 @@
 }
 
 .iconOnly.sizeSm {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: var(--px-36);
+  height: var(--px-36);
+  min-width: var(--px-36);
+  min-height: var(--px-36);
 }
 
 .iconOnly.sizeLg {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  min-height: 48px;
+  width: var(--px-48);
+  height: var(--px-48);
+  min-width: var(--px-48);
+  min-height: var(--px-48);
 }

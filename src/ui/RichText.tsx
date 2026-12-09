@@ -20,12 +20,7 @@ export function renderInlineContent(text: string): ReactNode[] {
     const [, , linkText, linkUrl, , boldText, , italicStarText, , italicUnderscoreText] = match;
     if (linkText && linkUrl) {
       nodes.push(
-        <a
-          key={`link-${match.index}`}
-          href={linkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a key={`link-${match.index}`} data-testid="rich_text.link" href={linkUrl} target="_blank" rel="noopener noreferrer">
           {linkText}
         </a>
       );

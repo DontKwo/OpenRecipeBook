@@ -8,7 +8,7 @@ import {
 } from "../src/domain/export/cookbookGenerator";
 import type { Recipe } from "../src/domain/recipe/types";
 
-function createMockRecipe(id: string, title: string, course = "Dinner"): Recipe {
+function createMockRecipe(id: string, title: string, course: string = "Dinner"): Recipe {
   return {
     id,
     title,

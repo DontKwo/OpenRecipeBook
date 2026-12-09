@@ -181,20 +181,10 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
       maxWidth={720}
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", flexWrap: "wrap", gap: 8 }}>
-          <Button
-            type="button"
-            variant="danger"
-            size="sm"
-            icon={<HistoryIcon width={14} height={14} />}
-            onClick={handleResetAll}
-          >
+          <Button type="button" variant="danger" size="sm" icon={<HistoryIcon width={14} height={14} />} data-testid="unit_conversions.reset_all_btn" onClick={handleResetAll}>
             Reset All to Default
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={onClose}
-          >
+          <Button type="button" variant="primary" data-testid="unit_conversions.done_btn" onClick={onClose}>
             Done
           </Button>
         </div>
@@ -207,33 +197,24 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
 
         {/* Tabs & Search */}
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
-          <Button
-            type="button"
-            variant={activeTab === "units" ? "primary" : "secondary"}
-            size="sm"
-            onClick={(): void => setActiveTab("units")}
-          >
+          <Button type="button" variant={activeTab === "units" ? "primary" : "secondary"} size="sm" data-testid="unit_conversions.tab_units_btn" onClick={(): void => setActiveTab("units")}>
             Volume & Weight Units ({effectiveUnits.length})
           </Button>
-          <Button
-            type="button"
-            variant={activeTab === "densities" ? "primary" : "secondary"}
-            size="sm"
-            onClick={(): void => setActiveTab("densities")}
-          >
+          <Button type="button" variant={activeTab === "densities" ? "primary" : "secondary"} size="sm" data-testid="unit_conversions.tab_densities_btn" onClick={(): void => setActiveTab("densities")}>
             Ingredient Densities ({Object.keys(effectiveDensities).length})
           </Button>
           <input
             type="search"
+            data-testid="unit_conversions.search_input"
             value={searchQuery}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setSearchQuery(e.target.value)}
             placeholder="Filter conversions..."
             style={{
               flex: 1,
               minWidth: 160,
-              padding: "6px 12px",
+              padding: "var(--px-6) var(--px-12)",
               borderRadius: "var(--radius-full)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontSize: "0.875rem"
@@ -248,20 +229,14 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
               <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
                 Base units: ml (volume), g (weight)
               </span>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<PlusIcon width={14} height={14} />}
-                onClick={(): void => {
+              <Button type="button" variant="secondary" size="sm" icon={<PlusIcon width={14} height={14} />} data-testid="unit_conversions.add_unit_btn" onClick={(): void => {
                   setUnitKey("");
                   setUnitLabel("");
                   setUnitFamily("volume");
                   setUnitToBase("");
                   setUnitAliases("");
                   setShowUnitForm(!showUnitForm);
-                }}
-              >
+                }}>
                 Add / Override Unit
               </Button>
             </div>
@@ -273,40 +248,44 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                   background: "var(--surface-alt)",
                   padding: "var(--space-3)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   display: "flex",
                   flexDirection: "column",
                   gap: "var(--space-2)"
                 }}
               >
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--px-140), 1fr))", gap: 8 }}>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Unit Key *</label>
                     <input
                       required
                       type="text"
+                      data-testid="unit_conversions.unit_key_input"
                       value={unitKey}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setUnitKey(e.target.value)}
                       placeholder="e.g. stick, cup, pinch"
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Display Name</label>
                     <input
                       type="text"
+                      data-testid="unit_conversions.unit_label_input"
                       value={unitLabel}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setUnitLabel(e.target.value)}
                       placeholder="e.g. Butter Stick"
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Family</label>
                     <select
+                      data-testid="unit_conversions.unit_family_select"
+                      aria-label="Unit family"
                       value={unitFamily}
                       onChange={(e: ChangeEvent<HTMLSelectElement>): void => setUnitFamily(e.target.value as "volume" | "weight")}
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     >
                       <option value="volume">Volume (base: ml)</option>
                       <option value="weight">Weight (base: g)</option>
@@ -321,10 +300,12 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       type="number"
                       step="any"
                       min="0.0001"
+                      data-testid="unit_conversions.unit_factor_input"
+                      onWheel={(e): void => e.currentTarget.blur()}
                       value={unitToBase}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setUnitToBase(e.target.value)}
                       placeholder={unitFamily === "volume" ? "e.g. 236.588" : "e.g. 28.35"}
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                 </div>
@@ -332,26 +313,18 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                   <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Aliases (comma separated)</label>
                   <input
                     type="text"
+                    data-testid="unit_conversions.unit_aliases_input"
                     value={unitAliases}
                     onChange={(e: ChangeEvent<HTMLInputElement>): void => setUnitAliases(e.target.value)}
                     placeholder="e.g. sticks, butter stick"
-                    style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                    style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                   />
                 </div>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={(): void => setShowUnitForm(false)}
-                  >
+                  <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.unit_cancel_btn" onClick={(): void => setShowUnitForm(false)}>
                     Cancel
                   </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                  >
+                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.unit_save_btn">
                     Save Unit
                   </Button>
                 </div>
@@ -370,9 +343,9 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: 8,
-                      padding: "8px 10px",
+                      padding: "var(--px-8) var(--px-10)",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       background: "var(--surface-alt)"
                     }}
                   >
@@ -381,7 +354,7 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                         <span>{unit.key}</span>
                         <span style={{ fontWeight: 400, color: "var(--muted)" }}>{unit.label}</span>
                         {isOverridden && (
-                          <span style={{ fontSize: "0.7rem", padding: "1px 6px", borderRadius: "var(--radius-full)", background: "var(--accent)", color: "var(--accent-contrast)" }}>
+                          <span style={{ fontSize: "0.7rem", padding: "var(--px-1) var(--px-6)", borderRadius: "var(--radius-full)", background: "var(--accent)", color: "var(--accent-contrast)" }}>
                             Custom / Override
                           </span>
                         )}
@@ -391,24 +364,14 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={(): void => handleEditUnit(unit)}
-                      >
+                      <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.unit_edit_btn" onClick={(): void => handleEditUnit(unit)}>
                         Edit
                       </Button>
                       {isOverridden && unit.isBuiltIn && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={(): void => {
+                        <Button type="button" variant="ghost" size="sm" data-testid="unit_conversions.unit_revert_btn" onClick={(): void => {
                             setConfig(restoreUnitDefault(unit.key));
                             showToast(`Restored default for "${unit.key}"`);
-                          }}
-                        >
+                          }}>
                           Revert
                         </Button>
                       )}
@@ -427,19 +390,13 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
               })}
 
               {config.disabledUnits.length > 0 && (
-                <div style={{ paddingTop: 8, borderTop: "1px solid var(--border)", fontSize: "0.8125rem", color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                <div style={{ paddingTop: 8, borderTop: "var(--px-1) solid var(--border)", fontSize: "0.8125rem", color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                   <span>Removed units:</span>
                   {config.disabledUnits.map((key: string): ReactElement => (
-                    <Button
-                      key={key}
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={(): void => {
+                    <Button key={key} type="button" variant="secondary" size="sm" data-testid="unit_conversions.unit_restore_btn" onClick={(): void => {
                         setConfig(restoreUnitDefault(key));
                         showToast(`Restored unit "${key}"`);
-                      }}
-                    >
+                      }}>
                       Restore {key}
                     </Button>
                   ))}
@@ -456,12 +413,7 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
               <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
                 Density in grams per milliliter (1 US cup = 236.59 ml)
               </span>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<PlusIcon width={14} height={14} />}
-                onClick={(): void => {
+              <Button type="button" variant="secondary" size="sm" icon={<PlusIcon width={14} height={14} />} data-testid="unit_conversions.add_density_btn" onClick={(): void => {
                   setDensityKey("");
                   setDensityName("");
                   setDensityCategory("Custom");
@@ -482,22 +434,23 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                   background: "var(--surface-alt)",
                   padding: "var(--space-3)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   display: "flex",
                   flexDirection: "column",
                   gap: "var(--space-2)"
                 }}
               >
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--px-150), 1fr))", gap: 8 }}>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Ingredient Name *</label>
                     <input
                       required
                       type="text"
+                      data-testid="unit_conversions.density_name_input"
                       value={densityName}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setDensityName(e.target.value)}
                       placeholder="e.g. Matcha Powder"
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                   <div>
@@ -505,21 +458,25 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                     <input
                       required
                       type="number"
-                      step="0.01"
+                      step="any"
                       min="0.05"
+                      data-testid="unit_conversions.density_value_input"
+                      onWheel={(e): void => e.currentTarget.blur()}
                       value={densityValue}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setDensityValue(e.target.value)}
                       placeholder="e.g. 0.42"
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Category</label>
                     <input
                       type="text"
+                      data-testid="unit_conversions.density_category_input"
+                      aria-label="Density category"
                       value={densityCategory}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setDensityCategory(e.target.value)}
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                 </div>
@@ -528,36 +485,30 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Aliases (comma separated)</label>
                     <input
                       type="text"
+                      data-testid="unit_conversions.density_aliases_input"
                       value={densityAliases}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setDensityAliases(e.target.value)}
                       placeholder="e.g. green tea powder"
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Source / Note</label>
                     <input
                       type="text"
+                      data-testid="unit_conversions.density_source_input"
+                      aria-label="Density source"
                       value={densitySource}
                       onChange={(e: ChangeEvent<HTMLInputElement>): void => setDensitySource(e.target.value)}
-                      style={{ width: "100%", padding: "6px 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface)" }}
+                      style={{ width: "100%", padding: "var(--px-6) var(--px-8)", borderRadius: "var(--radius-sm)", border: "var(--px-1) solid var(--border)", background: "var(--surface)" }}
                     />
                   </div>
                 </div>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={(): void => setShowDensityForm(false)}
-                  >
+                  <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.density_cancel_btn" onClick={(): void => setShowDensityForm(false)}>
                     Cancel
                   </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                  >
+                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.density_save_btn">
                     Save Density
                   </Button>
                 </div>
@@ -576,9 +527,9 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: 8,
-                      padding: "8px 10px",
+                      padding: "var(--px-8) var(--px-10)",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       background: "var(--surface-alt)"
                     }}
                   >
@@ -586,7 +537,7 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       <div style={{ fontWeight: 600, fontSize: "0.875rem", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <span>{rec.name}</span>
                         {isOverridden && (
-                          <span style={{ fontSize: "0.7rem", padding: "1px 6px", borderRadius: "var(--radius-full)", background: "var(--accent)", color: "var(--accent-contrast)" }}>
+                          <span style={{ fontSize: "0.7rem", padding: "var(--px-1) var(--px-6)", borderRadius: "var(--radius-full)", background: "var(--accent)", color: "var(--accent-contrast)" }}>
                             Custom / Override
                           </span>
                         )}
@@ -596,24 +547,14 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={(): void => handleEditDensity(key)}
-                      >
+                      <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.density_edit_btn" onClick={(): void => handleEditDensity(key)}>
                         Edit
                       </Button>
                       {isOverridden && key in DENSITY_TABLE && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={(): void => {
+                        <Button type="button" variant="ghost" size="sm" data-testid="unit_conversions.density_revert_btn" onClick={(): void => {
                             setConfig(restoreDensityDefault(key));
                             showToast(`Restored default density for "${rec.name}"`);
-                          }}
-                        >
+                          }}>
                           Revert
                         </Button>
                       )}
@@ -632,19 +573,13 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
               })}
 
               {config.disabledDensities.length > 0 && (
-                <div style={{ paddingTop: 8, borderTop: "1px solid var(--border)", fontSize: "0.8125rem", color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                <div style={{ paddingTop: 8, borderTop: "var(--px-1) solid var(--border)", fontSize: "0.8125rem", color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                   <span>Removed densities:</span>
                   {config.disabledDensities.map((key: string): ReactElement => (
-                    <Button
-                      key={key}
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={(): void => {
+                    <Button key={key} type="button" variant="secondary" size="sm" data-testid="unit_conversions.density_restore_btn" onClick={(): void => {
                         setConfig(restoreDensityDefault(key));
                         showToast(`Restored "${key}"`);
-                      }}
-                    >
+                      }}>
                       Restore {key}
                     </Button>
                   ))}

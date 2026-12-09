@@ -26,7 +26,9 @@ jobs:
 
       - name: Clone ai-dev-tools
         shell: bash
-        run: git clone --depth 1 https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
+        run: |
+          git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" checkout ec16ecaabe532d93129e2e6332d7e21089b81e34
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -368,7 +370,9 @@ jobs:
 
       - name: Clone ai-dev-tools
         shell: bash
-        run: git clone --depth 1 https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
+        run: |
+          git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" checkout ec16ecaabe532d93129e2e6332d7e21089b81e34
 
       - name: Build Bundle, Capture and Sync Screenshots
         run: |

@@ -45,24 +45,28 @@ const NAMED_ENTITY_MAP: Record<string, string> = {
   frac78: "7/8"
 };
 
+function replaceNamedHtmlEntity(match: string, name: string): string {
+  if (name === "amp") return "&";
+  if (name in NAMED_ENTITY_MAP) return NAMED_ENTITY_MAP[name];
+  const lower = name.toLowerCase();
+  return lower in NAMED_ENTITY_MAP ? NAMED_ENTITY_MAP[lower] : match;
+}
+
 /** Decodes numeric, hex, and named HTML entities including double-encoded sequences. */
 export function unescapeHtmlEntities(text: string): string {
-  const decodeOnce = (input: string): string =>
-    input
-      .replace(/&#x([0-9a-fA-F]+);/g, (_m: string, hex: string): string => {
-        const code = parseInt(hex, 16);
-        return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
-      })
-      .replace(/&#(\d+);/g, (_m: string, dec: string): string => {
-        const code = parseInt(dec, 10);
-        return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
-      })
-      .replace(/&([a-zA-Z0-9]+);/g, (match: string, name: string): string => {
-        if (name === "amp") return "&";
-        if (name in NAMED_ENTITY_MAP) return NAMED_ENTITY_MAP[name];
-        const lower = name.toLowerCase();
-        return lower in NAMED_ENTITY_MAP ? NAMED_ENTITY_MAP[lower] : match;
-      });
+  const namedEntityRegex = /&([a-zA-Z0-9]+);/g;
+  const decodeOnce = (input: string): string => {
+    const decodedHex = input.replace(/&#x([0-9a-fA-F]+);/g, (_m: string, hex: string): string => {
+      const code = parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    });
+    const decodedDecimal = decodedHex.replace(/&#(\d+);/g, (_m: string, dec: string): string => {
+      const code = parseInt(dec, 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    });
+    const decodedNamed = decodedDecimal.replace(namedEntityRegex, replaceNamedHtmlEntity);
+    return decodedNamed;
+  };
   return decodeOnce(decodeOnce(text)).replace(/\u00A0/g, " ");
 }
 
@@ -100,9 +104,9 @@ export function parseIsoDuration(duration: string): number {
 }
 
 function isRecipeTypeValue(rawType: unknown): boolean {
-  const checkSingle = (val: unknown): boolean => {
-    if (typeof val !== "string") return false;
-    const normalized = val.trim().toLowerCase();
+  const checkSingle = (candidate: unknown): boolean => {
+    if (typeof candidate !== "string") return false;
+    const normalized = candidate.trim().toLowerCase();
     return (
       normalized === "recipe" ||
       normalized.endsWith("/recipe") ||
@@ -156,12 +160,12 @@ function resolveRefNode(node: unknown, idMap: Map<string, Record<string, unknown
 }
 
 function parseYieldValue(rawYield: unknown): { servings: number; servingsLabel?: string } {
-  const inspectCandidate = (val: unknown): { num: number; label?: string } | null => {
-    if (typeof val === "number" && Number.isFinite(val) && val > 0) {
-      return { num: Math.round(val) };
+  const inspectCandidate = (candidate: unknown): { num: number; label?: string } | null => {
+    if (typeof candidate === "number" && Number.isFinite(candidate) && candidate > 0) {
+      return { num: Math.round(candidate) };
     }
-    if (typeof val === "string") {
-      const cleaned = stripInlineHtml(val);
+    if (typeof candidate === "string") {
+      const cleaned = stripInlineHtml(candidate);
       const match = /\d+/.exec(cleaned);
       if (match) {
         return { num: parseInt(match[0], 10), label: cleaned };
@@ -575,12 +579,8 @@ function escapeControlCharsInsideJsonStrings(raw: string): string {
 function tryParseJsonLdBlock(rawContent: string): unknown | null {
   let cleaned = rawContent.trim();
   if (!cleaned) return null;
-  cleaned = cleaned
-    .replace(/^<!--\s*/, "")
-    .replace(/\s*-->$/, "")
-    .replace(/^<!\[CDATA\[/, "")
-    .replace(/\]\]>$/, "")
-    .trim();
+  cleaned = cleaned.replace(/^<!--\s*/, "").replace(/\s*-->$/, "");
+  cleaned = cleaned.replace(/^<!\[CDATA\[/, "").replace(/\]\]>$/, "").trim();
 
   try {
     return JSON.parse(cleaned) as unknown;

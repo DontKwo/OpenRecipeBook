@@ -180,17 +180,13 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
       <div className={styles.headerRow}>
         <div>
           <h1 className={styles.title}>Ingredient Totals</h1>
-          <p style={{ margin: "4px 0 0 0", color: "var(--muted)", fontSize: "0.9375rem" }}>
+          <p style={{ margin: "var(--px-4) 0 0 0", color: "var(--muted)", fontSize: "0.9375rem" }}>
             Aggregate ingredient quantities across multiple recipes for bulk prep or shopping.
           </p>
         </div>
 
         {selectionItems.length > 0 && onSaveCombo && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={(): void => setShowSaveComboModal(true)}
-          >
+          <Button type="button" variant="secondary" data-testid="totals.save_combo_btn" onClick={(): void => setShowSaveComboModal(true)}>
             Save as Combo
           </Button>
         )}
@@ -209,19 +205,14 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "var(--px-6)",
                   background: "var(--surface-alt)",
-                  padding: "4px 10px",
+                  padding: "var(--px-4) var(--px-10)",
                   borderRadius: "var(--radius-full)",
-                  border: "1px solid var(--border)"
+                  border: "var(--px-1) solid var(--border)"
                 }}
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={(): void => handleApplyCombo(combo)}
-                >
+                <Button type="button" variant="ghost" size="sm" data-testid="totals.apply_combo_btn" onClick={(): void => handleApplyCombo(combo)}>
                   {combo.name} ({combo.entries.length})
                 </Button>
                 {onDeleteCombo && (
@@ -246,39 +237,18 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
           </h2>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
             {selectionItems.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={(): void => setSelectedMultipliers({})}
-              >
+              <Button type="button" variant="ghost" size="sm" data-testid="totals.clear_all_btn" onClick={(): void => setSelectedMultipliers({})}>
                 Clear All
               </Button>
             )}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              icon={<FolderIcon width={14} height={14} />}
-              onClick={(): void => setShowFolderModal(true)}
-            >
+            <Button type="button" variant="secondary" size="sm" icon={<FolderIcon width={14} height={14} />} data-testid="totals.add_folder_btn" onClick={(): void => setShowFolderModal(true)}>
               Add Folder
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={(): void => setShowPicker(!showPicker)}
-            >
+            <Button type="button" variant="secondary" size="sm" data-testid="totals.add_recipe_btn" onClick={(): void => setShowPicker(!showPicker)}>
               <PlusIcon width={14} height={14} /> Add Recipe
             </Button>
             {onOpenUserIngredients && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onOpenUserIngredients}
-              >
+              <Button type="button" variant="secondary" size="sm" data-testid="totals.custom_ingredients_btn" onClick={onOpenUserIngredients}>
                 Custom Ingredients
               </Button>
             )}
@@ -351,13 +321,7 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
               Combined Ingredients ({totalsResult.items.length})
             </h2>
             {onAddTotalsToShoppingList && (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                icon={<ShoppingCartIcon width={15} height={15} />}
-                onClick={handleAddToShoppingList}
-              >
+              <Button type="button" variant="primary" size="sm" icon={<ShoppingCartIcon width={15} height={15} />} data-testid="totals.add_to_shopping_btn" onClick={handleAddToShoppingList}>
                 Add Totals to Shopping List ({totalsResult.items.length})
               </Button>
             )}
@@ -370,16 +334,12 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
 
               return (
                 <div key={traceKey} className={styles.ingredientCard}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "var(--px-8)" }}>
                     <div>
                       <div className={styles.ingredientAmount}>{item.totalDisplay}</div>
                       <div className={styles.ingredientName}>{item.displayName}</div>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={(): void => {
+                    <Button type="button" variant="ghost" size="sm" data-testid="totals.convert_btn" onClick={(): void => {
                         const parsedTotal = parseIngredient(item.totalDisplay.replace("≈", "").trim(), `total-${index}`);
                         const qty = parsedTotal.ingredient.quantity;
                         const totalNumeric = qty ? (qty.kind === "single" ? qty.value : qty.max) : 1;
@@ -388,8 +348,7 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
                           unit: parsedTotal.ingredient.unit || (item.unitFamily === "weight" ? "g" : "cup"),
                           ingredient: item.displayName || parsedTotal.ingredient.name || "ingredient"
                         });
-                      }}
-                    >
+                      }}>
                       <ConvertIcon width={12} height={12} /> Convert
                     </Button>
                   </div>
@@ -399,19 +358,13 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
                   </div>
 
                   {/* Trace Breakdown Toggle */}
-                  <div style={{ marginTop: "4px" }}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={(): void => toggleTrace(traceKey)}
-                      style={{ padding: 0, fontSize: "0.75rem", textDecoration: "underline" }}
-                    >
+                  <div style={{ marginTop: "var(--px-4)" }}>
+                    <Button type="button" variant="ghost" size="sm" data-testid="totals.toggle_trace_btn" onClick={(): void => toggleTrace(traceKey)} style={{ padding: 0, fontSize: "0.75rem", textDecoration: "underline" }}>
                       {isTraceOpen ? "Hide Breakdown" : "View Breakdown"}
                     </Button>
 
                     {isTraceOpen && (
-                      <ul style={{ margin: "4px 0 0 0", paddingLeft: "16px", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                      <ul style={{ margin: "var(--px-4) 0 0 0", paddingLeft: "var(--px-16)", fontSize: "0.8125rem", color: "var(--muted)" }}>
                         {item.traces.map((trace, traceIndex) => (
                           <li key={traceIndex}>
                             <strong>{trace.recipeTitle}</strong>: {trace.scaledQuantityText}
@@ -427,11 +380,11 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
 
           {/* Also Needed */}
           {totalsResult.alsoNeeded.length > 0 && (
-            <div style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border)" }}>
-              <h3 style={{ fontSize: "0.875rem", color: "var(--muted)", textTransform: "uppercase", margin: "0 0 8px 0" }}>
+            <div style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "var(--px-1) solid var(--border)" }}>
+              <h3 style={{ fontSize: "0.875rem", color: "var(--muted)", textTransform: "uppercase", margin: "0 0 var(--px-8) 0" }}>
                 Also Needed (Unscaled items)
               </h3>
-              <ul style={{ margin: 0, paddingLeft: "20px", color: "var(--text)", fontSize: "0.875rem" }}>
+              <ul style={{ margin: 0, paddingLeft: "var(--px-20)", color: "var(--text)", fontSize: "0.875rem" }}>
                 {totalsResult.alsoNeeded.map((item, index) => (
                   <li key={index}>
                     {item.name}
@@ -458,30 +411,23 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
             type="text"
             autoFocus
             required
+            data-testid="totals.combo_name_input"
             value={newComboName}
             onChange={(e): void => setNewComboName(e.target.value)}
             placeholder="e.g. Sunday Meal Prep, Taco Night..."
             style={{
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-sm)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)"
             }}
           />
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={(): void => setShowSaveComboModal(false)}
-            >
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--px-8)" }}>
+            <Button type="button" variant="secondary" data-testid="totals.combo_cancel_btn" onClick={(): void => setShowSaveComboModal(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!newComboName.trim()}
-            >
+            <Button type="submit" variant="primary" data-testid="totals.combo_save_btn" disabled={!newComboName.trim()}>
               Save Combo
             </Button>
           </div>
@@ -495,12 +441,12 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
           onClose={(): void => setShowFolderModal(false)}
           title="Add Folder to Totals"
         >
-          <p style={{ color: "var(--muted)", margin: "0 0 12px 0", fontSize: "0.875rem" }}>
+          <p style={{ color: "var(--muted)", margin: "0 0 var(--px-12) 0", fontSize: "0.875rem" }}>
             Select a folder to aggregate all its recipes without duplicate additions.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "320px", overflowY: "auto", padding: "4px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-8)", maxHeight: "var(--px-320)", overflowY: "auto", padding: "var(--px-4)" }}>
             {collections.length === 0 ? (
-              <p style={{ color: "var(--muted)", textAlign: "center", margin: "16px 0" }}>No folders created yet.</p>
+              <p style={{ color: "var(--muted)", textAlign: "center", margin: "var(--px-16) 0" }}>No folders created yet.</p>
             ) : (
               collections.map((col) => {
                 const count = recipes.filter((r) => r.collectionIds?.includes(col.id)).length;
@@ -508,20 +454,21 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
                   <button
                     key={col.id}
                     type="button"
+                    data-testid="totals.folder_row_btn"
                     onClick={(): void => handleAddFolder(col.id)}
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      padding: "10px 14px",
+                      padding: "var(--px-10) var(--px-14)",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       background: "var(--surface-alt)",
                       cursor: "pointer",
                       textAlign: "left"
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "var(--px-10)" }}>
                       <FolderIcon width={18} height={18} style={{ color: "var(--accent)" }} />
                       <div>
                         <div style={{ fontWeight: 600, color: "var(--text)" }}>{col.name}</div>
@@ -534,12 +481,8 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
               })
             )}
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={(): void => setShowFolderModal(false)}
-            >
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "var(--px-16)" }}>
+            <Button type="button" variant="ghost" data-testid="totals.folder_cancel_btn" onClick={(): void => setShowFolderModal(false)}>
               Cancel
             </Button>
           </div>

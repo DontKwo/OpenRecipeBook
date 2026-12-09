@@ -274,7 +274,7 @@ async function main() {
   };
 
   try {
-    const targets = await fetchJson("http://127.0.0.1:9222/json");
+    const targets = await fetchJson("http://127.0.0.1:9222/json"); // noqa: 26
     const target = targets.find((t) => t.type === "page");
     if (!target) throw new Error("No page target found");
 

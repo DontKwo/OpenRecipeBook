@@ -173,54 +173,38 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
           <input
             type="search"
+            data-testid="ingredients.search_input"
             value={searchQuery}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setSearchQuery(e.target.value)}
             placeholder="Search ingredients & aliases..."
             style={{
               flex: 1,
-              minWidth: "180px",
-              padding: "8px 12px",
+              minWidth: "var(--px-180)",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-full)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)"
             }}
           />
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            data-testid="ingredients-add-btn"
-            onClick={(): void => setShowAddForm(!showAddForm)}
-          >
+          <Button type="button" variant="primary" size="sm" data-testid="ingredients.add_btn" onClick={(): void => setShowAddForm(!showAddForm)}>
             <PlusIcon width={14} height={14} /> Add Ingredient
           </Button>
 
-          <Button
-            type="button"
-            variant={onlyWithSubs ? "primary" : "secondary"}
-            size="sm"
-            onClick={(): void => setOnlyWithSubs(!onlyWithSubs)}
-          >
+          <Button type="button" variant={onlyWithSubs ? "primary" : "secondary"} size="sm" data-testid="ingredients.filter_subs_btn" onClick={(): void => setOnlyWithSubs(!onlyWithSubs)}>
             {onlyWithSubs ? "All Ingredients" : "Has Substitutions"}
           </Button>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            data-testid="ingredients-export-btn"
-            icon={<DownloadIcon width={15} height={15} />}
-            onClick={(): void => {
+          <Button type="button" variant="secondary" size="sm" data-testid="ingredients.export_btn" icon={<DownloadIcon width={15} height={15} />} onClick={(): void => {
               void handleExportJson();
-            }}
-          >
+            }}>
             Export JSON
           </Button>
 
           <input
             ref={importInputRef}
-            data-testid="ingredients-import-input"
+            data-testid="ingredients.import_input"
+            aria-label="Import custom ingredients JSON"
             type="file"
             accept=".json,application/json"
             onChange={(e): void => {
@@ -228,14 +212,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
             }}
             style={{ display: "none" }}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            data-testid="ingredients-import-btn"
-            icon={<UploadIcon width={15} height={15} />}
-            onClick={(): void => importInputRef.current?.click()}
-          >
+          <Button type="button" variant="secondary" size="sm" data-testid="ingredients.import_btn" icon={<UploadIcon width={15} height={15} />} onClick={(): void => importInputRef.current?.click()}>
             Import JSON
           </Button>
         </div>
@@ -244,12 +221,12 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
           <div
             data-testid="ingredients-status-banner"
             style={{
-              padding: "8px 12px",
+              padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-sm)",
               fontSize: "0.8125rem",
               background: ioStatus.kind === "error" ? "rgba(184, 76, 42, 0.14)" : "rgba(46, 125, 50, 0.12)",
-              color: ioStatus.kind === "error" ? "#b84c2a" : "#2e7d32",
-              border: `1px solid ${ioStatus.kind === "error" ? "#b84c2a" : "#2e7d32"}`
+              color: ioStatus.kind === "error" ? "var(--hex-b84c2a)" : "var(--hex-2e7d32)",
+              border: `var(--px-1) solid ${ioStatus.kind === "error" ? "var(--hex-b84c2a)" : "var(--hex-2e7d32)"}`
             }}
           >
             {ioStatus.text}
@@ -280,15 +257,15 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 <input
                   required
                   type="text"
-                  data-testid="ingredient-name-input"
+                  data-testid="ingredients.name_input"
                   value={name}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.target.value)}
                   placeholder="e.g. oat milk"
                   style={{
                     width: "100%",
-                    padding: "6px 8px",
+                    padding: "var(--px-6) var(--px-8)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -300,14 +277,15 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  data-testid="ingredients.aisle_input"
                   value={aisle}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setAisle(e.target.value)}
                   placeholder="e.g. Dairy / Plant Milk"
                   style={{
                     width: "100%",
-                    padding: "6px 8px",
+                    padding: "var(--px-6) var(--px-8)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -320,14 +298,15 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
               </label>
               <input
                 type="text"
+                data-testid="ingredients.aliases_input"
                 value={aliases}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setAliases(e.target.value)}
                 placeholder="e.g. oatmilk, barista oat milk"
                 style={{
                   width: "100%",
-                  padding: "6px 8px",
+                  padding: "var(--px-6) var(--px-8)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -339,13 +318,15 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                   Unit Family
                 </label>
                 <select
+                  data-testid="ingredients.unit_family_select"
+                  aria-label="Ingredient unit family"
                   value={unitFamily}
                   onChange={(e: ChangeEvent<HTMLSelectElement>): void => setUnitFamily(e.target.value as UnitFamily)}
                   style={{
                     width: "100%",
-                    padding: "6px 8px",
+                    padding: "var(--px-6) var(--px-8)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -361,15 +342,17 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 </label>
                 <input
                   type="number"
-                  step="0.01"
+                  step="any"
+                  data-testid="ingredients.density_input"
+                  onWheel={(e): void => e.currentTarget.blur()}
                   value={gramsPerMl}
                   onChange={(e: ChangeEvent<HTMLInputElement>): void => setGramsPerMl(e.target.value)}
                   placeholder="e.g. 1.03"
                   style={{
                     width: "100%",
-                    padding: "6px 8px",
+                    padding: "var(--px-6) var(--px-8)",
                     borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -377,20 +360,10 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
               </div>
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)" }}>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={(): void => setShowAddForm(false)}
-              >
+              <Button type="button" variant="secondary" size="sm" data-testid="ingredients.cancel_btn" onClick={(): void => setShowAddForm(false)}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                data-testid="ingredient-save-btn"
-              >
+              <Button type="submit" variant="primary" size="sm" data-testid="ingredients.save_btn">
                 Save Ingredient
               </Button>
             </div>
@@ -398,7 +371,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
         )}
 
         {/* List of Ingredients */}
-        <div style={{ maxHeight: "360px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div style={{ maxHeight: "var(--px-360)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
           {filtered.map((item: DictionaryIngredient): ReactElement => {
             const subs = item.substitutions && item.substitutions.length > 0
               ? item.substitutions
@@ -411,9 +384,9 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: isExpanded ? "var(--surface-alt)" : "var(--surface)",
                   fontSize: "0.875rem"
                 }}
@@ -428,7 +401,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                             fontSize: "0.75rem",
                             background: "var(--accent)",
                             color: "var(--accent-contrast)",
-                            padding: "1px 6px",
+                            padding: "var(--px-1) var(--px-6)",
                             borderRadius: "var(--radius-full)"
                           }}
                         >
@@ -446,12 +419,13 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                     {subs.length > 0 && (
                       <button
                         type="button"
+                        data-testid="ingredients.subs_toggle_btn"
                         onClick={(): void => setExpandedSubId(isExpanded ? null : item.id)}
                         style={{
                           background: "var(--surface)",
-                          border: "1px solid var(--border)",
+                          border: "var(--px-1) solid var(--border)",
                           borderRadius: "var(--radius-full)",
-                          padding: "3px 10px",
+                          padding: "var(--px-3) var(--px-10)",
                           fontSize: "0.75rem",
                           cursor: "pointer",
                           color: "var(--accent)",
@@ -482,7 +456,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                       padding: 8,
                       background: "var(--surface)",
                       borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--border)",
+                      border: "var(--px-1) solid var(--border)",
                       display: "flex",
                       flexDirection: "column",
                       gap: 6
@@ -495,10 +469,10 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                       <div
                         key={idx}
                         style={{
-                          padding: "6px 8px",
+                          padding: "var(--px-6) var(--px-8)",
                           background: "var(--surface-alt)",
                           borderRadius: "var(--radius-sm)",
-                          border: "1px solid var(--border)",
+                          border: "var(--px-1) solid var(--border)",
                           fontSize: "0.75rem",
                           display: "flex",
                           flexDirection: "column",
@@ -510,10 +484,10 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                           <span
                             style={{
                               fontWeight: 700,
-                              padding: "1px 6px",
+                              padding: "var(--px-1) var(--px-6)",
                               borderRadius: 4,
-                              background: s.qualityGrade.startsWith("A") ? "#e8f5e9" : "#fff3e0",
-                              color: s.qualityGrade.startsWith("A") ? "#2e7d32" : "#b26a00"
+                              background: s.qualityGrade.startsWith("A") ? "var(--hex-e8f5e9)" : "var(--hex-fff3e0)",
+                              color: s.qualityGrade.startsWith("A") ? "var(--hex-2e7d32)" : "var(--hex-b26a00)"
                             }}
                           >
                             Grade {s.qualityGrade} ({s.ratio}x ratio)

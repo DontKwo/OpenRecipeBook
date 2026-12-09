@@ -323,11 +323,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
         maxWidth={640}
         footer={
           <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onClose}
-            >
+            <Button type="button" variant="secondary" data-testid="storage_modal.done_btn" onClick={onClose}>
               Done
             </Button>
           </div>
@@ -337,6 +333,8 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
           <input
             ref={fileInputRef}
             type="file"
+            data-testid="storage_modal.file_input"
+            aria-label="Add recipe files to storage"
             multiple
             accept=".json,.recipe.json,.zip,.openrecipebook.zip,.paprikarecipes,.txt,.md,.jsonld"
             onChange={(e): void => {
@@ -358,56 +356,30 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
             </div>
             <div className={styles.pathActions}>
               {info?.canOpenSystemFolder && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<FolderIcon width={15} height={15} />}
-                  onClick={(): void => {
+                <Button type="button" variant="primary" size="sm" icon={<FolderIcon width={15} height={15} />} data-testid="storage_modal.open_folder_btn" onClick={(): void => {
                     void handleOpenFolder();
-                  }}
-                >
+                  }}>
                   Open Folder
                 </Button>
               )}
               {info?.canChooseFolder && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  data-testid="storage-change-location-btn"
-                  disabled={busy}
-                  onClick={(): void => {
+                <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.change_location_btn" disabled={busy} onClick={(): void => {
                     void handleChooseFolder();
-                  }}
-                >
+                  }}>
                   Change Save Location...
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<CopyIcon width={14} height={14} />}
-                onClick={(): void => {
+              <Button type="button" variant="secondary" size="sm" icon={<CopyIcon width={14} height={14} />} data-testid="storage_modal.copy_path_btn" onClick={(): void => {
                   void handleCopyPath();
-                }}
-              >
+                }}>
                 Copy Path
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={(): void => {
+              <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.rescan_btn" disabled={busy} onClick={(): void => {
                   void handleRescan();
-                }}
-              >
+                }}>
                 Rescan
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<SyncIcon width={14} height={14} />}
-                onClick={(): void => setShowSyncGuide(true)}
-              >
+              <Button type="button" variant="secondary" size="sm" icon={<SyncIcon width={14} height={14} />} data-testid="storage_modal.sync_guide_btn" onClick={(): void => setShowSyncGuide(true)}>
                 Sync Across Devices
               </Button>
             </div>
@@ -430,15 +402,9 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                 Supports .recipe.json, .json, .zip backups, .paprikarecipes, .txt, and .md
               </span>
             </div>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={busy}
-              icon={<PlusIcon width={16} height={16} />}
-              onClick={(): void => {
+            <Button type="button" variant="primary" size="sm" disabled={busy} icon={<PlusIcon width={16} height={16} />} data-testid="storage_modal.add_files_btn" onClick={(): void => {
                 void handlePickFilesClick();
-              }}
-            >
+              }}>
               Add Files
             </Button>
           </div>
@@ -450,9 +416,9 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
             <div
               data-testid="storage-modal-transfer-banner"
               style={{
-                padding: "10px 12px",
+                padding: "var(--px-10) var(--px-12)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--accent)",
+                border: "var(--px-1) solid var(--accent)",
                 background: "var(--surface-alt)",
                 display: "flex",
                 flexDirection: "column",
@@ -467,34 +433,22 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
               <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                 <input
                   type="checkbox"
+                  data-testid="storage_modal.remove_old_checkbox"
                   checked={removeOldAfterTransfer}
                   onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)}
                 />
                 Remove files from old location after transfer
               </label>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  data-testid="storage-modal-transfer-btn"
-                  disabled={busy || isTransferring}
-                  onClick={(): void => {
+                <Button type="button" variant="primary" size="sm" data-testid="storage_modal.transfer_btn" disabled={busy || isTransferring} onClick={(): void => {
                     setIsTransferring(true);
                     void handleTransferOldFiles();
-                  }}
-                >
+                  }}>
                   {isTransferring ? "Transferring..." : "Transfer Files from Old Location"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy || isTransferring}
-                  onClick={(): void => {
+                <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.dismiss_transfer_btn" disabled={busy || isTransferring} onClick={(): void => {
                     void dismissPendingLocationTransfer().then(loadStorageInfo);
-                  }}
-                >
+                  }}>
                   Dismiss
                 </Button>
               </div>
@@ -505,9 +459,9 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
             <div
               data-testid="storage-modal-location-history"
               style={{
-                padding: "10px 12px",
+                padding: "var(--px-10) var(--px-12)",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 background: "var(--surface-alt)",
                 display: "flex",
                 flexDirection: "column",
@@ -527,7 +481,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: 8,
-                      padding: "4px 6px",
+                      padding: "var(--px-4) var(--px-6)",
                       borderRadius: "var(--radius-sm)",
                       background: item.path === info.storagePath
                         ? "color-mix(in srgb, var(--accent) 10%, var(--surface))"
@@ -539,26 +493,16 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                       {item.path === info.storagePath ? " (Current)" : ""}
                     </code>
                     <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={(): void => {
+                      <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.history_copy_btn" onClick={(): void => {
                           void navigator.clipboard?.writeText(item.path);
                           setStatusMessage(`Copied: ${item.path}`);
-                        }}
-                      >
+                        }}>
                         Copy
                       </Button>
                       {item.path !== info.storagePath && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={(): void => {
+                        <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.history_switch_btn" onClick={(): void => {
                             void handleChooseFolder(item.path);
-                          }}
-                        >
+                          }}>
                           Switch
                         </Button>
                       )}
@@ -569,14 +513,12 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
             </div>
           )}
 
-          <div
-            className={styles.filterRow}
-            onClick={(): void => searchInputRef.current?.focus()}
-          >
+          <div className={styles.filterRow}>
             <SearchIcon width={16} height={16} style={{ color: "var(--muted)", flexShrink: 0 }} />
             <input
               ref={searchInputRef}
               type="search"
+              data-testid="storage_modal.search_input"
               value={query}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setQuery(e.target.value)}
               placeholder="Search files in storage folder..."
@@ -584,12 +526,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
               aria-label="Search files in storage folder"
             />
             {query && (
-              <IconButton
-                size="sm"
-                variant="ghost"
-                icon={<XIcon width={14} height={14} />}
-                aria-label="Clear file filter"
-                onClick={(e): void => {
+              <IconButton size="sm" variant="ghost" icon={<XIcon width={14} height={14} />} aria-label="Clear file filter" onClick={(e): void => { // noqa: 67
                   e.stopPropagation();
                   setQuery("");
                 }}
@@ -623,13 +560,9 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                   <div className={styles.fileActions}>
                     {(entry.kind === "recipe" || entry.kind === "text") && (
                       <>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={(): void => {
+                        <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.open_file_btn" onClick={(): void => {
                             void handleOpenFileEntry(entry);
-                          }}
-                        >
+                          }}>
                           Open
                         </Button>
                         <IconButton

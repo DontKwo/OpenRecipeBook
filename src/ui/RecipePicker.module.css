@@ -3,7 +3,7 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  max-height: 480px;
+  max-height: var(--px-480);
   box-sizing: border-box;
 }
 
@@ -12,19 +12,19 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
   background-color: var(--surface);
   margin-bottom: var(--space-3);
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--px-44);
   box-sizing: border-box;
 }
 
 .searchBox:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  box-shadow: 0 0 0 var(--px-2) color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .searchInput {
@@ -49,7 +49,7 @@
   flex-direction: column;
   gap: var(--space-1);
   overflow-y: auto;
-  max-height: 380px;
+  max-height: var(--px-380);
   padding-right: var(--space-1);
 }
 
@@ -59,12 +59,12 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid transparent;
+  border: var(--px-1) solid transparent;
   background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  min-height: 48px;
+  min-height: var(--px-48);
   width: 100%;
 }
 
@@ -75,8 +75,8 @@
 }
 
 .thumbnail {
-  width: 40px;
-  height: 40px;
+  width: var(--px-40);
+  height: var(--px-40);
   border-radius: var(--radius-sm);
   object-fit: cover;
   background-color: var(--surface-alt);
@@ -116,7 +116,7 @@
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px dashed var(--accent);
+  border: var(--px-1) dashed var(--accent);
   background-color: var(--surface-alt);
   color: var(--accent);
   font-weight: 500;
@@ -128,5 +128,5 @@
 
 .customMealRow:hover,
 .selectedCustomMeal {
-  background-color: rgba(184, 76, 42, 0.1);
+  background-color: var(--rgb-184-76-42-a01);
 }

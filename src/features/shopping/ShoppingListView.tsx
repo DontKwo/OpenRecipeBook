@@ -280,11 +280,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
     return (
       <div className={styles.emptyState}>
         <h2>No Shopping Lists</h2>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={(): void => onCreateList("Weekly Groceries")}
-        >
+        <Button type="button" variant="primary" data-testid="shopping.create_first_list_btn" onClick={(): void => onCreateList("Weekly Groceries")}>
           Create First List
         </Button>
       </div>
@@ -296,11 +292,12 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
 
   return (
     <div className={styles.container}>
-      {/* Top Header Row (single row, never wraps at 360px) */}
+      {/* Top Header Row (single row, never wraps on narrow screens) */}
       <div className={styles.headerRow}>
         <div className={styles.titleArea}>
           <select
             className={styles.titleSelect}
+            data-testid="shopping.list_select"
             value={currentList.id}
             onChange={(e: ChangeEvent<HTMLSelectElement>): void => setActiveListId(e.target.value)}
             aria-label="Select shopping list"
@@ -314,22 +311,12 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
         </div>
 
         <div className={styles.headerActions}>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={(): void => setShowNewListModal(true)}
-          >
+          <Button type="button" variant="secondary" size="sm" data-testid="shopping.new_list_btn" onClick={(): void => setShowNewListModal(true)}>
             <PlusIcon width={14} height={14} /> New
           </Button>
 
           {checkedCount > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleClearChecked}
-            >
+            <Button type="button" variant="secondary" size="sm" data-testid="shopping.clear_checked_btn" onClick={handleClearChecked}>
               Clear Checked ({checkedCount})
             </Button>
           )}
@@ -389,15 +376,12 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
         <input
           type="text"
           className={styles.addInput}
+          data-testid="shopping.add_item_input"
           placeholder="Add grocery item (e.g. 2 gal whole milk)..."
           value={newItemText}
           onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewItemText(e.target.value)}
         />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!newItemText.trim()}
-        >
+        <Button type="submit" variant="primary" data-testid="shopping.add_item_btn" disabled={!newItemText.trim()}>
           Add
         </Button>
       </form>
@@ -411,6 +395,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
             <input
               type="search"
               className={styles.searchInput}
+              data-testid="shopping.filter_items_input"
               placeholder="Filter items..."
               value={itemFilterQuery}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setItemFilterQuery(e.target.value)}
@@ -429,14 +414,9 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
               <h2 className={styles.aisleTitle}>
                 {aisle} ({items.length})
               </h2>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={(e: MouseEvent<HTMLButtonElement>): void =>
+              <Button type="button" variant="ghost" size="sm" data-testid="shopping.toggle_aisle_btn" onClick={(e: MouseEvent<HTMLButtonElement>): void =>
                   handleToggleAisleItems(aisle, !allAisleChecked, e)
-                }
-              >
+                }>
                 {allAisleChecked ? "Uncheck all" : "Check all"}
               </Button>
             </div>
@@ -449,6 +429,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
                   <input
                     type="checkbox"
                     className={styles.itemCheckbox}
+                    data-testid="shopping.item_checkbox"
                     checked={item.checked}
                     onChange={(): void => handleToggleItem(item.id)}
                     aria-label={`Mark ${item.text} as completed`}
@@ -457,16 +438,18 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
                   {isEditing ? (
                     <form
                       onSubmit={(e: FormEvent): void => handleSaveInlineEdit(item.id, e)}
-                      style={{ display: "flex", gap: "4px", flex: 1 }}
+                      style={{ display: "flex", gap: "var(--px-4)", flex: 1 }}
                     >
                       <input
                         type="text"
                         autoFocus
+                        data-testid="shopping.edit_item_input"
+                        aria-label="Edit shopping list item"
                         value={editingText}
                         onChange={(e: ChangeEvent<HTMLInputElement>): void => setEditingText(e.target.value)}
                         onBlur={(): void => handleSaveInlineEdit(item.id)}
                         className={styles.addInput}
-                        style={{ padding: "4px 8px", fontSize: "0.9375rem" }}
+                        style={{ padding: "var(--px-4) var(--px-8)", fontSize: "0.9375rem" }}
                       />
                       <IconButton
                         icon={<CheckIcon width={14} height={14} />}
@@ -476,13 +459,16 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
                       />
                     </form>
                   ) : (
-                    <span
+                    <button
+                      type="button"
+                      data-testid="shopping.item_text_btn"
                       className={item.checked ? styles.itemTextChecked : styles.itemText}
                       onClick={(): void => handleToggleItem(item.id)}
                       onDoubleClick={(): void => handleStartInlineEdit(item)}
+                      style={{ background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer", font: "inherit" }}
                     >
                       {item.text}
-                    </span>
+                    </button>
                   )}
 
                   <div className={styles.itemActions}>
@@ -540,13 +526,13 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
         <div
           style={{
             marginTop: "var(--space-6)",
-            border: "1px solid var(--border)",
+            border: "var(--px-1) solid var(--border)",
             borderRadius: "var(--radius-md)",
             background: "var(--surface-alt)",
             padding: "var(--space-4)"
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--px-8)" }}>
             <h3 style={{ margin: 0, fontSize: "0.9375rem", fontWeight: 700, color: "var(--muted)" }}>
               Pantry Staples &bull; Already Have ({pantryItems.length})
             </h3>
@@ -555,7 +541,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
             </span>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
             {pantryItems.map((item) => (
               <div
                 key={item.id}
@@ -563,23 +549,17 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  padding: "6px 10px",
+                  padding: "var(--px-6) var(--px-10)",
                   background: "var(--surface)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)"
+                  border: "var(--px-1) solid var(--border)"
                 }}
               >
                 <span style={{ color: "var(--muted)", textDecoration: "line-through", fontSize: "0.875rem" }}>
                   {item.text}
                 </span>
-                <div style={{ display: "flex", gap: "4px" }}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    style={{ fontSize: "0.75rem", padding: "2px 8px" }}
-                    onClick={(): void => handleTogglePantry(item.id)}
-                  >
+                <div style={{ display: "flex", gap: "var(--px-4)" }}>
+                  <Button type="button" variant="ghost" size="sm" data-testid="shopping.need_to_buy_btn" style={{ fontSize: "0.75rem", padding: "var(--px-2) var(--px-8)" }} onClick={(): void => handleTogglePantry(item.id)}>
                     Need to Buy &uarr;
                   </Button>
                   <IconButton
@@ -608,23 +588,16 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
             autoFocus
             required
             className={styles.addInput}
+            data-testid="shopping.new_list_name_input"
             value={newListName}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewListName(e.target.value)}
             placeholder="e.g. Costco, Farmer's Market..."
           />
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)" }}>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={(): void => setShowNewListModal(false)}
-            >
+            <Button type="button" variant="secondary" data-testid="shopping.new_list_cancel_btn" onClick={(): void => setShowNewListModal(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!newListName.trim()}
-            >
+            <Button type="submit" variant="primary" data-testid="shopping.new_list_create_btn" disabled={!newListName.trim()}>
               Create
             </Button>
           </div>
@@ -647,20 +620,17 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
             <input
               type="text"
               className={styles.addInput}
+              data-testid="shopping.custom_aisle_input"
               value={customAisleInput}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setCustomAisleInput(e.target.value)}
               placeholder="Add custom aisle name..."
             />
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={!customAisleInput.trim()}
-            >
+            <Button type="submit" variant="secondary" data-testid="shopping.add_custom_aisle_btn" disabled={!customAisleInput.trim()}>
               Add
             </Button>
           </form>
 
-          <div style={{ maxHeight: "300px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div style={{ maxHeight: "var(--px-300)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-4)" }}>
             {orderedAisleList.map((aisle, idx) => (
               <div
                 key={aisle}
@@ -668,14 +638,14 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  padding: "6px 10px",
+                  padding: "var(--px-6) var(--px-10)",
                   background: "var(--surface-alt)",
                   borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)"
+                  border: "var(--px-1) solid var(--border)"
                 }}
               >
                 <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>{aisle}</span>
-                <div style={{ display: "flex", gap: "2px" }}>
+                <div style={{ display: "flex", gap: "var(--px-2)" }}>
                   <IconButton
                     icon={<ChevronUp width={14} height={14} />}
                     aria-label={`Move ${aisle} up`}
@@ -696,19 +666,10 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "var(--space-2)" }}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={(): void => setShowResetAisleConfirm(true)}
-            >
+            <Button type="button" variant="ghost" size="sm" data-testid="shopping.reset_aisles_btn" onClick={(): void => setShowResetAisleConfirm(true)}>
               Reset to Default
             </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={(): void => setShowAisleModal(false)}
-            >
+            <Button type="button" variant="primary" data-testid="shopping.aisles_done_btn" onClick={(): void => setShowAisleModal(false)}>
               Done
             </Button>
           </div>
@@ -722,18 +683,13 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
         onClose={(): void => setAislePickerItem(null)}
         maxWidth={400}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "300px", overflowY: "auto" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-6)", maxHeight: "var(--px-300)", overflowY: "auto" }}>
           {orderedAisleList.map((a) => (
-            <Button
-              key={a}
-              type="button"
-              variant={aislePickerItem?.aisle === a ? "primary" : "secondary"}
-              onClick={(): void => {
+            <Button key={a} type="button" variant={aislePickerItem?.aisle === a ? "primary" : "secondary"} data-testid="shopping.pick_aisle_btn" onClick={(): void => {
                 if (aislePickerItem) {
                   handleChangeItemAisle(aislePickerItem.id, a);
                 }
-              }}
-            >
+              }}>
               {a}
             </Button>
           ))}

@@ -2,10 +2,10 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 1400px;
+  max-width: var(--px-1400);
   margin: 0 auto;
   padding: var(--space-4);
-  padding-bottom: calc(108px + var(--safe-bottom, 0px));
+  padding-bottom: calc(var(--px-108) + var(--safe-bottom, var(--px-0)));
   box-sizing: border-box;
   gap: var(--space-4);
 }
@@ -63,8 +63,8 @@
 
 @media (max-width: 899px) {
   .weekGrid {
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
-    min-width: calc(7 * 140px);
+    grid-template-columns: repeat(7, minmax(var(--px-140), 1fr));
+    min-width: calc(7 * var(--px-140));
   }
 
   .stickySlotColumn {
@@ -74,7 +74,7 @@
     background: var(--surface);
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--border);
+    border-right: var(--px-1) solid var(--border);
   }
 }
 
@@ -82,10 +82,10 @@
   display: flex;
   flex-direction: column;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  min-height: 520px;
+  min-height: var(--px-520);
   scroll-snap-align: start;
   box-shadow: var(--shadow-sm);
   transition: border-color var(--duration-fast);
@@ -99,9 +99,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: var(--px-8) var(--px-12);
   background-color: var(--surface-alt);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--px-1) solid var(--border);
 }
 
 .dayName {
@@ -116,21 +116,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--px-28);
+  height: var(--px-28);
   border-radius: var(--radius-full);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
 }
 
 .dateBadgeToday {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--hex-ffffff);
   border-color: var(--accent);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--px-2) var(--px-6) var(--black-a02);
 }
 
 .todayHeader {
@@ -149,19 +149,19 @@
 .slotBox {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px;
+  gap: var(--px-6);
+  padding: var(--px-6);
   border-radius: var(--radius-md);
   background-color: var(--surface-alt);
-  border: 1px solid transparent;
+  border: var(--px-1) solid transparent;
   transition: all var(--duration-fast);
 }
 
 .slotHeaderRow {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 2px;
+  gap: var(--px-6);
+  padding: var(--px-2) var(--px-2);
 }
 
 .slotIconBadge {
@@ -170,7 +170,7 @@
 }
 
 .slotLabel {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 700;
@@ -180,21 +180,20 @@
 .mealCard {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--px-8);
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
-  padding: 6px 8px;
+  padding: var(--px-6) var(--px-8);
   cursor: grab;
-  user-select: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 var(--px-1) var(--px-3) var(--black-a005);
   transition: transform var(--duration-fast), border-color var(--duration-fast), box-shadow var(--duration-fast);
   overflow: hidden;
 }
 
 .mealCard:hover {
   border-color: var(--accent);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 var(--px-4) var(--px-10) var(--black-a008);
 }
 
 .mealCard:active {
@@ -202,8 +201,8 @@
 }
 
 .mealThumb {
-  width: 42px;
-  height: 42px;
+  width: var(--px-42);
+  height: var(--px-42);
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
@@ -211,8 +210,8 @@
 }
 
 .mealThumbFallback {
-  width: 42px;
-  height: 42px;
+  width: var(--px-42);
+  height: var(--px-42);
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--surface-alt) 0%, color-mix(in srgb, var(--accent) 15%, var(--surface)) 100%);
   display: flex;
@@ -220,13 +219,13 @@
   justify-content: center;
   font-size: 1.125rem;
   flex-shrink: 0;
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
 }
 
 .mealInfo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--px-2);
   flex: 1;
   min-width: 0;
 }
@@ -246,21 +245,21 @@
 .mealMeta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--px-4);
   flex-wrap: wrap;
 }
 
 .multiplierBadge {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent);
   background-color: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: var(--radius-full);
-  padding: 1px 6px;
+  padding: var(--px-1) var(--px-6);
 }
 
 .timeBadge {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--muted);
   font-weight: 500;
 }
@@ -269,10 +268,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 6px;
+  gap: var(--px-4);
+  padding: var(--px-6);
   background: var(--surface);
-  border: 1px dashed var(--border);
+  border: var(--px-1) dashed var(--border);
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: 0.75rem;
@@ -298,11 +297,11 @@
   display: flex;
   flex-direction: column;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--px-1) solid var(--border);
   border-radius: var(--radius-md);
-  min-height: 100px;
+  min-height: var(--px-100);
   padding: var(--space-2);
-  gap: 4px;
+  gap: var(--px-4);
   cursor: pointer;
   transition: border-color var(--duration-fast);
 }
@@ -313,7 +312,7 @@
 
 .monthCellToday {
   border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  outline: var(--px-2) solid var(--accent);
 }
 
 .monthCellHeader {
@@ -325,8 +324,8 @@
 .monthDateBadge {
   font-weight: 700;
   font-size: 0.8125rem;
-  width: 24px;
-  height: 24px;
+  width: var(--px-24);
+  height: var(--px-24);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -335,17 +334,17 @@
 
 .monthDateBadgeToday {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--hex-ffffff);
 }
 
 .monthMealDot {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
+  gap: var(--px-4);
+  padding: var(--px-2) var(--px-6);
   border-radius: var(--radius-full);
   background-color: var(--surface-alt);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -355,11 +354,11 @@
 .mealCardDragging {
   opacity: 0.35;
   transform: scale(0.96);
-  border: 1px dashed var(--accent);
+  border: var(--px-1) dashed var(--accent);
 }
 
 .slotBoxDropTarget {
   border-color: var(--accent) !important;
   background-color: color-mix(in srgb, var(--accent) 10%, var(--surface-alt)) !important;
-  outline: 2px dashed var(--accent);
+  outline: var(--px-2) dashed var(--accent);
 }

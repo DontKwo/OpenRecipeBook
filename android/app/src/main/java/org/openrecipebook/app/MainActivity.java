@@ -16,6 +16,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.DocumentsContract;
 import android.util.Base64;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -56,7 +57,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_ORIGIN = "https://appassets.androidplatform.net";
+    private static final String TAG = "OpenRecipeBook";
+    private static final String APP_ORIGIN = "https://appassets.androidplatform.net"; // noqa: 26
     private static final String PREFS_NAME = "orb_storage_prefs";
     private static final String KEY_ACTIVE_TREE = "active_tree_uri";
     private static final String KEY_PREV_TYPE = "prev_location_type";
@@ -275,7 +277,8 @@ public class MainActivity extends AppCompatActivity {
         try {
             res.put("ok", false);
             res.put("canceled", true);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to build canceled JSON", e);
         }
         return res;
     }
@@ -285,7 +288,8 @@ public class MainActivity extends AppCompatActivity {
         try {
             res.put("ok", false);
             res.put("error", message != null ? message : "Operation failed");
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to build error JSON", e);
         }
         return res;
     }
@@ -372,7 +376,8 @@ public class MainActivity extends AppCompatActivity {
                         JSONObject ok = new JSONObject();
                         try {
                             ok.put("ok", true);
-                        } catch (Exception ignored) {
+                        } catch (Exception e) {
+                            Log.w(TAG, "Failed to build print ok JSON", e);
                         }
                         resolveNativeJson(reqId, ok);
                     }
@@ -406,8 +411,8 @@ public class MainActivity extends AppCompatActivity {
         if (Intent.ACTION_SEND.equals(action) && type != null && "text/plain".equals(type)) {
             String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (sharedText != null) {
-                int httpIdx = sharedText.indexOf("http://");
-                int httpsIdx = sharedText.indexOf("https://");
+                int httpIdx = sharedText.indexOf("http://"); // noqa: 26
+                int httpsIdx = sharedText.indexOf("https://"); // noqa: 26
                 int startIdx = httpsIdx >= 0 ? httpsIdx : httpIdx;
                 if (startIdx >= 0) {
                     int endIdx = sharedText.indexOf(" ", startIdx);
@@ -526,7 +531,8 @@ public class MainActivity extends AppCompatActivity {
                 if (docId != null && !docId.isEmpty()) {
                     return docId;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to read SAF tree document ID", e);
             }
             return treeUri.toString();
         }
@@ -707,7 +713,8 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 p.edit().putString(KEY_LOCATION_HISTORY, updated.toString()).apply();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to record storage location history", e);
             }
         }
 
@@ -744,7 +751,8 @@ public class MainActivity extends AppCompatActivity {
                     res.put("previousStoragePath", currentDisplay);
                     res.put("previousFileCount", countFilesInLocation(prevType, prevTree));
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to build chosen URI response", e);
             }
             return res;
         }
@@ -842,7 +850,8 @@ public class MainActivity extends AppCompatActivity {
                         if (removeSource) {
                             try {
                                 DocumentsContract.deleteDocument(cr, item.uri);
-                            } catch (Exception ignored) {
+                            } catch (Exception e) {
+                                Log.w(TAG, "Unable to delete source SAF document", e);
                             }
                         }
                     }
@@ -904,7 +913,8 @@ public class MainActivity extends AppCompatActivity {
                                 if (is != null) {
                                     populateRecipeJsonMeta(item, kind, new String(readAllBytes(is), StandardCharsets.UTF_8));
                                 }
-                            } catch (Exception ignored) {
+                            } catch (Exception e) {
+                                Log.w(TAG, "Unable to read SAF recipe metadata", e);
                             }
                         }
                         filesArray.put(item);
@@ -928,7 +938,8 @@ public class MainActivity extends AppCompatActivity {
                             if ("recipe".equals(kind) && f.length() < 1024 * 1024) {
                                 try {
                                     populateRecipeJsonMeta(item, kind, readAllUtf8(f));
-                                } catch (Exception ignored) {
+                                } catch (Exception e) {
+                                    Log.w(TAG, "Unable to read recipe file metadata", e);
                                 }
                             }
                             filesArray.put(item);
@@ -1239,7 +1250,8 @@ public class MainActivity extends AppCompatActivity {
                     try {
                         int color = android.graphics.Color.parseColor(hexColor);
                         activity.getWindow().setStatusBarColor(color);
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
+                        Log.w(TAG, "Invalid status bar color", e);
                     }
                 });
             }

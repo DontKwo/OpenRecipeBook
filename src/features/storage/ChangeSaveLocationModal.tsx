@@ -74,15 +74,15 @@ export const ChangeSaveLocationModal: FC<ChangeSaveLocationModalProps> = ({
           New Save Location
           <input
             type="text"
-            data-testid="change-location-path-input"
+            data-testid="change_location.path_input"
             value={nextPath}
             onChange={(e): void => setNextPath(e.target.value)}
             placeholder="e.g. Documents/MyRecipes"
             autoFocus
             style={{
-              padding: "10px 12px",
+              padding: "var(--px-10) var(--px-12)",
               borderRadius: "var(--radius-sm)",
-              border: "1px solid var(--border)",
+              border: "var(--px-1) solid var(--border)",
               background: "var(--surface)",
               color: "var(--text)",
               fontFamily: "var(--font-mono)",
@@ -92,7 +92,7 @@ export const ChangeSaveLocationModal: FC<ChangeSaveLocationModalProps> = ({
         </label>
 
         {error && (
-          <div style={{ fontSize: "0.8125rem", color: "var(--danger, #b84c2a)" }}>
+          <div style={{ fontSize: "0.8125rem", color: "var(--danger, var(--hex-b84c2a))" }}>
             {error}
           </div>
         )}
@@ -104,7 +104,7 @@ export const ChangeSaveLocationModal: FC<ChangeSaveLocationModalProps> = ({
           <Button
             type="submit"
             variant="primary"
-            data-testid="change-location-confirm-btn"
+            data-testid="change_location.confirm_btn"
             disabled={busy}
           >
             {busy ? "Switching..." : "Switch Save Location"}

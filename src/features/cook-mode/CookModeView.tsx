@@ -198,10 +198,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
   const stepFraction = (currentStepIndex + 1) / Math.max(allSteps.length, 1);
   const progressPercent = allSteps.length > 0 ? Math.round(stepFraction * 100) : 0;
 
-  const totalIngredientsCount = recipe.ingredientGroups.reduce(
-    (acc: number, g): number => acc + g.items.length,
-    0
-  );
+  const totalIngredientsCount = recipe.ingredientGroups.reduce((acc: number, grp): number => acc + grp.items.length, 0);
 
   const toggleDrawer = (target: ActiveDrawer): void => {
     setActiveDrawer((prev: ActiveDrawer): ActiveDrawer => (prev === target ? "none" : target));
@@ -235,7 +232,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
         />
       </div>
 
-      {/* 56px Top Bar: [X exit] [title flex:1 ellipsis over "Step 3 of 11"] [timers] [ingredients] [steps] */}
+      {/* Top Bar: [X exit] [title flex:1 ellipsis over "Step 3 of 11"] [timers] [ingredients] [steps] */}
       <header className={styles.topBar}>
         <IconButton
           variant="ghost"
@@ -255,6 +252,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
 
         <div className={styles.topBarActions}>
           <Button
+            type="button"
+            data-testid="cook_mode.timers_btn"
             variant={activeDrawer === "timers" ? "primary" : "secondary"}
             size="sm"
             icon={<ClockIcon width={16} height={16} />}
@@ -268,6 +267,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
           </Button>
 
           <Button
+            type="button"
+            data-testid="cook_mode.ingredients_btn"
             variant={activeDrawer === "ingredients" ? "primary" : "secondary"}
             size="sm"
             icon={<BookOpenIcon width={16} height={16} />}
@@ -279,6 +280,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
           </Button>
 
           <Button
+            type="button"
+            data-testid="cook_mode.steps_btn"
             variant={activeDrawer === "steps" ? "primary" : "secondary"}
             size="sm"
             icon={<ListIcon width={16} height={16} />}
@@ -316,6 +319,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
               {detectedTimers.map((dt: DetectedTimer): ReactElement => (
                 <Button
                   key={dt.label}
+                  type="button"
+                  data-testid="cook_mode.detected_timer_btn"
                   variant="secondary"
                   size="sm"
                   icon={<ClockIcon width={15} height={15} />}
@@ -336,12 +341,13 @@ export const CookModeView: FC<CookModeViewProps> = ({
               <button
                 key={mins}
                 type="button"
+                data-testid="cook_mode.quick_timer_btn"
                 onClick={(): void => startTimer({ label: `${mins}m Timer`, seconds: mins * 60 })}
                 style={{
                   background: "var(--surface-alt)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   borderRadius: "var(--radius-full)",
-                  padding: "3px 10px",
+                  padding: "var(--px-3) var(--px-10)",
                   fontSize: "0.8125rem",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -360,8 +366,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
         <div
           style={{
             background: "var(--surface)",
-            borderTop: "2px solid var(--accent)",
-            padding: "8px 16px",
+            borderTop: "var(--px-2) solid var(--accent)",
+            padding: "var(--px-8) var(--px-16)",
             display: "flex",
             gap: 12,
             overflowX: "auto",
@@ -377,7 +383,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
                 gap: 8,
                 background: timer.remainingSeconds === 0 ? "var(--danger)" : "var(--surface-alt)",
                 color: timer.remainingSeconds === 0 ? "var(--accent-contrast)" : "var(--text)",
-                padding: "4px 12px",
+                padding: "var(--px-4) var(--px-12)",
                 borderRadius: "var(--radius-full)",
                 fontSize: "0.875rem",
                 fontWeight: 600
@@ -399,9 +405,11 @@ export const CookModeView: FC<CookModeViewProps> = ({
         </div>
       )}
 
-      {/* 56px Bottom Bar: Previous / Next Step */}
+      {/* Bottom Bar: Previous / Next Step */}
       <footer className={styles.bottomBar}>
         <Button
+          type="button"
+          data-testid="cook_mode.prev_step_btn"
           variant="secondary"
           size="lg"
           onClick={handlePrevStep}
@@ -411,6 +419,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
         </Button>
 
         <Button
+          type="button"
+          data-testid="cook_mode.next_step_btn"
           variant="primary"
           size="lg"
           onClick={handleNextStep}
@@ -429,8 +439,13 @@ export const CookModeView: FC<CookModeViewProps> = ({
       {/* Backdrop for open drawer */}
       {activeDrawer !== "none" && (
         <div
+          role="presentation"
+          data-testid="cook_mode.drawer_backdrop"
           className={styles.drawerBackdrop}
           onClick={(): void => setActiveDrawer("none")}
+          onKeyDown={(e): void => {
+            if (e.key === "Escape") setActiveDrawer("none");
+          }}
           aria-hidden="true"
         />
       )}
@@ -471,7 +486,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
                           display: "flex",
                           alignItems: "center",
                           gap: 10,
-                          padding: "6px 8px",
+                          padding: "var(--px-6) var(--px-8)",
                           borderRadius: "var(--radius-sm)",
                           background: isChecked ? "transparent" : "var(--surface-alt)",
                           cursor: "pointer",
@@ -482,6 +497,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
                       >
                         <input
                           type="checkbox"
+                          data-testid="cook_mode.ingredient_checkbox"
                           checked={isChecked}
                           onChange={(): void =>
                             setCheckedIngredients((prev: Record<string, boolean>): Record<string, boolean> => ({
@@ -524,17 +540,22 @@ export const CookModeView: FC<CookModeViewProps> = ({
               const isDone = Boolean(completedSteps[idx]);
 
               return (
-                <div
-                  key={step.id || idx}
-                  onClick={(): void => {
+                <div key={step.id || idx} role="button" tabIndex={0} data-testid="cook_mode.step_row" onClick={(): void => {
                     setCurrentStepIndex(idx);
                     setActiveDrawer("none");
                   }}
+                  onKeyDown={(e): void => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setCurrentStepIndex(idx);
+                      setActiveDrawer("none");
+                    }
+                  }}
                   style={{
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
                     background: isCurrent ? "var(--surface-alt)" : "transparent",
-                    border: `1px solid ${isCurrent ? "var(--accent)" : "var(--border)"}`,
+                    border: `var(--px-1) solid ${isCurrent ? "var(--accent)" : "var(--border)"}`,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "flex-start",
@@ -543,6 +564,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
                 >
                   <input
                     type="checkbox"
+                    data-testid="cook_mode.step_done_checkbox"
+                    aria-label={`Mark step ${idx + 1} completed`}
                     checked={isDone}
                     onClick={(e): void => e.stopPropagation()}
                     onChange={(): void => toggleStepCompleted(idx)}
@@ -586,6 +609,8 @@ export const CookModeView: FC<CookModeViewProps> = ({
 
           <div className={styles.drawerBody}>
             <Button
+              type="button"
+              data-testid="cook_mode.add_timer_btn"
               variant="primary"
               icon={<PlusIcon width={16} height={16} />}
               onClick={(): void => setShowCustomTimerModal(true)}
@@ -606,7 +631,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      padding: "8px 12px",
+                      padding: "var(--px-8) var(--px-12)",
                       borderRadius: "var(--radius-md)",
                       background: timer.remainingSeconds === 0 ? "var(--danger)" : "var(--surface-alt)",
                       color: timer.remainingSeconds === 0 ? "var(--accent-contrast)" : "var(--text)"
@@ -643,12 +668,16 @@ export const CookModeView: FC<CookModeViewProps> = ({
           footer={
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, width: "100%" }}>
               <Button
+                type="button"
+                data-testid="cook_mode.timer_cancel_btn"
                 variant="secondary"
                 onClick={(): void => setShowCustomTimerModal(false)}
               >
                 Cancel
               </Button>
               <Button
+                type="button"
+                data-testid="cook_mode.timer_start_btn"
                 variant="primary"
                 onClick={handleStartCustomTimer}
               >
@@ -664,13 +693,15 @@ export const CookModeView: FC<CookModeViewProps> = ({
               </label>
               <input
                 type="text"
+                data-testid="cook_mode.timer_label_input"
+                aria-label="Countdown timer label"
                 value={customTimerLabel}
                 onChange={(e: ChangeEvent<HTMLInputElement>): void => setCustomTimerLabel(e.target.value)}
                 style={{
                   width: "100%",
-                  padding: "8px 12px",
+                  padding: "var(--px-8) var(--px-12)",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border)",
+                  border: "var(--px-1) solid var(--border)",
                   background: "var(--surface)",
                   color: "var(--text)"
                 }}
@@ -684,6 +715,9 @@ export const CookModeView: FC<CookModeViewProps> = ({
                 </label>
                 <input
                   type="number"
+                  data-testid="cook_mode.timer_minutes_input"
+                  aria-label="Countdown timer minutes"
+                  onWheel={(e): void => e.currentTarget.blur()}
                   min="0"
                   max="1440"
                   value={customTimerMinutes}
@@ -692,9 +726,9 @@ export const CookModeView: FC<CookModeViewProps> = ({
                   }
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}
@@ -707,6 +741,9 @@ export const CookModeView: FC<CookModeViewProps> = ({
                 </label>
                 <input
                   type="number"
+                  data-testid="cook_mode.timer_seconds_input"
+                  aria-label="Countdown timer seconds"
+                  onWheel={(e): void => e.currentTarget.blur()}
                   min="0"
                   max="59"
                   value={customTimerSeconds}
@@ -715,9 +752,9 @@ export const CookModeView: FC<CookModeViewProps> = ({
                   }
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
+                    padding: "var(--px-8) var(--px-12)",
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border)",
+                    border: "var(--px-1) solid var(--border)",
                     background: "var(--surface)",
                     color: "var(--text)"
                   }}

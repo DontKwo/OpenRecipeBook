@@ -30,6 +30,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
+      data-testid="ui.button"
       className={`${styles.button} ${variantClass} ${sizeClass} ${className}`.trim()}
       {...rest}
     >
@@ -63,6 +64,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type={type}
+      data-testid="ui.icon_button"
       className={`${styles.button} ${styles.iconOnly} ${variantClass} ${sizeClass} ${className}`.trim()}
       {...rest}
     >

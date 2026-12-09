@@ -146,8 +146,13 @@ export function Menu({
         createPortal(
           <>
             <div
+              role="presentation"
+              data-testid="menu.backdrop"
               className={isMobile ? styles.backdrop : styles.desktopBackdrop}
               onClick={handleClose}
+              onKeyDown={(e): void => {
+                if (e.key === "Escape") handleClose();
+              }}
               aria-hidden="true"
             />
             <div
@@ -164,7 +169,8 @@ export function Menu({
                   <button
                     type="button"
                     role="menuitem"
-                    data-testid={item.testId}
+                    data-testid="menu.item"
+                    data-action-id={item.testId}
                     disabled={item.disabled}
                     className={`${styles.item} ${item.danger ? styles.danger : ""}`.trim()}
                     onClick={(): void => {

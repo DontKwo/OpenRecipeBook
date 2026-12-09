@@ -84,17 +84,13 @@ export const RecipeHistoryModal: FC<RecipeHistoryModalProps> = ({
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", fontSize: "0.8125rem", color: "var(--muted)" }}>
           <span>Retaining up to 10 snapshots</span>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-          >
+          <Button type="button" variant="secondary" size="sm" data-testid="recipe_history.close_btn" onClick={onClose}>
             Close
           </Button>
         </div>
       }
     >
-      <div style={{ maxHeight: "360px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div style={{ maxHeight: "var(--px-360)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
         {loading ? (
           <div style={{ padding: "var(--space-6)", textAlign: "center", color: "var(--muted)" }}>
             Loading saved versions...
@@ -111,7 +107,7 @@ export const RecipeHistoryModal: FC<RecipeHistoryModalProps> = ({
                 padding: "var(--space-3) var(--space-4)",
                 background: "var(--surface-alt)",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border)",
+                border: "var(--px-1) solid var(--border)",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -128,8 +124,8 @@ export const RecipeHistoryModal: FC<RecipeHistoryModalProps> = ({
                       style={{
                         fontSize: "0.75rem",
                         background: "var(--surface)",
-                        border: "1px solid var(--border)",
-                        padding: "2px 6px",
+                        border: "var(--px-1) solid var(--border)",
+                        padding: "var(--px-2) var(--px-6)",
                         borderRadius: "var(--radius-full)",
                         color: "var(--accent)",
                         fontWeight: 600
@@ -145,8 +141,7 @@ export const RecipeHistoryModal: FC<RecipeHistoryModalProps> = ({
               </div>
 
               <Button
-                variant="outline"
-                size="sm"
+                type="button" variant="outline" size="sm" data-testid="recipe_history.restore_btn"
                 icon={<CheckIcon width={14} height={14} />}
                 disabled={restoringId === ver.id}
                 onClick={(): Promise<void> => handleRestoreClick(ver.id)}

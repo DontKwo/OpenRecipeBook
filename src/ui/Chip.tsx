@@ -24,6 +24,7 @@ export function Chip({
   return (
     <button
       type={type}
+      data-testid="ui.chip"
       className={`${styles.chip} ${selected ? styles.selected : ""} ${className}`.trim()}
       {...rest}
     >
