@@ -118,195 +118,98 @@ function parseDirectionGroups(rawSteps: string[]): DirectionGroup[] {
   return groups.length > 0 ? groups : [{ steps: [] }];
 }
 
+function stripHtmlTags(rawHtml: string): string {
+  let out = "";
+  let inTag = false;
+  for (let idx = 0; idx < rawHtml.length; idx += 1) {
+    const ch = rawHtml[idx];
+    if (ch === "<") {
+      inTag = true;
+      out += " ";
+    } else if (ch === ">") {
+      inTag = false;
+    } else if (!inTag) {
+      out += ch;
+    }
+  }
+  return unescapeHtmlEntities(out).replace(/\s+/g, " ").trim();
+}
+
+function splitRecipeBlocks(htmlText: string): string[] {
+  const schemaBlocks = htmlText
+    .split(/(?=<[^>]+itemtype=["'][^"']*schema\.org\/recipe)/i)
+    .filter((block: string): boolean => /schema\.org\/recipe/i.test(block));
+  if (schemaBlocks.length > 0) return schemaBlocks;
+
+  const containerBlocks = htmlText
+    .split(/(?=<(?:article\b|[^>]+class=["'][^"']*\brecipe(?:-content)?\b))/i)
+    .filter((block: string): boolean => /<(?:article\b|[^>]+class=["'][^"']*\brecipe(?:-content)?\b)/i.test(block));
+  return containerBlocks.length > 0 ? containerBlocks : [htmlText];
+}
+
+function extractTagTexts(block: string, pattern: RegExp): string[] {
+  const items: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(block)) !== null) {
+    const cleaned = stripHtmlTags(match[1]);
+    if (cleaned) items.push(cleaned);
+  }
+  return items;
+}
+
+function splitMetadataList(raw: string | undefined, delimiter: RegExp): string[] {
+  if (!raw) return [];
+  return unescapeHtmlEntities(raw).split(delimiter).map((part: string): string => part.trim()).filter(Boolean);
+}
+
 // Parse an HTML document or snippet from Recipe Keeper
 export function parseRecipeKeeperHtml(
   htmlText: string,
   imageLookup?: Map<string, Uint8Array>,
   outPhotos?: ImportedPhotoRecord[]
 ): Recipe[] {
-  // Browser DOMParser implementation
-  if (typeof DOMParser !== "undefined") {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(htmlText, "text/html");
-    const recipes: Recipe[] = [];
+  const blocksToParse = splitRecipeBlocks(htmlText);
+  const parsedRecipes: Recipe[] = [];
 
-    let recipeElements = Array.from(
-      doc.querySelectorAll('[itemtype*="schema.org/Recipe"], [itemtype*="schema.org/recipe"]')
-    );
-
-    if (recipeElements.length === 0) {
-      const possibleBlocks = doc.querySelectorAll(".recipe, .recipe-content, article");
-      if (possibleBlocks.length > 0) {
-        recipeElements = Array.from(possibleBlocks);
-      } else {
-        recipeElements = [doc.body];
-      }
-    }
-
-    for (let index = 0; index < recipeElements.length; index += 1) {
-      const el = recipeElements[index];
-      const nameEl = el.querySelector('[itemprop="name"], h1, .recipe-title');
-      const title = nameEl ? (nameEl.textContent || "").trim() : `Imported Recipe ${index + 1}`;
-
-      const descEl = el.querySelector('[itemprop="description"]');
-      const description = descEl ? (descEl.textContent || "").trim() : undefined;
-
-      const yieldEl = el.querySelector('[itemprop="recipeYield"]');
-      let servings = 4;
-      if (yieldEl) {
-        const match = /\d+/.exec(yieldEl.textContent || "");
-        if (match) servings = parseInt(match[0], 10);
-      }
-
-      const prepEl = el.querySelector('[itemprop="prepTime"]');
-      const cookEl = el.querySelector('[itemprop="cookTime"]');
-      const totalEl = el.querySelector('[itemprop="totalTime"]');
-
-      const prepMinutes = prepEl ? parseIsoDuration(prepEl.getAttribute("content") || prepEl.textContent || "") : undefined;
-      const cookMinutes = cookEl ? parseIsoDuration(cookEl.getAttribute("content") || cookEl.textContent || "") : undefined;
-      const totalMinutes = totalEl ? parseIsoDuration(totalEl.getAttribute("content") || totalEl.textContent || "") : undefined;
-
-      const ingElements = el.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"], .ingredient, .ingredients li');
-      const rawIngredients: string[] = [];
-      for (const ingEl of Array.from(ingElements)) {
-        const text = (ingEl.textContent || "").trim();
-        if (text) rawIngredients.push(text);
-      }
-
-      const dirElements = el.querySelectorAll('[itemprop="recipeInstructions"], .instruction, .step, .direction, .instructions li');
-      const rawSteps: string[] = [];
-      for (const dirEl of Array.from(dirElements)) {
-        const text = (dirEl.textContent || "").trim();
-        if (text) rawSteps.push(text);
-      }
-
-      const ratingEl = el.querySelector('[itemprop="ratingValue"], .rating');
-      let rating: RecipeRating = 0;
-      if (ratingEl) {
-        const parsedRating = parseFloat(ratingEl.getAttribute("content") || ratingEl.textContent || "0");
-        if (!isNaN(parsedRating)) {
-          rating = Math.min(5, Math.max(0, Math.round(parsedRating))) as RecipeRating;
-        }
-      }
-
-      const courseEl = el.querySelector('[itemprop="recipeCategory"], .course');
-      const courses: string[] = [];
-      if (courseEl && courseEl.textContent) {
-        const splitCourses = courseEl.textContent.split(/[,/]/).map((c: string): string => c.trim()).filter(Boolean);
-        courses.push(...splitCourses);
-      }
-
-      const tags: string[] = [];
-      const keywordsEl = el.querySelector('[itemprop="keywords"]');
-      if (keywordsEl) {
-        const keywordText = keywordsEl.getAttribute("content") || keywordsEl.textContent || "";
-        const splitTags = keywordText.split(/[,;]/).map((tag: string): string => tag.trim()).filter(Boolean);
-        tags.push(...splitTags);
-      }
-
-      const notesEl = el.querySelector('.notes, [itemprop="comment"]');
-      const notes = notesEl && notesEl.textContent ? notesEl.textContent.trim() : undefined;
-
-      const recipeId = `rk-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-      const photoIds: string[] = [];
-
-      // Link photo if referenced and matching image exists
-      const photoImgEl = el.querySelector('[itemprop="image"], img.recipe-photo, img');
-      if (photoImgEl && imageLookup && outPhotos) {
-        const src = photoImgEl.getAttribute("src") || photoImgEl.getAttribute("content") || "";
-        const filename = src.replace(/^.*[\\/]/, "").toLowerCase();
-        if (filename && imageLookup.has(filename)) {
-          const photoBlob = imageLookup.get(filename)!;
-          const photoId = `photo-${recipeId}-1`;
-          photoIds.push(photoId);
-          outPhotos.push({
-            id: photoId,
-            recipeId,
-            filename,
-            blob: photoBlob
-          });
-        }
-      }
-
-      recipes.push(
-        normalizeRecipe({
-          id: recipeId,
-          title,
-          description,
-          servings: Math.max(1, servings),
-          prepMinutes,
-          cookMinutes,
-          totalMinutes,
-          ingredientGroups: parseIngredientGroups(rawIngredients),
-          directionGroups: parseDirectionGroups(rawSteps),
-          notes,
-          cookLog: [],
-          courses,
-          categories: [],
-          collectionIds: [],
-          tags,
-          rating,
-          favorite: false,
-          photoIds,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          schemaVersion: 1
-        })
-      );
-    }
-
-    return recipes;
-  }
-
-  // Node.js fallback using regular expressions
-  const recipeBlocks = htmlText
-    .split(/(?=<div[^>]+itemtype=["'][^"']*schema\.org\/recipe)/i)
-    .filter((b: string): boolean => /schema\.org\/recipe/i.test(b));
-
-  const blocksToParse = recipeBlocks.length > 0 ? recipeBlocks : [htmlText];
-  const parsedFallbackRecipes: Recipe[] = [];
-
-  for (const block of blocksToParse) {
-    const titleMatch = /<[^>]+itemprop=["']name["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block) || /<h1[^>]*>([^<]+)<\/h1>/i.exec(block);
-    const title = titleMatch ? titleMatch[1].trim() : "Imported Recipe";
+  for (let index = 0; index < blocksToParse.length; index += 1) {
+    const block = blocksToParse[index];
+    const titleMatch =
+      /<[^>]+itemprop=["']name["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block) ||
+      /<[^>]+class=["'][^"']*\brecipe-title\b[^"']*["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block) ||
+      /<h1[^>]*>([^<]+)<\/h1>/i.exec(block);
+    const title = titleMatch ? unescapeHtmlEntities(titleMatch[1].trim()) : `Imported Recipe ${index + 1}`;
 
     const descMatch = /<[^>]+itemprop=["']description["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block);
-    const description = descMatch ? descMatch[1].trim() : undefined;
+    const description = descMatch ? unescapeHtmlEntities(descMatch[1].trim()) : undefined;
 
     const yieldMatch = /<[^>]+itemprop=["']recipeYield["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block);
     const servings = yieldMatch ? parseInt(/\d+/.exec(yieldMatch[1])?.[0] || "4", 10) : 4;
 
-    const prepMatch = /<[^>]+itemprop=["']prepTime["'][^>]*content=["']([^"']+)["']/i.exec(block);
-    const prepMinutes = prepMatch ? parseIsoDuration(prepMatch[1]) : undefined;
+    const prepMatch = /<[^>]+itemprop=["']prepTime["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
+    const prepMinutes = prepMatch ? parseIsoDuration((prepMatch[1] || prepMatch[2] || "").trim()) : undefined;
 
-    const cookMatch = /<[^>]+itemprop=["']cookTime["'][^>]*content=["']([^"']+)["']/i.exec(block);
-    const cookMinutes = cookMatch ? parseIsoDuration(cookMatch[1]) : undefined;
+    const cookMatch = /<[^>]+itemprop=["']cookTime["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
+    const cookMinutes = cookMatch ? parseIsoDuration((cookMatch[1] || cookMatch[2] || "").trim()) : undefined;
 
-    const categoryMatch = /<[^>]+itemprop=["']recipeCategory["'][^>]*>([^<]+)<\/[^>]+>/i.exec(block);
-    const courses = categoryMatch ? [categoryMatch[1].trim()] : [];
+    const totalMatch = /<[^>]+itemprop=["']totalTime["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
+    const totalMinutes = totalMatch ? parseIsoDuration((totalMatch[1] || totalMatch[2] || "").trim()) : undefined;
 
-    const rawIngredients: string[] = [];
-    const stripTags = (rawHtml: string): string =>
-      unescapeHtmlEntities(rawHtml.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " "))
-        .replace(/\s+/g, " ")
-        .trim();
+    const categoryMatch = /<[^>]+(?:itemprop=["']recipeCategory["']|class=["'][^"']*\bcourse\b[^"']*["'])[^>]*>([^<]+)<\/[^>]+>/i.exec(block);
+    const courses = splitMetadataList(categoryMatch?.[1], /[,/]/);
 
-    const ingRegex = /<(?:li|p|div)[^>]*itemprop=["']recipeIngredient["'][^>]*>([\s\S]*?)<\/(?:li|p|div)>/gi;
-    let ingMatch: RegExpExecArray | null;
-    while ((ingMatch = ingRegex.exec(block)) !== null) {
-      const cleaned = stripTags(ingMatch[1]);
-      if (cleaned) rawIngredients.push(cleaned);
-    }
+    const keywordsMatch = /<[^>]+itemprop=["']keywords["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
+    const tags = splitMetadataList(keywordsMatch?.[1] || keywordsMatch?.[2], /[,;]/);
 
-    const rawSteps: string[] = [];
-    const stepRegex = /<(?:li|p|div)[^>]*itemprop=["']recipeInstructions["'][^>]*>([\s\S]*?)<\/(?:li|p|div)>/gi;
-    let stepMatch: RegExpExecArray | null;
-    while ((stepMatch = stepRegex.exec(block)) !== null) {
-      const cleaned = stripTags(stepMatch[1]);
-      if (cleaned) rawSteps.push(cleaned);
-    }
+    const rawIngredients = extractTagTexts(
+      block,
+      /<(?:li|p|div|span)[^>]+(?:itemprop=["']recipeIngredient[s]?["']|class=["'][^"']*\bingredient\b[^"']*["'])[^>]*>([\s\S]*?)<\/(?:li|p|div|span)>/gi
+    );
+    const rawSteps = extractTagTexts(
+      block,
+      /<(?:li|p|div)[^>]+(?:itemprop=["']recipeInstructions["']|class=["'][^"']*\b(?:instruction|step|direction)\b[^"']*["'])[^>]*>([\s\S]*?)<\/(?:li|p|div)>/gi
+    );
 
-    const ratingMatch = /<[^>]+itemprop=["']ratingValue["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
+    const ratingMatch = /<[^>]+(?:itemprop=["']ratingValue["']|class=["'][^"']*\brating\b[^"']*["'])[^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/i.exec(block);
     let rating: RecipeRating = 0;
     if (ratingMatch) {
       const parsedRating = parseFloat((ratingMatch[1] || ratingMatch[2] || "").trim());
@@ -315,8 +218,8 @@ export function parseRecipeKeeperHtml(
       }
     }
 
-    const notesMatch = /<div class=["']notes["'][^>]*>([\s\S]*?)<\/div>/i.exec(block);
-    const notes = notesMatch ? stripTags(notesMatch[1]) || undefined : undefined;
+    const notesMatch = /<[^>]+(?:class=["'][^"']*\bnotes\b[^"']*["']|itemprop=["']comment["'])[^>]*>([\s\S]*?)<\/(?:div|p|section)>/i.exec(block);
+    const notes = notesMatch ? stripHtmlTags(notesMatch[1]) || undefined : undefined;
 
     const recipeId = `rk-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const photoIds: string[] = [];
@@ -339,11 +242,12 @@ export function parseRecipeKeeperHtml(
 
     const recipe: Recipe = {
       id: recipeId,
-      title: unescapeHtmlEntities(title),
-      description: description ? unescapeHtmlEntities(description) : undefined,
+      title,
+      description,
       servings: Math.max(1, servings),
       prepMinutes,
       cookMinutes,
+      totalMinutes,
       ingredientGroups: parseIngredientGroups(rawIngredients),
       directionGroups: parseDirectionGroups(rawSteps),
       notes,
@@ -351,7 +255,7 @@ export function parseRecipeKeeperHtml(
       courses,
       categories: [],
       collectionIds: [],
-      tags: [],
+      tags,
       rating,
       favorite: false,
       photoIds,
@@ -360,10 +264,10 @@ export function parseRecipeKeeperHtml(
       schemaVersion: 1
     };
 
-    parsedFallbackRecipes.push(normalizeRecipe(recipe));
+    parsedRecipes.push(normalizeRecipe(recipe));
   }
 
-  return parsedFallbackRecipes;
+  return parsedRecipes;
 }
 
 // Unpack a Recipe Keeper zip archive containing one or many HTML files and photos

@@ -529,6 +529,23 @@ function AppContent(): ReactElement {
     }
   };
 
+  const handleRemoveSampleRecipes = async (sampleIds: string[]): Promise<void> => {
+    const idSet = new Set<string>(sampleIds);
+    const targets = recipes.filter((r: Recipe): boolean => idSet.has(r.id));
+    if (targets.length === 0) return;
+    const deletedAt = new Date().toISOString();
+    const trashed: Recipe[] = [];
+    for (const target of targets) {
+      const trashedItem: Recipe = { ...target, deletedAt };
+      await db.recipes.put(trashedItem);
+      await deleteRecipeFromStorage(target.id, target.title);
+      trashed.push(trashedItem);
+    }
+    setRecipes((prev: Recipe[]): Recipe[] => prev.filter((r: Recipe): boolean => !idSet.has(r.id)));
+    setTrashedRecipes((prev: Recipe[]): Recipe[] => [...prev, ...trashed]);
+    showToast(`Moved ${targets.length} sample recipes to trash`);
+  };
+
   const handleRestoreRecipe = async (id: string): Promise<void> => {
     const target = trashedRecipes.find((r: Recipe): boolean => r.id === id) || (await db.recipes.get(id));
     if (target) {
@@ -1210,6 +1227,7 @@ function AppContent(): ReactElement {
               await persistMetadataToStorage();
               await refreshAllData();
             }}
+            onOpenPlanner={(): void => setActiveTab("planner")}
           />
         )}
 
@@ -1309,6 +1327,7 @@ function AppContent(): ReactElement {
             onRestoreRecipe={handleRestoreRecipe}
             onPermanentDeleteRecipe={handlePermanentDeleteRecipe}
             onEmptyTrash={handleEmptyTrash}
+            onRemoveSampleRecipes={handleRemoveSampleRecipes}
           />
         )}
 

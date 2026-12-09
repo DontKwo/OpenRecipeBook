@@ -174,7 +174,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
   const [importUrl, setImportUrl] = useState<string>(initialImportUrl || "");
   const [isFetchingUrl, setIsFetchingUrl] = useState<boolean>(false);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const [showUrlFallback, setShowUrlFallback] = useState<boolean>(false);
   const [pastedHtmlSource, setPastedHtmlSource] = useState<string>("");
 
   const [showPasteModal, setShowPasteModal] = useState<boolean>(false);
@@ -359,7 +358,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       setImportUrl(initialImportUrl);
       setShowUrlModal(true);
       setUrlError(null);
-      setShowUrlFallback(false);
     }
   }, [initialImportUrl, initialRecipe]);
 
@@ -396,7 +394,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     if (!importUrl.trim()) return;
     setIsFetchingUrl(true);
     setUrlError(null);
-    setShowUrlFallback(false);
 
     try {
       const result = await importRecipesFromUrl(importUrl.trim());
@@ -405,11 +402,9 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         setShowUrlModal(false);
         setImportUrl("");
       } else {
-        setShowUrlFallback(true);
         setUrlError(result.error || "Could not extract recipe automatically. Paste the recipe text below.");
       }
     } catch (err: unknown) {
-      setShowUrlFallback(true);
       setUrlError(err instanceof Error ? err.message : "Failed to fetch webpage. Paste the recipe text below.");
     } finally {
       setIsFetchingUrl(false);
@@ -429,7 +424,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         setShowUrlModal(false);
         setPastedHtmlSource("");
         setImportUrl("");
-        setShowUrlFallback(false);
         return;
       }
     }
@@ -442,7 +436,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       setShowUrlModal(false);
       setPastedHtmlSource("");
       setImportUrl("");
-      setShowUrlFallback(false);
       return;
     }
     setUrlError("Could not detect ingredients or instructions in the pasted content.");
@@ -1319,7 +1312,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         onClose={(): void => {
           setShowUrlModal(false);
           setUrlError(null);
-          setShowUrlFallback(false);
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
@@ -1351,31 +1343,29 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
               {urlError}
             </div>
           )}
-          {showUrlFallback && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-8)" }}>
-              <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
-                Fallback: select and copy the recipe text on the website (or page HTML source) and paste it here. The source URL above will be saved automatically.
-              </span>
-              <textarea
-                rows={6}
-                data-testid="editor.pasted_html_textarea"
-                aria-label="Copied recipe text or HTML source"
-                className={styles.stepTextarea}
-                placeholder={"Paste copied recipe text (Ingredients + Directions) or page HTML source..."}
-                value={pastedHtmlSource}
-                onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setPastedHtmlSource(e.target.value)}
-              />
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <Button
-                  type="button" variant="secondary" size="sm" data-testid="editor.parse_pasted_html_btn"
-                  onClick={handleParsePastedHtml}
-                  disabled={!pastedHtmlSource.trim()}
-                >
-                  Parse Pasted Recipe
-                </Button>
-              </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-8)" }}>
+            <span style={{ fontSize: "0.8125rem", color: "var(--muted)" }}>
+              Or paste recipe data copied from the page
+            </span>
+            <textarea
+              rows={6}
+              data-testid="editor.pasted_html_textarea"
+              aria-label="Copied recipe text or HTML source"
+              className={styles.stepTextarea}
+              placeholder={"Paste copied recipe text (Ingredients + Directions) or page HTML source..."}
+              value={pastedHtmlSource}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setPastedHtmlSource(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Button
+                type="button" variant="secondary" size="sm" data-testid="editor.parse_pasted_html_btn"
+                onClick={handleParsePastedHtml}
+                disabled={!pastedHtmlSource.trim()}
+              >
+                Parse Pasted Recipe
+              </Button>
             </div>
-          )}
+          </div>
         </div>
       </Dialog>
 

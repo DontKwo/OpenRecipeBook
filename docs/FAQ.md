@@ -28,7 +28,7 @@ There is no App Store app. Open the [web version](https://dontkwo.github.io/Open
 
 ## Why does importing a link fail with HTTP 402 or 403?
 
-Some large recipe sites block automated requests. Copy the recipe text from the page and paste it into the import box.
+Some large recipe sites block automated requests. Use the bookmarklet in the [User Guide](USER_GUIDE.md#save-a-recipe-from-a-site-that-blocks-importing), or copy the recipe text from the page and paste it into the import box.
 
 ## Do meal plans and shopping lists sync between devices?
 

@@ -7,7 +7,7 @@ import {
   sortAisleGroups,
   reorderAisles
 } from "../../domain/shopping/shoppingService";
-import { PlusIcon, SearchIcon, MoreIcon, ChevronUp, ChevronDown, CheckIcon, XIcon } from "../../ui/icons";
+import { PlusIcon, SearchIcon, MoreIcon, ChevronUp, ChevronDown, CheckIcon, XIcon, ShoppingCartIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
 import { Menu } from "../../ui/Menu";
 import { Dialog } from "../../ui/Dialog";
@@ -20,13 +20,15 @@ export interface ShoppingListViewProps {
   onSaveList: (list: ShoppingList) => void;
   onCreateList: (name: string) => void;
   onDeleteList: (listId: string) => void;
+  onOpenPlanner: () => void;
 }
 
 export const ShoppingListView: FC<ShoppingListViewProps> = ({
   lists,
   onSaveList,
   onCreateList,
-  onDeleteList
+  onDeleteList,
+  onOpenPlanner
 }): ReactElement => {
   const { showToast } = useToast();
 
@@ -403,6 +405,37 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Empty Grocery List State */}
+      {totalCount === 0 && !itemFilterQuery.trim() && (
+        <div
+          className={styles.emptyState}
+          style={{
+            maxWidth: "var(--px-420)",
+            margin: "0 auto",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "var(--space-3)"
+          }}
+        >
+          <ShoppingCartIcon width={32} height={32} style={{ color: "var(--muted)" }} />
+          <h3 style={{ margin: 0, fontFamily: "var(--font-serif)", fontSize: "1.125rem", color: "var(--text)" }}>
+            Your grocery list is empty
+          </h3>
+          <p style={{ margin: 0, fontSize: "0.9375rem", color: "var(--muted)" }}>
+            Type an item above, or plan meals and press Add to Shopping.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            data-testid="shopping.open_planner_btn"
+            onClick={onOpenPlanner}
+          >
+            Open Meal Plan
+          </Button>
+        </div>
+      )}
 
       {/* Aisle Group Sections */}
       {sortedAisleSections.map(({ aisle, items }) => {

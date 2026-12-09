@@ -1023,7 +1023,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 103,
       "screen_state_id": "desktop",
-      "source_hash": "439d492a4785d506"
+      "source_hash": "577559b1a6af18f9"
     },
     {
       "control_id": "recipe_view.ingredient_checkbox",
@@ -1163,7 +1163,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 117,
       "screen_state_id": "desktop",
-      "source_hash": "c0a40e17621d8c76"
+      "source_hash": "dd61c02196a636a5"
     },
     {
       "control_id": "nutrition.per_serving_btn",
@@ -2101,12 +2101,22 @@
       "source_hash": "9d347a32ef13747f"
     },
     {
+      "control_id": "shopping.open_planner_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 212,
+      "screen_state_id": "desktop",
+      "source_hash": "d9964efe5ebb35f4"
+    },
+    {
       "control_id": "shopping.add_item_input",
       "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 212,
+      "sequence_number": 213,
       "screen_state_id": "desktop",
       "source_hash": "e8569d190bf34259"
     },
@@ -2116,7 +2126,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 213,
+      "sequence_number": 214,
       "screen_state_id": "desktop",
       "source_hash": "544c64444857330b"
     },
@@ -2126,7 +2136,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 214,
+      "sequence_number": 215,
       "screen_state_id": "desktop",
       "source_hash": "b982f77d66d83b1b"
     },
@@ -2136,7 +2146,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 215,
+      "sequence_number": 216,
       "screen_state_id": "desktop",
       "source_hash": "6811ce3b9233e415"
     },
@@ -2146,7 +2156,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 216,
+      "sequence_number": 217,
       "screen_state_id": "desktop",
       "source_hash": "6811ce3b9233e415"
     },
@@ -2156,7 +2166,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 217,
+      "sequence_number": 218,
       "screen_state_id": "desktop",
       "source_hash": "6bf87c663f4e7b1f"
     },
@@ -2166,7 +2176,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 218,
+      "sequence_number": 219,
       "screen_state_id": "desktop",
       "source_hash": "9fc6619e103358b9"
     },
@@ -2176,7 +2186,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 219,
+      "sequence_number": 220,
       "screen_state_id": "desktop",
       "source_hash": "02b0922ab713b5f7"
     },
@@ -2186,7 +2196,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 220,
+      "sequence_number": 221,
       "screen_state_id": "desktop",
       "source_hash": "02b0922ab713b5f7"
     },
@@ -2196,7 +2206,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 221,
+      "sequence_number": 222,
       "screen_state_id": "desktop",
       "source_hash": "56bde7f9bc8fab3f"
     },
@@ -2206,7 +2216,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 222,
+      "sequence_number": 223,
       "screen_state_id": "desktop",
       "source_hash": "39f664fc0bf9b3b0"
     },
@@ -2216,7 +2226,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 223,
+      "sequence_number": 224,
       "screen_state_id": "desktop",
       "source_hash": "03c1d285fec070e5"
     },
@@ -2226,7 +2236,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 224,
+      "sequence_number": 225,
       "screen_state_id": "desktop",
       "source_hash": "ecd93cd6d7a9ad15"
     },
@@ -2236,7 +2246,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 225,
+      "sequence_number": 226,
       "screen_state_id": "desktop",
       "source_hash": "7eb308f1e76650a8"
     },
@@ -2246,7 +2256,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 226,
+      "sequence_number": 227,
       "screen_state_id": "desktop",
       "source_hash": "22e835a43efef589"
     },
@@ -2256,7 +2266,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 227,
+      "sequence_number": 228,
       "screen_state_id": "desktop",
       "source_hash": "2e587d09ac72ecb7"
     },
@@ -2266,7 +2276,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 228,
+      "sequence_number": 229,
       "screen_state_id": "desktop",
       "source_hash": "00d7421868996dcc"
     },
@@ -2276,7 +2286,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 229,
+      "sequence_number": 230,
       "screen_state_id": "desktop",
       "source_hash": "cc1651c0abae6d48"
     },
@@ -2286,7 +2296,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 230,
+      "sequence_number": 231,
       "screen_state_id": "desktop",
       "source_hash": "5e87708cb24f6831"
     },
@@ -2296,7 +2306,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 231,
+      "sequence_number": 232,
       "screen_state_id": "desktop",
       "source_hash": "4a19a27e4ba28c86"
     },
@@ -2306,7 +2316,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 232,
+      "sequence_number": 233,
       "screen_state_id": "desktop",
       "source_hash": "3d72c0780610a7e0"
     },
@@ -2316,7 +2326,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 233,
+      "sequence_number": 234,
       "screen_state_id": "desktop",
       "source_hash": "c7bf422dc2d25379"
     },
@@ -2326,7 +2336,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 234,
+      "sequence_number": 235,
       "screen_state_id": "desktop"
     },
     {
@@ -2335,7 +2345,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 235,
+      "sequence_number": 236,
       "screen_state_id": "desktop",
       "source_hash": "3082ac0c5b8507f4"
     },
@@ -2345,7 +2355,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 236,
+      "sequence_number": 237,
       "screen_state_id": "desktop",
       "source_hash": "46d595d988322113"
     },
@@ -2355,7 +2365,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 237,
+      "sequence_number": 238,
       "screen_state_id": "desktop",
       "source_hash": "4fb9c7d3ac4957be"
     },
@@ -2365,7 +2375,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 238,
+      "sequence_number": 239,
       "screen_state_id": "desktop",
       "source_hash": "31a38aae1e86fe63"
     },
@@ -2375,7 +2385,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 239,
+      "sequence_number": 240,
       "screen_state_id": "desktop",
       "source_hash": "d2f54bf289435c39"
     },
@@ -2385,7 +2395,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 240,
+      "sequence_number": 241,
       "screen_state_id": "desktop",
       "source_hash": "991724a8cf6aa222"
     },
@@ -2395,7 +2405,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 241,
+      "sequence_number": 242,
       "screen_state_id": "desktop",
       "source_hash": "fe0080b700f954da"
     },
@@ -2405,7 +2415,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 242,
+      "sequence_number": 243,
       "screen_state_id": "desktop",
       "source_hash": "93114c4893a31187"
     },
@@ -2415,7 +2425,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 243,
+      "sequence_number": 244,
       "screen_state_id": "desktop",
       "source_hash": "4fb7335c579a6221"
     },
@@ -2425,7 +2435,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 244,
+      "sequence_number": 245,
       "screen_state_id": "desktop",
       "source_hash": "5d5afe81b8353488"
     },
@@ -2435,7 +2445,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 245,
+      "sequence_number": 246,
       "screen_state_id": "desktop",
       "source_hash": "3a76fe60e1221f16"
     },
@@ -2445,7 +2455,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 246,
+      "sequence_number": 247,
       "screen_state_id": "desktop",
       "source_hash": "b57431c7f8d54ce0"
     },
@@ -2455,7 +2465,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 247,
+      "sequence_number": 248,
       "screen_state_id": "desktop",
       "source_hash": "1c91d5eb66e50395"
     },
@@ -2465,7 +2475,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 248,
+      "sequence_number": 249,
       "screen_state_id": "desktop",
       "source_hash": "fe16bbd5febeecf0"
     },
@@ -2475,7 +2485,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 249,
+      "sequence_number": 250,
       "screen_state_id": "desktop",
       "source_hash": "7df766581c124141"
     },
@@ -2485,7 +2495,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 250,
+      "sequence_number": 251,
       "screen_state_id": "desktop",
       "source_hash": "0c9ffcdfb274a508"
     },
@@ -2495,7 +2505,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 251,
+      "sequence_number": 252,
       "screen_state_id": "desktop",
       "source_hash": "14bb21a94e9834ac"
     },
@@ -2505,7 +2515,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 252,
+      "sequence_number": 253,
       "screen_state_id": "desktop",
       "source_hash": "ef454e48882c1179"
     },
@@ -2515,7 +2525,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 253,
+      "sequence_number": 254,
       "screen_state_id": "desktop",
       "source_hash": "5a4d7d2772285300"
     },
@@ -2525,7 +2535,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 254,
+      "sequence_number": 255,
       "screen_state_id": "desktop",
       "source_hash": "6b39f138bbc6cac8"
     },
@@ -2535,7 +2545,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 255,
+      "sequence_number": 256,
       "screen_state_id": "desktop",
       "source_hash": "e4d4e18febe30669"
     },
@@ -2545,7 +2555,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 256,
+      "sequence_number": 257,
       "screen_state_id": "desktop",
       "source_hash": "c6139e3e953f95c8"
     },
@@ -2555,7 +2565,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 257,
+      "sequence_number": 258,
       "screen_state_id": "desktop",
       "source_hash": "012ad76b86067fb3"
     },
@@ -2565,7 +2575,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 258,
+      "sequence_number": 259,
       "screen_state_id": "desktop",
       "source_hash": "8c041b1299b96668"
     },
@@ -2575,7 +2585,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 259,
+      "sequence_number": 260,
       "screen_state_id": "desktop",
       "source_hash": "54865c20aeefb929"
     },
@@ -2585,7 +2595,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 260,
+      "sequence_number": 261,
       "screen_state_id": "desktop",
       "source_hash": "3da51be67cf2f2bc"
     },
@@ -2595,7 +2605,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 261,
+      "sequence_number": 262,
       "screen_state_id": "desktop"
     },
     {
@@ -2604,7 +2614,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 262,
+      "sequence_number": 263,
       "screen_state_id": "desktop"
     },
     {
@@ -2613,7 +2623,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 263,
+      "sequence_number": 264,
       "screen_state_id": "desktop",
       "source_hash": "02b2759da34273d2"
     },
@@ -2623,7 +2633,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 264,
+      "sequence_number": 265,
       "screen_state_id": "desktop",
       "source_hash": "bb1ebfb046c9814c"
     },
@@ -2633,7 +2643,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 265,
+      "sequence_number": 266,
       "screen_state_id": "desktop",
       "source_hash": "1e3eff6279227b60"
     },
@@ -2643,7 +2653,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 266,
+      "sequence_number": 267,
       "screen_state_id": "desktop",
       "source_hash": "5f7627fdb9d56445"
     },
@@ -2653,7 +2663,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 267,
+      "sequence_number": 268,
       "screen_state_id": "desktop",
       "source_hash": "63bce9bedca8e332"
     },
@@ -2663,7 +2673,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 268,
+      "sequence_number": 269,
       "screen_state_id": "desktop",
       "source_hash": "6caae70aae48ff68"
     },
@@ -2673,7 +2683,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 269,
+      "sequence_number": 270,
       "screen_state_id": "desktop",
       "source_hash": "d7a41a53edcbd850"
     },
@@ -2683,7 +2693,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 270,
+      "sequence_number": 271,
       "screen_state_id": "desktop",
       "source_hash": "3dc414fc489eeb05"
     },
@@ -2693,7 +2703,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 271,
+      "sequence_number": 272,
       "screen_state_id": "desktop",
       "source_hash": "2ad19c64612646f1"
     },
@@ -2703,7 +2713,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 272,
+      "sequence_number": 273,
       "screen_state_id": "desktop",
       "source_hash": "f4b7060aac173918"
     },
@@ -2713,7 +2723,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 273,
+      "sequence_number": 274,
       "screen_state_id": "desktop",
       "source_hash": "490f4019a051eb91"
     },
@@ -2723,7 +2733,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 274,
+      "sequence_number": 275,
       "screen_state_id": "desktop",
       "source_hash": "77983f88c144bccb"
     },
@@ -2733,7 +2743,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 275,
+      "sequence_number": 276,
       "screen_state_id": "desktop",
       "source_hash": "52489cc1b6fd3e33"
     },
@@ -2743,7 +2753,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 276,
+      "sequence_number": 277,
       "screen_state_id": "desktop",
       "source_hash": "2fcc8300ec7cc881"
     },
@@ -2753,7 +2763,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 277,
+      "sequence_number": 278,
       "screen_state_id": "desktop",
       "source_hash": "6e286cfcadf5e51d"
     },
@@ -2763,7 +2773,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 278,
+      "sequence_number": 279,
       "screen_state_id": "desktop",
       "source_hash": "85e7173e82f996d4"
     },
@@ -2773,7 +2783,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 279,
+      "sequence_number": 280,
       "screen_state_id": "desktop",
       "source_hash": "5d03b7f9d08af265"
     },
@@ -2783,7 +2793,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 280,
+      "sequence_number": 281,
       "screen_state_id": "desktop",
       "source_hash": "7dfee2330aa2df40"
     },
@@ -2793,7 +2803,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 281,
+      "sequence_number": 282,
       "screen_state_id": "desktop",
       "source_hash": "58c006c19c314542"
     },
@@ -2803,7 +2813,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 282,
+      "sequence_number": 283,
       "screen_state_id": "desktop",
       "source_hash": "6417949ce95e12d5"
     },
@@ -2813,7 +2823,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 283,
+      "sequence_number": 284,
       "screen_state_id": "desktop",
       "source_hash": "26f94bb26b3038f3"
     },
@@ -2823,7 +2833,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 284,
+      "sequence_number": 285,
       "screen_state_id": "desktop"
     },
     {
@@ -2832,7 +2842,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 285,
+      "sequence_number": 286,
       "screen_state_id": "desktop",
       "source_hash": "ccf6d206d6881940"
     },
@@ -2842,7 +2852,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 286,
+      "sequence_number": 287,
       "screen_state_id": "desktop",
       "source_hash": "6f0cefeb011aa63b"
     },
@@ -2852,7 +2862,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 287,
+      "sequence_number": 288,
       "screen_state_id": "desktop",
       "source_hash": "6f0cefeb011aa63b"
     },
@@ -2862,7 +2872,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 288,
+      "sequence_number": 289,
       "screen_state_id": "desktop",
       "source_hash": "793e661f1b060023"
     },
@@ -2872,7 +2882,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 289,
+      "sequence_number": 290,
       "screen_state_id": "desktop",
       "source_hash": "f51f85a06493f163"
     },
@@ -2882,7 +2892,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 290,
+      "sequence_number": 291,
       "screen_state_id": "desktop",
       "source_hash": "cac3a220080caa33"
     },
@@ -2892,7 +2902,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 291,
+      "sequence_number": 292,
       "screen_state_id": "desktop",
       "source_hash": "80c33fc908b21664"
     },
@@ -2902,7 +2912,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 292,
+      "sequence_number": 293,
       "screen_state_id": "desktop",
       "source_hash": "166aac5f5a4bc352"
     },
@@ -2912,7 +2922,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 293,
+      "sequence_number": 294,
       "screen_state_id": "desktop",
       "source_hash": "f36b9158dddd0be8"
     },
@@ -2922,7 +2932,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 294,
+      "sequence_number": 295,
       "screen_state_id": "desktop",
       "source_hash": "997a370715d641a7"
     },
@@ -2932,7 +2942,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 295,
+      "sequence_number": 296,
       "screen_state_id": "desktop",
       "source_hash": "2443b5dafd1d1a8f"
     },
@@ -2942,7 +2952,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 296,
+      "sequence_number": 297,
       "screen_state_id": "desktop",
       "source_hash": "363b38c831899ce1"
     },
@@ -2952,7 +2962,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 297,
+      "sequence_number": 298,
       "screen_state_id": "desktop",
       "source_hash": "63cf47b411b9750c"
     },
@@ -2962,7 +2972,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 298,
+      "sequence_number": 299,
       "screen_state_id": "desktop",
       "source_hash": "252a33fca070af01"
     },
@@ -2972,7 +2982,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 299,
+      "sequence_number": 300,
       "screen_state_id": "desktop",
       "source_hash": "abbb3e4d791eb91a"
     },
@@ -2982,7 +2992,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 300,
+      "sequence_number": 301,
       "screen_state_id": "desktop",
       "source_hash": "7d701d4d7d7df2d0"
     },
@@ -2992,7 +3002,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 301,
+      "sequence_number": 302,
       "screen_state_id": "desktop",
       "source_hash": "36c40d8ef364bd35"
     },
@@ -3002,7 +3012,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 302,
+      "sequence_number": 303,
       "screen_state_id": "desktop",
       "source_hash": "cd1c8557c21882cd"
     },
@@ -3012,7 +3022,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 303,
+      "sequence_number": 304,
       "screen_state_id": "desktop",
       "source_hash": "cd1c8557c21882cd"
     },
@@ -3022,7 +3032,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 304,
+      "sequence_number": 305,
       "screen_state_id": "desktop",
       "source_hash": "36a8cd731bef27f1"
     },
@@ -3032,7 +3042,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 305,
+      "sequence_number": 306,
       "screen_state_id": "desktop",
       "source_hash": "055c037d0e29f4fd"
     },
@@ -3042,7 +3052,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 306,
+      "sequence_number": 307,
       "screen_state_id": "desktop",
       "source_hash": "5a16a7b08643e734"
     },
@@ -3052,7 +3062,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 307,
+      "sequence_number": 308,
       "screen_state_id": "desktop",
       "source_hash": "2f4216c2f376f524"
     },
@@ -3062,7 +3072,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 308,
+      "sequence_number": 309,
       "screen_state_id": "desktop",
       "source_hash": "3f5a42020007674b"
     },
@@ -3072,7 +3082,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 309,
+      "sequence_number": 310,
       "screen_state_id": "desktop",
       "source_hash": "3f5a42020007674b"
     },
@@ -3082,7 +3092,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 310,
+      "sequence_number": 311,
       "screen_state_id": "desktop",
       "source_hash": "f312e4d31ca9d1ad"
     },
@@ -3092,7 +3102,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 311,
+      "sequence_number": 312,
       "screen_state_id": "desktop",
       "source_hash": "f312e4d31ca9d1ad"
     },
@@ -3102,7 +3112,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 312,
+      "sequence_number": 313,
       "screen_state_id": "desktop",
       "source_hash": "900011b49082dc3f"
     },
@@ -3112,7 +3122,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 313,
+      "sequence_number": 314,
       "screen_state_id": "desktop",
       "source_hash": "900011b49082dc3f"
     },
@@ -3122,7 +3132,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 314,
+      "sequence_number": 315,
       "screen_state_id": "desktop",
       "source_hash": "d9ba007cc35f2cec"
     },
@@ -3132,7 +3142,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 315,
+      "sequence_number": 316,
       "screen_state_id": "desktop",
       "source_hash": "31632efa79066902"
     },
@@ -3142,7 +3152,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 316,
+      "sequence_number": 317,
       "screen_state_id": "desktop",
       "source_hash": "e64d373cddeccae6"
     },
@@ -3152,7 +3162,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 317,
+      "sequence_number": 318,
       "screen_state_id": "desktop",
       "source_hash": "5607894cb6e15609"
     },
@@ -3162,9 +3172,19 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 318,
+      "sequence_number": 319,
       "screen_state_id": "desktop",
       "source_hash": "8c3118d59314bf66"
+    },
+    {
+      "control_id": "settings.remove_samples_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 320,
+      "screen_state_id": "desktop",
+      "source_hash": "3f11ab9f4ca57338"
     },
     {
       "control_id": "settings.restore_trash_btn",
@@ -3172,7 +3192,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 319,
+      "sequence_number": 321,
       "screen_state_id": "desktop",
       "source_hash": "0337c9a65030f5ce"
     },
@@ -3182,7 +3202,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 320,
+      "sequence_number": 322,
       "screen_state_id": "desktop",
       "source_hash": "a61f3b45d17b650d"
     },
@@ -3192,7 +3212,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 321,
+      "sequence_number": 323,
       "screen_state_id": "desktop",
       "source_hash": "86b703b20b34f60b"
     },
@@ -3202,7 +3222,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 322,
+      "sequence_number": 324,
       "screen_state_id": "desktop",
       "source_hash": "b64711a02f38ad11"
     },
@@ -3212,7 +3232,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 323,
+      "sequence_number": 325,
       "screen_state_id": "desktop",
       "source_hash": "4106b22ed491c105"
     },
@@ -3222,7 +3242,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 324,
+      "sequence_number": 326,
       "screen_state_id": "desktop",
       "source_hash": "e54d0cd26f2b5adf"
     },
@@ -3232,7 +3252,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 325,
+      "sequence_number": 327,
       "screen_state_id": "desktop",
       "source_hash": "248fab0efd2c3373"
     },
@@ -3242,7 +3262,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 326,
+      "sequence_number": 328,
       "screen_state_id": "desktop",
       "source_hash": "d825e1279e117a0d"
     },
@@ -3252,7 +3272,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 327,
+      "sequence_number": 329,
       "screen_state_id": "desktop",
       "source_hash": "cb83b5f934886619"
     },
@@ -3262,7 +3282,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 328,
+      "sequence_number": 330,
       "screen_state_id": "desktop",
       "source_hash": "33c03088d2b09c24"
     },
@@ -3272,7 +3292,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 329,
+      "sequence_number": 331,
       "screen_state_id": "desktop",
       "source_hash": "78297cbc96c4f004"
     },
@@ -3282,7 +3302,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 330,
+      "sequence_number": 332,
       "screen_state_id": "desktop",
       "source_hash": "bdb82fdf010f6069"
     },
@@ -3292,7 +3312,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 331,
+      "sequence_number": 333,
       "screen_state_id": "desktop",
       "source_hash": "6026b9fb8c248c37"
     },
@@ -3302,7 +3322,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 332,
+      "sequence_number": 334,
       "screen_state_id": "desktop",
       "source_hash": "e2d2604720edf5cb"
     },
@@ -3312,7 +3332,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 333,
+      "sequence_number": 335,
       "screen_state_id": "desktop",
       "source_hash": "592636149b12e312"
     },
@@ -3322,7 +3342,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 334,
+      "sequence_number": 336,
       "screen_state_id": "desktop",
       "source_hash": "0fe344f34ea42293"
     },
@@ -3332,7 +3352,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 335,
+      "sequence_number": 337,
       "screen_state_id": "desktop",
       "source_hash": "29d38c3d8a6e94c9"
     },
@@ -3342,7 +3362,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 336,
+      "sequence_number": 338,
       "screen_state_id": "desktop",
       "source_hash": "29d38c3d8a6e94c9"
     },
@@ -3352,7 +3372,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 337,
+      "sequence_number": 339,
       "screen_state_id": "desktop",
       "source_hash": "91a3658eb4130247"
     },
@@ -3362,7 +3382,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 338,
+      "sequence_number": 340,
       "screen_state_id": "desktop",
       "source_hash": "91a3658eb4130247"
     },
@@ -3372,7 +3392,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 339,
+      "sequence_number": 341,
       "screen_state_id": "desktop",
       "source_hash": "3d514a74550c3c7f"
     },
@@ -3382,7 +3402,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 340,
+      "sequence_number": 342,
       "screen_state_id": "desktop",
       "source_hash": "3d514a74550c3c7f"
     },
@@ -3392,7 +3412,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 341,
+      "sequence_number": 343,
       "screen_state_id": "desktop",
       "source_hash": "b052341fc352334b"
     },
@@ -3402,7 +3422,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 342,
+      "sequence_number": 344,
       "screen_state_id": "desktop",
       "source_hash": "b052341fc352334b"
     },
@@ -3412,7 +3432,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 343,
+      "sequence_number": 345,
       "screen_state_id": "desktop",
       "source_hash": "a18f2597def52da5"
     },
@@ -3422,7 +3442,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 344,
+      "sequence_number": 346,
       "screen_state_id": "desktop",
       "source_hash": "a18f2597def52da5"
     },
@@ -3432,7 +3452,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 345,
+      "sequence_number": 347,
       "screen_state_id": "desktop",
       "source_hash": "37e8634caa6bc427"
     },
@@ -3442,7 +3462,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 346,
+      "sequence_number": 348,
       "screen_state_id": "desktop",
       "source_hash": "37e8634caa6bc427"
     },
@@ -3452,7 +3472,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 347,
+      "sequence_number": 349,
       "screen_state_id": "desktop",
       "source_hash": "3936707f0833ebc3"
     },
@@ -3462,7 +3482,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 348,
+      "sequence_number": 350,
       "screen_state_id": "desktop",
       "source_hash": "3936707f0833ebc3"
     },
@@ -3472,7 +3492,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 349,
+      "sequence_number": 351,
       "screen_state_id": "desktop",
       "source_hash": "a2078b05bf5b56e2"
     },
@@ -3482,7 +3502,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 350,
+      "sequence_number": 352,
       "screen_state_id": "desktop",
       "source_hash": "a2078b05bf5b56e2"
     },
@@ -3492,7 +3512,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 351,
+      "sequence_number": 353,
       "screen_state_id": "desktop",
       "source_hash": "9a97f1d96de399ed"
     },
@@ -3502,7 +3522,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 352,
+      "sequence_number": 354,
       "screen_state_id": "desktop",
       "source_hash": "918e0eb2ab793657"
     },
@@ -3512,7 +3532,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 353,
+      "sequence_number": 355,
       "screen_state_id": "desktop",
       "source_hash": "e7b5ca6f5767cac4"
     },
@@ -3522,7 +3542,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 354,
+      "sequence_number": 356,
       "screen_state_id": "desktop",
       "source_hash": "5cbe087703f93aae"
     },
@@ -3532,7 +3552,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 355,
+      "sequence_number": 357,
       "screen_state_id": "desktop",
       "source_hash": "a7a8681019fde388"
     },
@@ -3542,7 +3562,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 356,
+      "sequence_number": 358,
       "screen_state_id": "desktop",
       "source_hash": "7f2498af8927e4c0"
     },
@@ -3552,7 +3572,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 357,
+      "sequence_number": 359,
       "screen_state_id": "desktop",
       "source_hash": "50d93bf8a2ea429a"
     },
@@ -3562,7 +3582,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 358,
+      "sequence_number": 360,
       "screen_state_id": "desktop",
       "source_hash": "c26a099b0b920fd8"
     },
@@ -3572,7 +3592,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 359,
+      "sequence_number": 361,
       "screen_state_id": "desktop",
       "source_hash": "188239bc806b7cbc"
     },
@@ -3582,7 +3602,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 360,
+      "sequence_number": 362,
       "screen_state_id": "desktop",
       "source_hash": "a07bc41adef9d23b"
     },
@@ -3592,7 +3612,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 361,
+      "sequence_number": 363,
       "screen_state_id": "desktop",
       "source_hash": "7cd1ce14ca9a3712"
     },
@@ -3602,7 +3622,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 362,
+      "sequence_number": 364,
       "screen_state_id": "desktop",
       "source_hash": "f676b81e976bfe0d"
     },
@@ -3612,7 +3632,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 363,
+      "sequence_number": 365,
       "screen_state_id": "print_export_toolbar",
       "source_hash": "9b4089b5ae9ae56e"
     },
@@ -3622,7 +3642,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 364,
+      "sequence_number": 366,
       "screen_state_id": "print_export_toolbar",
       "source_hash": "edb11bad54077760"
     },
@@ -3632,7 +3652,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 365,
+      "sequence_number": 367,
       "screen_state_id": "print_export_toolbar",
       "source_hash": "4fb6c4e695ec1301"
     },
@@ -3642,7 +3662,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 366,
+      "sequence_number": 368,
       "screen_state_id": "desktop"
     },
     {
@@ -3651,7 +3671,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 367,
+      "sequence_number": 369,
       "screen_state_id": "desktop",
       "source_hash": "b77bfb8d5b8eb002"
     },
@@ -3661,7 +3681,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 368,
+      "sequence_number": 370,
       "screen_state_id": "desktop",
       "source_hash": "5bf3cfeb8bf0aaf6"
     },
@@ -3671,7 +3691,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 369,
+      "sequence_number": 371,
       "screen_state_id": "desktop",
       "source_hash": "283c6929c011c683"
     },
@@ -3681,7 +3701,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 370,
+      "sequence_number": 372,
       "screen_state_id": "desktop",
       "source_hash": "f257cafabc40738a"
     },
@@ -3691,7 +3711,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 371,
+      "sequence_number": 373,
       "screen_state_id": "desktop",
       "source_hash": "ce19e1f583bad447"
     },
@@ -3701,7 +3721,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 372,
+      "sequence_number": 374,
       "screen_state_id": "desktop",
       "source_hash": "172d318c683656a1"
     },
@@ -3711,7 +3731,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 373,
+      "sequence_number": 375,
       "screen_state_id": "desktop",
       "source_hash": "b04fca27eaf3e8c5"
     },
@@ -3721,7 +3741,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 374,
+      "sequence_number": 376,
       "screen_state_id": "desktop",
       "source_hash": "ef228d4160907906"
     },
@@ -3731,7 +3751,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 375,
+      "sequence_number": 377,
       "screen_state_id": "desktop",
       "source_hash": "ef228d4160907906"
     },
@@ -3741,7 +3761,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 376,
+      "sequence_number": 378,
       "screen_state_id": "desktop",
       "source_hash": "9f21e558e98d9d86"
     },
@@ -3751,7 +3771,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 377,
+      "sequence_number": 379,
       "screen_state_id": "desktop",
       "source_hash": "9f21e558e98d9d86"
     },
@@ -3761,7 +3781,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 378,
+      "sequence_number": 380,
       "screen_state_id": "desktop",
       "source_hash": "5c05c80044703796"
     },
@@ -3771,7 +3791,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 379,
+      "sequence_number": 381,
       "screen_state_id": "desktop",
       "source_hash": "5c05c80044703796"
     },
@@ -3781,7 +3801,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 380,
+      "sequence_number": 382,
       "screen_state_id": "desktop",
       "source_hash": "0ec606234829731e"
     },
@@ -3791,7 +3811,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 381,
+      "sequence_number": 383,
       "screen_state_id": "desktop",
       "source_hash": "f560f117876e3556"
     },
@@ -3801,7 +3821,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 382,
+      "sequence_number": 384,
       "screen_state_id": "mobile_android",
       "source_hash": "127119ba18d03b5d"
     },
@@ -3811,7 +3831,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 383,
+      "sequence_number": 385,
       "screen_state_id": "mobile_android",
       "source_hash": "d9b974ad5cf20a11"
     },
@@ -3821,7 +3841,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 384,
+      "sequence_number": 386,
       "screen_state_id": "mobile_android",
       "source_hash": "4fc86adb2988bcb1"
     },
@@ -3831,7 +3851,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 385,
+      "sequence_number": 387,
       "screen_state_id": "mobile_android",
       "source_hash": "01026ea3d241f8cd"
     },
@@ -3841,7 +3861,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 386,
+      "sequence_number": 388,
       "screen_state_id": "mobile_android",
       "source_hash": "d28ddada59db5f63"
     },
@@ -3851,7 +3871,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 387,
+      "sequence_number": 389,
       "screen_state_id": "mobile_android",
       "source_hash": "ca9cfa38d8ffd875"
     },
@@ -3861,7 +3881,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 388,
+      "sequence_number": 390,
       "screen_state_id": "mobile_android",
       "source_hash": "5186a6f6828ff309"
     },
@@ -3871,7 +3891,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 389,
+      "sequence_number": 391,
       "screen_state_id": "mobile_android",
       "source_hash": "2c4aa5de38d73296"
     },
@@ -3881,7 +3901,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 390,
+      "sequence_number": 392,
       "screen_state_id": "mobile_android",
       "source_hash": "67aa793b7de9ff05"
     },
@@ -3891,7 +3911,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 391,
+      "sequence_number": 393,
       "screen_state_id": "mobile_android",
       "source_hash": "2de6aca84dd2d079"
     },
@@ -3901,7 +3921,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 392,
+      "sequence_number": 394,
       "screen_state_id": "mobile_android",
       "source_hash": "63772ef4fe35189f"
     },
@@ -3911,7 +3931,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 393,
+      "sequence_number": 395,
       "screen_state_id": "mobile_android",
       "source_hash": "4ad1658e9094e3c1"
     },
@@ -3921,7 +3941,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 394,
+      "sequence_number": 396,
       "screen_state_id": "mobile_android",
       "source_hash": "12928902a88bd8ac"
     },
@@ -3931,7 +3951,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 395,
+      "sequence_number": 397,
       "screen_state_id": "mobile_android",
       "source_hash": "b6c735c37d5e04de"
     },
@@ -3941,7 +3961,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 396,
+      "sequence_number": 398,
       "screen_state_id": "mobile_android",
       "source_hash": "b6c735c37d5e04de"
     },
@@ -3951,7 +3971,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 397,
+      "sequence_number": 399,
       "screen_state_id": "mobile_android",
       "source_hash": "31cb0daf61f87194"
     },
@@ -3961,7 +3981,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 398,
+      "sequence_number": 400,
       "screen_state_id": "mobile_android",
       "source_hash": "c432204e8341852e"
     },
@@ -3971,7 +3991,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 399,
+      "sequence_number": 401,
       "screen_state_id": "mobile_android",
       "source_hash": "7637237c826df399"
     },
@@ -3981,7 +4001,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 400,
+      "sequence_number": 402,
       "screen_state_id": "tablet_rail",
       "source_hash": "4e4170f335651ed0"
     },
@@ -3991,7 +4011,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 401,
+      "sequence_number": 403,
       "screen_state_id": "tablet_rail",
       "source_hash": "943c0aa77b1657a5"
     },
@@ -4001,7 +4021,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 402,
+      "sequence_number": 404,
       "screen_state_id": "tablet_rail",
       "source_hash": "f0bf811f5046ac41"
     },
@@ -4011,7 +4031,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 403,
+      "sequence_number": 405,
       "screen_state_id": "tablet_rail",
       "source_hash": "f870edde3e0a38a3"
     },
@@ -4021,7 +4041,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 404,
+      "sequence_number": 406,
       "screen_state_id": "tablet_rail",
       "source_hash": "38e71d615f419185"
     },
@@ -4031,7 +4051,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 405,
+      "sequence_number": 407,
       "screen_state_id": "tablet_rail",
       "source_hash": "2781cf42b922b61d"
     },
@@ -4041,7 +4061,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 406,
+      "sequence_number": 408,
       "screen_state_id": "dev_gallery",
       "source_hash": "82bacfb647b3af84"
     },
@@ -4051,7 +4071,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 407,
+      "sequence_number": 409,
       "screen_state_id": "dev_gallery",
       "source_hash": "9014a795e2cdea0d"
     },
@@ -4061,7 +4081,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 408,
+      "sequence_number": 410,
       "screen_state_id": "dev_gallery",
       "source_hash": "c7b281f791094010"
     },
@@ -4071,7 +4091,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 409,
+      "sequence_number": 411,
       "screen_state_id": "dev_gallery",
       "source_hash": "8f73c3c18f1f0013"
     },
@@ -4081,7 +4101,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 410,
+      "sequence_number": 412,
       "screen_state_id": "dev_gallery",
       "source_hash": "b5c1962771894e89"
     },
@@ -4091,7 +4111,7 @@
       "trusted": true,
       "control_state": "enabled",
       "test_node_id": "tests/capture_ui_evidence.py::main",
-      "sequence_number": 411,
+      "sequence_number": 413,
       "screen_state_id": "dev_gallery",
       "source_hash": "4d6e88c5bf4c7858"
     }

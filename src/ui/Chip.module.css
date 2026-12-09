@@ -48,3 +48,10 @@
   background-color: var(--white-a025);
   color: var(--accent-contrast);
 }
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+  }
+}

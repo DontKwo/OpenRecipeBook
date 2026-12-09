@@ -719,6 +719,10 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     page.click("[data-testid='shopping.new_list_btn']")
     page.fill("[data-testid='shopping.new_list_name_input']", "Weekend Market")
     page.click("[data-testid='shopping.new_list_create_btn']")
+    _safe_select(page, "[data-testid='shopping.list_select']", index=1)
+    if _safe_click(page, "[data-testid='shopping.open_planner_btn']"):
+        page.click("[data-testid='sidebar.tab_shopping']")
+        page.wait_for_selector("[data-testid='shopping.list_select']")
     _safe_select(page, "[data-testid='shopping.list_select']", index=0)
 
     for idx in range(6):
@@ -1010,6 +1014,8 @@ def _exercise_settings_and_gallery(page: Page, tmp_dir: Path, sink: list[dict[st
         page.click("[data-testid='menu.item']:has-text('Delete recipe')")
         page.click("[data-testid='ui.button']:has-text('Move to Trash')")
     _open_settings(page)
+    if _safe_click(page, "[data-testid='settings.remove_samples_btn']"):
+        _safe_click(page, "[data-testid='ui.button']:has-text('Cancel')")
     _safe_click(page, "[data-testid='settings.restore_trash_btn']")
     if _safe_click(page, "[data-testid='settings.empty_trash_btn']"):
         _safe_click(page, "[data-testid='ui.button']:has-text('Empty')")

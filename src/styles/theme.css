@@ -35,6 +35,7 @@
   --space-12: 48px;
 
   --touch-target: 44px;
+  --touch-target-min: 44px;
   --content-max-width: 1200px;
 
   --z-base: 0;
@@ -303,6 +304,15 @@ a:hover {
 
   .print-only {
     display: block !important;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  [role="button"],
+  select {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
   }
 }
 

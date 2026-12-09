@@ -39,6 +39,22 @@ Learn how to organize recipes, plan meals, scale ingredients, and move your cook
 - **Ingredient Totals**: Select multiple recipes to combine shared ingredients (such as summing `1 cup` + `8 tbsp` flour into `1 1/2 cups` flour) before batch cooking or shopping.
 - **Shopping List**: Send planned meals or selected recipes straight to your Shopping List, sorted by grocery aisle with interactive checkboxes and clipboard export.
 
+## Save a recipe from a site that blocks importing
+
+Some large recipe sites refuse automated requests, so **Import Link** reports an HTTP 402 or 403 error. Your own browser can still read the page. This bookmarklet copies the page's recipe data so you can paste it into OpenRecipeBook.
+
+1. Create a new bookmark in your browser and name it `Copy recipe`.
+2. Paste this as the bookmark's address:
+
+```text
+javascript:(()=>{const b=[...document.querySelectorAll('script[type="application/ld+json"]')].map(s=>s.textContent).filter(t=>/"@type"\s*:\s*(\[[^\]]*)?"Recipe"/.test(t));if(!b.length){alert('No recipe data found on this page.');return;}navigator.clipboard.writeText(b.map(t=>'<script type="application/ld+json">'+t+'<\/script>').join('\n')).then(()=>alert('Recipe copied. In OpenRecipeBook: New Recipe, Import Link, paste into the box, Parse Pasted Recipe.'),()=>alert('Copy was blocked. Click the page once and try again.'));})();
+```
+
+3. Open the recipe page and click the bookmark.
+4. In OpenRecipeBook choose **New Recipe**, then **Import Link**, paste into the box and press **Parse Pasted Recipe**.
+
+The bookmarklet runs only when you click it and sends nothing anywhere.
+
 ## Related Documentation
 
 - [Project Overview](../README.md)
