@@ -20,7 +20,7 @@ Operational context and invariants for agents working in `OpenRecipeBook`.
   - Windows: `npm run build:desktop` then `.\build\OpenRecipeBook-Windows.exe --self-test` and `node scripts/verify_desktop_exe.cjs`
   - macOS/Linux: `node scripts/build_desktop_unix.cjs --self-test`
 - Strict lint & link check:
-  - `claudemd_linter.py . --level strict --full`
+  - `ai_linter.py . --level strict --full`
   - `link_checker.py .`
 
 ## Coding & Documentation Rules

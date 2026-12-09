@@ -37,6 +37,12 @@ Install and launch `OpenRecipeBook` on your desktop computer without Node.js, Py
 
 ---
 
+## Verify Your Download
+
+Each release includes a file named `SHA256SUMS.txt`. To check a download on Windows, open PowerShell in the download folder and run `Get-FileHash .\OpenRecipeBook-Windows.exe -Algorithm SHA256`. On macOS or Linux run `shasum -a 256 <file>`. The printed value must match the line for that file in `SHA256SUMS.txt`.
+
+---
+
 ## Safety & Authenticity Warning
 
 - **Official `main` Releases Only**: Download `OpenRecipeBook` exclusively from [DontKwo/OpenRecipeBook Releases](https://github.com/DontKwo/OpenRecipeBook/releases/latest).
