@@ -591,7 +591,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
             <strong>Storage Files:</strong> {storageInfo ? `${storageInfo.files.length} files on disk` : "Active"}
           </div>
           <p className={styles.sectionText}>
-            OpenRecipeBook is private and local-first on Windows Desktop and Android. Recipe files stay directly on your device without external servers or tracking.
+            OpenRecipeBook is private and local-first on Windows, macOS, Linux and Android. Recipe files stay directly on your device without external servers or tracking.
           </p>
         </div>
       </section>
