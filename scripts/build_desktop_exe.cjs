@@ -126,8 +126,20 @@ namespace OpenRecipeBookHost
 
             LoadEmbeddedAssets();
 
-            TcpListener listener = new TcpListener(IPAddress.Loopback, requestedPort);
-            listener.Start();
+            bool useStablePort = requestedPort == 0 && !selfTest && string.IsNullOrEmpty(screenshotPath);
+            TcpListener listener = useStablePort ? StartStableListener() : StartListenerOnPort(requestedPort);
+            if (object.ReferenceEquals(listener, null))
+            {
+                string runningUrl = "http://127.0.0.1:" + StablePortBase + "/"; // noqa: 26
+                if (headless)
+                {
+                    Console.WriteLine("ALREADY_RUNNING " + runningUrl);
+                    Console.Out.Flush();
+                    return 0;
+                }
+                LaunchDesktopWindow(runningUrl);
+                return 0;
+            }
             _activePort = ((IPEndPoint)listener.LocalEndpoint).Port;
 
             CancellationTokenSource cts = new CancellationTokenSource();
@@ -148,6 +160,13 @@ namespace OpenRecipeBookHost
                     if (string.IsNullOrEmpty(infoJson) || !infoJson.Contains("\\"ok\\":true"))
                     {
                         throw new InvalidOperationException("Self-test failed: storage endpoint error.");
+                    }
+                    var forged = new HttpRequestMessage(HttpMethod.Get, baseUrl + "api/native/storage-info");
+                    forged.Headers.TryAddWithoutValidation("Origin", "https://evil.example"); // noqa: 26
+                    var forgedResp = http.SendAsync(forged).GetAwaiter().GetResult();
+                    if ((int)forgedResp.StatusCode != 403)
+                    {
+                        throw new InvalidOperationException("Self-test failed: foreign Origin was accepted.");
                     }
                 }
                 Console.WriteLine("SELF_TEST_OK " + baseUrl);
@@ -452,6 +471,69 @@ namespace OpenRecipeBookHost
             return null;
         }
 
+        private const int StablePortBase = 47815;
+        private const int StablePortCount = 5;
+
+        private static TcpListener StartListenerOnPort(int port)
+        {
+            TcpListener listener = new TcpListener(IPAddress.Loopback, port);
+            listener.Start();
+            return listener;
+        }
+
+        private static bool IsOwnInstance(int port)
+        {
+            try
+            {
+                using (var http = new HttpClient())
+                {
+                    http.Timeout = TimeSpan.FromSeconds(2);
+                    string info = http.GetStringAsync("http://127.0.0.1:" + port + "/api/native/storage-info").GetAwaiter().GetResult(); // noqa: 26
+                    return !string.IsNullOrEmpty(info) && info.Contains("\\"platform\\":\\"desktop\\"");
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static TcpListener StartStableListener()
+        {
+            for (int offset = 0; offset < StablePortCount; offset++)
+            {
+                int port = StablePortBase + offset;
+                try
+                {
+                    return StartListenerOnPort(port);
+                }
+                catch (SocketException)
+                {
+                    if (offset == 0 && IsOwnInstance(port))
+                    {
+                        return null;
+                    }
+                }
+            }
+            return StartListenerOnPort(0);
+        }
+
+        private static bool IsTrustedRequest(string hostHeader, string originHeader)
+        {
+            string loopbackHost = "127.0.0.1:" + _activePort;
+            string localHost = "localhost:" + _activePort;
+            bool hostOk = string.Equals(hostHeader, loopbackHost, StringComparison.OrdinalIgnoreCase) || string.Equals(hostHeader, localHost, StringComparison.OrdinalIgnoreCase);
+            if (!hostOk)
+            {
+                return false;
+            }
+            if (string.IsNullOrEmpty(originHeader))
+            {
+                return true;
+            }
+            return string.Equals(originHeader, "http://" + loopbackHost, StringComparison.OrdinalIgnoreCase) || string.Equals(originHeader, "http://" + localHost, StringComparison.OrdinalIgnoreCase); // noqa: 26
+        }
+
         private static async Task RunServerLoop(TcpListener listener, CancellationToken token)
         {
             while (!token.IsCancellationRequested)
@@ -506,6 +588,8 @@ namespace OpenRecipeBookHost
                     string reqPath = qIdx >= 0 ? rawTarget.Substring(0, qIdx) : rawTarget;
 
                     int contentLength = 0;
+                    string hostHeader = string.Empty;
+                    string originHeader = string.Empty;
                     for (int i = 1; i < lines.Length; i++)
                     {
                         int colon = lines[i].IndexOf(':');
@@ -516,6 +600,20 @@ namespace OpenRecipeBookHost
                         {
                             int.TryParse(v, out contentLength);
                         }
+                        if (string.Equals(k, "Host", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hostHeader = v;
+                        }
+                        if (string.Equals(k, "Origin", StringComparison.OrdinalIgnoreCase))
+                        {
+                            originHeader = v;
+                        }
+                    }
+
+                    if (!IsTrustedRequest(hostHeader, originHeader))
+                    {
+                        WriteHttpResponse(stream, 403, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Forbidden"));
+                        return;
                     }
 
                     byte[] bodyBytes = new byte[0];
@@ -1071,7 +1169,7 @@ namespace OpenRecipeBookHost
 
         private static void WriteHttpResponse(NetworkStream stream, int status, string contentType, byte[] body)
         {
-            string statusText = status == 200 ? "OK" : "Not Found";
+            string statusText = status == 200 ? "OK" : (status == 403 ? "Forbidden" : "Not Found");
             string headers =
                 "HTTP/1.1 " + status + " " + statusText + "\\r\\n" +
                 "Content-Type: " + contentType + "\\r\\n" +

@@ -17,8 +17,45 @@ import tempfile
 import threading
 from typing import Any
 from urllib.parse import unquote, urlparse
+import urllib.error
 import urllib.request
 import webbrowser
+
+STABLE_PORT_BASE: int = 47815
+STABLE_PORT_COUNT: int = 5
+
+
+def is_trusted_request(host_header: str, origin_header: str, port: int) -> bool:
+    """Accept only requests addressed to this loopback server from its own pages."""
+    allowed_hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
+    if host_header.strip().lower() not in allowed_hosts:
+        return False
+    if not origin_header:
+        return True
+    allowed_origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")  # noqa: 26
+    return origin_header.strip().lower() in allowed_origins
+
+
+def is_own_instance(port: int) -> bool:
+    """Report whether an OpenRecipeBook host already answers on the port."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/native/storage-info", timeout=2) as resp:  # noqa: 26
+            body = resp.read().decode("utf-8", "replace")
+    except OSError:
+        return False
+    return '"platform"' in body and "desktop" in body
+
+
+def start_stable_server(handler_cls: Any) -> ThreadingHTTPServer | None:
+    """Bind the first free stable port, or return None when another instance owns it."""
+    for offset in range(STABLE_PORT_COUNT):
+        port = STABLE_PORT_BASE + offset
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", port), handler_cls)
+        except OSError:
+            if offset == 0 and is_own_instance(port):
+                return None
+    return ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
 
 
 APP_TITLE: str = "OpenRecipeBook"
@@ -236,6 +273,9 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         """Serve /api/native/storage-info or static dist files."""
+        if not is_trusted_request(self.headers.get("Host", ""), self.headers.get("Origin", ""), int(self.server.server_address[1])):
+            self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
+            return
         req_path = urlparse(self.path).path
         if req_path == "/api/native/storage-info":
             recipes_dir = ensure_recipes_dir(self.data_dir, self.storage_override)
@@ -258,6 +298,9 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Handle /api/native/* mutation and HTTP fetch requests."""
+        if not is_trusted_request(self.headers.get("Host", ""), self.headers.get("Origin", ""), int(self.server.server_address[1])):
+            self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
+            return
         req_path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length", "0") or "0")
         raw = self.rfile.read(min(length, 64 * 1024 * 1024)) if length > 0 else b"{}"
@@ -393,6 +436,8 @@ def handle_native_post(
         return {"ok": True}
     if req_path == "/api/native/fetch-page":
         url = str(body.get("url", ""))
+        if urlparse(url).scheme not in ("http", "https"):
+            return {"ok": False, "error": "Only http and https URLs can be imported."}
         headers = {
             "User-Agent": USER_AGENT,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -424,6 +469,23 @@ def run_self_test(base_url: str) -> None:
         payload = json.loads(resp.read().decode("utf-8"))
         if not payload.get("ok"):
             raise RuntimeError("Self-test failed: storage-info returned error.")
+    for header_name, header_value in (("Origin", "https://evil.example"), ("Host", "evil.example")):  # noqa: 26
+        probe = urllib.request.Request(f"{base_url}api/native/storage-info", headers={header_name: header_value})
+        try:
+            urllib.request.urlopen(probe, timeout=5)
+        except urllib.error.HTTPError as exc:
+            if exc.code != HTTPStatus.FORBIDDEN:
+                raise RuntimeError(f"Self-test failed: expected 403 for foreign {header_name}, got {exc.code}") from exc
+        else:
+            raise RuntimeError(f"Self-test failed: foreign {header_name} was accepted")
+    file_probe = urllib.request.Request(
+        f"{base_url}api/native/fetch-page",
+        data=json.dumps({"url": "file:///etc/hosts"}).encode("utf-8"),  # noqa: 26
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(file_probe, timeout=5) as resp:
+        if json.loads(resp.read().decode("utf-8")).get("ok"):
+            raise RuntimeError("Self-test failed: file URL was fetched")
     print(f"SELF_TEST_OK {base_url}", flush=True)
 
 
@@ -471,9 +533,17 @@ def main(argv: list[str] | None = None) -> int:
     data_dir = ensure_data_dir(args.data_dir)
     ensure_recipes_dir(data_dir, args.storage_dir)
 
-    port = int(args.headless_server) if args.headless_server is not None else 0
     handler_cls = partial(AppHandler, dist_dir, data_dir, args.storage_dir)
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler_cls)
+    use_stable_port = args.headless_server is None and not args.self_test and not args.screenshot
+    if use_stable_port:
+        stable_server = start_stable_server(handler_cls)
+        if stable_server is None:
+            webbrowser.open(f"http://127.0.0.1:{STABLE_PORT_BASE}/")  # noqa: 26
+            return 0
+        server = stable_server
+    else:
+        port = int(args.headless_server) if args.headless_server is not None else 0
+        server = ThreadingHTTPServer(("127.0.0.1", port), handler_cls)
     actual_port = server.server_address[1]
     base_url = f"http://127.0.0.1:{actual_port}/"
 

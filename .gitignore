@@ -10,6 +10,8 @@ build/
 *.exe
 
 # Cache and temporary files
+__pycache__/
+*.pyc
 .cache/
 .lint_cache.json
 .ruff_cache/
