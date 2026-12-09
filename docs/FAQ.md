@@ -22,6 +22,26 @@ Two options work offline:
 
 No account or cloud server is required. Everything works offline once installed. Internet access is only used when you explicitly paste a webpage URL into the recipe importer.
 
+## Is there an iPhone or iPad app?
+
+There is no App Store app. Open the [web version](https://dontkwo.github.io/OpenRecipeBook/) in Safari, tap Share, then Add to Home Screen. It then opens like an app and works offline. Recipes are stored on that device by the browser, so export a backup in Settings from time to time.
+
+## Why does importing a link fail with HTTP 402 or 403?
+
+Some large recipe sites block automated requests. Copy the recipe text from the page and paste it into the import box.
+
+## Do meal plans and shopping lists sync between devices?
+
+Not yet. Recipe files sync when you place the recipe folder in a synced location. Meal plans, shopping lists and folders are stored per device. A full backup from Settings carries everything to another device.
+
+## On macOS or Linux the app opens in my browser. How do I close it?
+
+Close the browser tab, then quit OpenRecipeBook from the Dock or stop its process. Opening it again reuses the same data.
+
+## Can I host the web version myself?
+
+Yes. The web version is a folder of static files. Any static file host works, and each visitor's recipes stay in their own browser.
+
 ## Related Documentation
 
 - [Project Overview](../README.md)

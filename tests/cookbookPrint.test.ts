@@ -99,7 +99,7 @@ describe("Cookbook Builder Generator", () => {
 
   const recipes = [
     createMockRecipe("rec-1", "Slow Cooker Turkey", "Dinner"),
-    createMockRecipe("rec-2", "Gordon Ramsay Potatoes", "Sides"),
+    createMockRecipe("rec-2", "Crispy Smashed Potatoes", "Sides"),
     createMockRecipe("rec-3", "Turkey Gravy", "Sauces")
   ];
 
@@ -111,7 +111,7 @@ describe("Cookbook Builder Generator", () => {
     expect(html).toContain("Chef Grandma");
     expect(html).toContain("Table of Contents");
     expect(html).toContain("Slow Cooker Turkey");
-    expect(html).toContain("Gordon Ramsay Potatoes");
+    expect(html).toContain("Crispy Smashed Potatoes");
     expect(html).toContain("Turkey Gravy");
     expect(html).toContain("page-break");
     expect(html).toContain("print-toolbar");
@@ -136,7 +136,7 @@ describe("Cookbook Builder Generator", () => {
     expect(txt).toContain("THANKSGIVING FEAST COOKBOOK");
     expect(txt).toContain("TABLE OF CONTENTS");
     expect(txt).toContain("RECIPE 1: SLOW COOKER TURKEY");
-    expect(txt).toContain("RECIPE 2: GORDON RAMSAY POTATOES");
+    expect(txt).toContain("RECIPE 2: CRISPY SMASHED POTATOES");
     expect(txt).toContain("- 2 cups all-purpose flour");
   });
 

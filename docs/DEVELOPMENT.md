@@ -64,7 +64,7 @@ Run unit tests, strict workspace linting, and markdown link validation before su
 
 ```bash
 npm test
-uv run --no-project python ../ai-dev-tools/scripts/claudemd_linter.py . --level strict --full
+uv run --no-project python ../ai-dev-tools/scripts/ai_linter.py . --level strict --full
 uv run --no-project python ../ai-dev-tools/scripts/link_checker.py .
 ```
 

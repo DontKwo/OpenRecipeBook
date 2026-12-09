@@ -48,7 +48,7 @@ export const DEFAULT_COLLECTIONS: Collection[] = [
 export const SAMPLE_RECIPES: Recipe[] = [
   {
     "id": "recipe-starbucks-lemon-loaf",
-    "title": "Starbucks Lemon Loaf",
+    "title": "Glazed Lemon Loaf",
     "description": "Bright, moist lemon loaf cake drizzled with a sweet, zesty lemon glaze.",
     "servings": 8,
     "servingsLabel": "servings",
@@ -1213,7 +1213,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
   {
     "id": "recipe-gordon-ramsay-potatoes",
-    "title": "Gordon Ramsay Potatoes",
+    "title": "Crispy Smashed Potatoes",
     "description": "Ultra-silky mashed potatoes infused with infused garlic cream, rosemary, thyme, and fresh herbs.",
     "servings": 6,
     "servingsLabel": "servings",
@@ -1788,7 +1788,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
   {
     "id": "recipe-bisquick-sausage-balls",
-    "title": "Bisquick Sausage Balls",
+    "title": "Sausage Cheese Balls",
     "description": "Crispy, savory baked party bites made with sharp cheddar cheese, hot sausage, and baking mix.",
     "servings": 24,
     "servingsLabel": "balls",
@@ -1873,7 +1873,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
   {
     "id": "recipe-cheesecake-factory-brown-bread",
-    "title": "Cheesecake Factory Brown Bread",
+    "title": "Molasses Brown Bread",
     "description": "Sweet, soft restaurant-style honey whole wheat molasses baguettes sprinkled with rolled oats.",
     "servings": 18,
     "servingsLabel": "slices",
@@ -2116,7 +2116,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
   {
     "id": "recipe-texas-roadhouse-butter",
-    "title": "Texas Roadhouse Butter",
+    "title": "Cinnamon Honey Butter",
     "description": "Whipped restaurant-style sweet honey cinnamon butter for warm dinner rolls.",
     "servings": 8,
     "servingsLabel": "servings",
@@ -2192,7 +2192,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
   {
     "id": "recipe-texas-roadhouse-rolls",
-    "title": "Texas Roadhouse Rolls",
+    "title": "Honey Yeast Rolls",
     "description": "Iconic sweet, buttery, pillow-soft square yeast rolls brushed with melted golden butter.",
     "servings": 24,
     "servingsLabel": "rolls",

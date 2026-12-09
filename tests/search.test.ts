@@ -7,9 +7,9 @@ describe("Recipe Full-Text Search Engine", (): void => {
   engine.indexRecipes(SAMPLE_RECIPES);
 
   it("finds recipe by title keyword instantly", (): void => {
-    const results = engine.queryRecipes(SAMPLE_RECIPES, "Starbucks");
+    const results = engine.queryRecipes(SAMPLE_RECIPES, "Loaf");
     expect(results).toHaveLength(1);
-    expect(results[0].title).toBe("Starbucks Lemon Loaf");
+    expect(results[0].title).toBe("Glazed Lemon Loaf");
   });
 
   it("finds recipe by ingredient keyword", (): void => {
