@@ -1247,7 +1247,7 @@ function AppContent(): ReactElement {
                     format: "openrecipebook-library",
                     version: 1,
                     exportedAt: new Date().toISOString(),
-                    appVersion: "0.1.3",
+                    appVersion: __APP_VERSION__,
                     counts: {
                       recipes: activeExportRecipes.length,
                       photos: serializedPhotos.length

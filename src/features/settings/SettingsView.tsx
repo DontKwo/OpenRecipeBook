@@ -637,7 +637,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
           <div>
             <h2 className={styles.sectionTitle} style={{ margin: 0 }}>About {BRAND.appName}</h2>
             <p style={{ fontSize: "0.8125rem", color: "var(--muted)", margin: "var(--px-4) 0 0" }}>
-              Package ID: <code>{BRAND.packageId}</code> · Version 0.1.3
+              Package ID: <code>{BRAND.packageId}</code> · Version {__APP_VERSION__}
             </p>
           </div>
         </div>
