@@ -579,8 +579,21 @@ function escapeControlCharsInsideJsonStrings(raw: string): string {
 function tryParseJsonLdBlock(rawContent: string): unknown | null {
   let cleaned = rawContent.trim();
   if (!cleaned) return null;
-  cleaned = cleaned.replace(/^<!--\s*/, "").replace(/\s*-->$/, "");
-  cleaned = cleaned.replace(/^<!\[CDATA\[/, "").replace(/\]\]>$/, "").trim();
+  if (cleaned.startsWith("<!--")) {
+    cleaned = cleaned.slice(4).trimStart();
+  }
+  if (cleaned.endsWith("--!>")) {
+    cleaned = cleaned.slice(0, -4).trimEnd();
+  } else if (cleaned.endsWith("-->")) {
+    cleaned = cleaned.slice(0, -3).trimEnd();
+  }
+  if (cleaned.startsWith("<![CDATA[")) {
+    cleaned = cleaned.slice(9);
+  }
+  if (cleaned.endsWith("]]>")) {
+    cleaned = cleaned.slice(0, -3);
+  }
+  cleaned = cleaned.trim();
 
   try {
     return JSON.parse(cleaned) as unknown;

@@ -189,3 +189,9 @@
   padding: var(--space-12) var(--space-4);
   color: var(--muted);
 }
+
+@media (pointer: coarse) {
+  .itemRow {
+    min-height: var(--touch-target-min);
+  }
+}

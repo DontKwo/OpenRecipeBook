@@ -581,7 +581,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
       </section>
 
       {/* Main Content Area */}
-      <main className={styles.contentArea}>
+      <div className={styles.contentArea}>
         <div className={styles.columnsGrid}>
           {/* 1. INGREDIENTS COLUMN (Sticky on Desktop) */}
           <section className={styles.ingredientsPanel}>
@@ -589,6 +589,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
               <span>Ingredients</span>
               <button
                 type="button"
+                className={styles.sectionToggleBtn}
                 data-testid="recipe_view.toggle_ingredients_btn"
                 onClick={(): void => setIngredientsCollapsed((prev: boolean): boolean => !prev)}
                 style={{
@@ -645,6 +646,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
                       return (
                         <div key={ingKey} style={{ display: "flex", flexDirection: "column" }}>
                           <label
+                            className={styles.ingredientCheckboxRow}
                             style={{
                               display: "flex",
                               alignItems: "flex-start",
@@ -1124,6 +1126,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
               <span>Nutrition Facts</span>
               <button
                 type="button"
+                className={styles.sectionToggleBtn}
                 data-testid="recipe_view.toggle_nutrition_btn"
                 onClick={(): void => setNutritionCollapsed((prev: boolean): boolean => !prev)}
                 style={{
@@ -1143,7 +1146,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
             )}
           </section>
         </div>
-      </main>
+      </div>
 
       {/* Mobile Sticky Bottom Bar: Cook Mode CTA */}
       <div className={styles.mobileStickyBar}>

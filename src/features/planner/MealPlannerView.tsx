@@ -663,6 +663,12 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
         </div>
       </div>
 
+      {currentWeekEntries.length === 0 && (
+        <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--muted)" }}>
+          Press + Add on any slot. Add to Shopping turns the week into a grocery list.
+        </p>
+      )}
+
       {/* Week Grid Mode */}
       {viewMode === "week" && (
         <div

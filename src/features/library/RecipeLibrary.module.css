@@ -56,6 +56,11 @@
   box-shadow: 0 0 0 var(--px-2) color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
+.searchBox:has(.searchInput:focus-visible) {
+  outline: var(--px-2) solid var(--accent);
+  outline-offset: var(--px-2);
+}
+
 .searchInput {
   flex: 1;
   min-width: 0;
@@ -111,6 +116,13 @@
 
   .viewToggle button span {
     display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .viewToggle button {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
   }
 }
 

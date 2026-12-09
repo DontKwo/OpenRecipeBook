@@ -51,6 +51,21 @@ describe("Top Recipe Blogs Scraper & Fallback Parser", (): void => {
     expect(r.directionGroups[1].steps[0].text).toContain("350°F");
   });
 
+  it("extracts JSON-LD wrapped in bang-end comments or CDATA wrappers", (): void => {
+    const openComment = `${"<"}!--`;
+    const html = `<html><head>
+      <script type="application/ld+json">
+      ${openComment} {"@type":"Recipe","name":"Bang Comment Toast","recipeIngredient":["2 slices sourdough"],"recipeInstructions":["Toast until golden."]} --!>
+      </script>
+      <script type="application/ld+json">
+      <![CDATA[{"@type":"Recipe","name":"CDATA Oatmeal","recipeIngredient":["1 cup oats"],"recipeInstructions":["Simmer for 5 minutes."]}]]>
+      </script>
+    </head></html>`;
+
+    const extracted = extractRecipesFromHtml(html);
+    expect(extracted.map((item) => item.title)).toEqual(["Bang Comment Toast", "CDATA Oatmeal"]);
+  });
+
   it("extracts schema.org Microdata when JSON-LD is absent", (): void => {
     const html = `<html><body>
       <article itemscope itemtype="https://schema.org/Recipe">

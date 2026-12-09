@@ -4,6 +4,9 @@ import { BRAND } from "../../config/brand";
 import { DEFAULT_ACCENT_HEX } from "../../styles/palette";
 import { DownloadIcon, UploadIcon, TrashIcon, FolderIcon, SyncIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
+import { ConfirmDialog } from "../../ui/ConfirmDialog";
+import { SAMPLE_RECIPES } from "../../data/sampleRecipes";
+import { selectSampleRecipeIds } from "../../domain/recipe/sampleSelection";
 import { applyThemeAndAccent } from "../../styles/themeManager";
 import { TRUSTED_CONVERSION_SOURCES } from "../../domain/scaling/customConversions";
 import { UnitConversionsManagerModal } from "./UnitConversionsManagerModal";
@@ -33,6 +36,7 @@ export interface SettingsViewProps {
   onRestoreRecipe?: (id: string) => void;
   onPermanentDeleteRecipe?: (id: string) => void;
   onEmptyTrash?: () => void;
+  onRemoveSampleRecipes?: (sampleIds: string[]) => Promise<void> | void;
 }
 
 export const SettingsView: FC<SettingsViewProps> = ({
@@ -47,7 +51,8 @@ export const SettingsView: FC<SettingsViewProps> = ({
   trashedRecipes = [],
   onRestoreRecipe,
   onPermanentDeleteRecipe,
-  onEmptyTrash
+  onEmptyTrash,
+  onRemoveSampleRecipes
 }): ReactElement => {
   const [theme, setTheme] = useState<string>(() => localStorage.getItem("orb_theme") || "system");
   const [accent, setAccent] = useState<string>(() => localStorage.getItem("accentTheme") || "sage");
@@ -58,6 +63,8 @@ export const SettingsView: FC<SettingsViewProps> = ({
   const [showConversionsModal, setShowConversionsModal] = useState<boolean>(false);
   const [showSyncGuideModal, setShowSyncGuideModal] = useState<boolean>(false);
   const [showChangeLocationModal, setShowChangeLocationModal] = useState<boolean>(false);
+  const [showRemoveSamplesConfirm, setShowRemoveSamplesConfirm] = useState<boolean>(false);
+  const sampleIds = selectSampleRecipeIds(recipes, SAMPLE_RECIPES);
   const [storageInfo, setStorageInfo] = useState<StorageLocationInfo | null>(null);
   const [folderStatus, setFolderStatus] = useState<string | null>(null);
   const [removeOldAfterTransfer, setRemoveOldAfterTransfer] = useState<boolean>(false);
@@ -590,6 +597,22 @@ export const SettingsView: FC<SettingsViewProps> = ({
           <div>
             <strong>Storage Files:</strong> {storageInfo ? `${storageInfo.files.length} files on disk` : "Active"}
           </div>
+          {sampleIds.length > 0 && onRemoveSampleRecipes && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <span>
+                <strong>Sample recipes:</strong> {sampleIds.length}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="settings.remove_samples_btn"
+                onClick={(): void => setShowRemoveSamplesConfirm(true)}
+              >
+                Remove sample recipes
+              </Button>
+            </div>
+          )}
           <p className={styles.sectionText}>
             OpenRecipeBook is private and local-first on Windows, macOS, Linux and Android. Recipe files stay directly on your device without external servers or tracking.
           </p>
@@ -669,6 +692,22 @@ export const SettingsView: FC<SettingsViewProps> = ({
           onClose={(): void => setShowChangeLocationModal(false)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showRemoveSamplesConfirm}
+        title="Remove sample recipes"
+        message={`Move the ${sampleIds.length} built-in sample recipes to trash? Your own recipes are not touched. You can restore them from Trash for 30 days.`}
+        confirmLabel="Move to Trash"
+        cancelLabel="Cancel"
+        isDanger={true}
+        onConfirm={(): void => {
+          setShowRemoveSamplesConfirm(false);
+          if (onRemoveSampleRecipes && sampleIds.length > 0) {
+            void onRemoveSampleRecipes(sampleIds);
+          }
+        }}
+        onCancel={(): void => setShowRemoveSamplesConfirm(false)}
+      />
     </div>
   );
 };

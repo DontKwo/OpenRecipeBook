@@ -118,3 +118,19 @@
   min-width: var(--px-48);
   min-height: var(--px-48);
 }
+
+@media (pointer: coarse) {
+  .button,
+  .sizeSm {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+  }
+
+  .iconOnly,
+  .iconOnly.sizeSm {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+}

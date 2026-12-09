@@ -40,3 +40,10 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+  }
+}

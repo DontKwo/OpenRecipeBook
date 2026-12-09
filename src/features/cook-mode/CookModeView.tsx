@@ -295,7 +295,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
       </header>
 
       {/* Main Area: Large Step Display */}
-      <main className={styles.mainArea}>
+      <div className={styles.mainArea}>
         <div className={styles.stepContent}>
           <div className={styles.stepNumber}>
             Step {currentStepIndex + 1} of {allSteps.length}
@@ -359,7 +359,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
             ))}
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Floating active timers strip */}
       {activeTimers.length > 0 && (
@@ -482,6 +482,7 @@ export const CookModeView: FC<CookModeViewProps> = ({
                     return (
                       <label
                         key={item.id}
+                        className={styles.ingredientCheckboxRow}
                         style={{
                           display: "flex",
                           alignItems: "center",
