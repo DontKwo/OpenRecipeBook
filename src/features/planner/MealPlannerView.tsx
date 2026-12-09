@@ -584,7 +584,6 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               icon={<ShoppingCartIcon width={16} height={16} />}
               onClick={(): void => {
                 onAddMealsToShoppingList(currentWeekEntries);
-                showToast(`Added ${currentWeekEntries.length} meals to shopping list`);
               }}
               disabled={currentWeekEntries.length === 0}
             >

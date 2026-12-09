@@ -1,7 +1,7 @@
 import type { ShoppingList, ShoppingItem, DictionaryIngredient } from "../recipe/types";
 import { parseIngredient } from "../scaling/parseIngredient";
 import { scaleQuantity } from "../scaling/scaleIngredient";
-import { matchIngredient } from "../ingredients/matcher";
+import { matchIngredient, cleanIngredientName } from "../ingredients/matcher";
 import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
 import { formatFractionalNumber, promoteUnit, pluralizeUnit } from "../scaling/formatQuantity";
 
@@ -11,6 +11,13 @@ export function createDefaultShoppingList(name: string = "Groceries"): ShoppingL
     name,
     items: []
   };
+}
+
+function formatShoppingText(amount: number, unit: string | undefined, name: string): string {
+  const promoted = promoteUnit(amount, unit);
+  const formattedAmount = formatFractionalNumber(promoted.amount);
+  const unitPart = promoted.unit ? pluralizeUnit(promoted.unit, promoted.amount) : "";
+  return `${formattedAmount} ${unitPart} ${name}`.replace(/\s+/g, " ").trim();
 }
 
 export function buildShoppingItemFromIngredient(
@@ -27,16 +34,13 @@ export function buildShoppingItemFromIngredient(
     scaledQuantity = scaleQuantity(scaledQuantity, multiplier);
   }
 
-  const matched = matchIngredient(ingredient.name || rawText, dictionary);
+  const namePart = ingredient.name || rawText;
+  const matched = matchIngredient(namePart, dictionary);
   const aisle = matched?.aisle || "Pantry";
 
   let displayText = rawText;
   if (scaledQuantity && scaledQuantity.kind === "single") {
-    const promoted = promoteUnit(scaledQuantity.value, ingredient.unit);
-    const formattedAmount = formatFractionalNumber(promoted.amount);
-    const unitPart = promoted.unit ? pluralizeUnit(promoted.unit, promoted.amount) : "";
-    const namePart = ingredient.name || rawText;
-    displayText = `${formattedAmount} ${unitPart} ${namePart}`.replace(/\s+/g, " ").trim();
+    displayText = formatShoppingText(scaledQuantity.value, ingredient.unit, namePart);
   }
 
   return {
@@ -44,43 +48,41 @@ export function buildShoppingItemFromIngredient(
     text: displayText,
     quantity: scaledQuantity,
     unit: ingredient.unit,
+    name: namePart,
+    mergeKey: cleanIngredientName(namePart),
     aisle,
     checked: false,
     recipeId: recipeTitle
   };
 }
 
+function findMergeTarget(items: ShoppingItem[], candidate: ShoppingItem): ShoppingItem | undefined {
+  if (!candidate.mergeKey || !candidate.unit || !candidate.quantity || candidate.quantity.kind !== "single") {
+    return undefined;
+  }
+  return items.find(
+    (existing: ShoppingItem): boolean =>
+      !existing.checked &&
+      !existing.inPantry &&
+      existing.mergeKey === candidate.mergeKey &&
+      existing.unit === candidate.unit &&
+      existing.quantity !== undefined &&
+      existing.quantity.kind === "single"
+  );
+}
+
 export function mergeShoppingItems(existingItems: ShoppingItem[], newItems: ShoppingItem[]): ShoppingItem[] {
-  const merged: ShoppingItem[] = [...existingItems];
+  const merged: ShoppingItem[] = existingItems.map((item: ShoppingItem): ShoppingItem => ({ ...item }));
 
   for (const newItem of newItems) {
-    // Only merge if both have matching single quantities and units
-    let mergedIntoExisting = false;
-    if (newItem.quantity && newItem.quantity.kind === "single" && newItem.unit) {
-      for (const existing of merged) {
-        if (
-          !existing.checked &&
-          existing.unit === newItem.unit &&
-          existing.quantity &&
-          existing.quantity.kind === "single" &&
-          existing.text.toLowerCase().includes(newItem.unit.toLowerCase())
-        ) {
-          const combinedValue = existing.quantity.value + newItem.quantity.value;
-          existing.quantity = { kind: "single", value: combinedValue };
-          const promoted = promoteUnit(combinedValue, existing.unit);
-          const formattedAmount = formatFractionalNumber(promoted.amount);
-          const unitPart = promoted.unit ? pluralizeUnit(promoted.unit, promoted.amount) : "";
-          const baseName = existing.text.replace(/^[0-9\/\.\s\u00BD\u00BC\u00BE\u2153\u2154]+/, "").replace(new RegExp(`^${existing.unit}\\s*`, "i"), "").trim();
-          existing.text = `${formattedAmount} ${unitPart} ${baseName}`.trim();
-          mergedIntoExisting = true;
-          break;
-        }
-      }
+    const target = findMergeTarget(merged, newItem);
+    if (!target || !target.quantity || target.quantity.kind !== "single" || !newItem.quantity || newItem.quantity.kind !== "single") {
+      merged.push({ ...newItem });
+      continue;
     }
-
-    if (!mergedIntoExisting) {
-      merged.push(newItem);
-    }
+    const combinedValue = target.quantity.value + newItem.quantity.value;
+    target.quantity = { kind: "single", value: combinedValue };
+    target.text = formatShoppingText(combinedValue, target.unit, target.name || "");
   }
 
   return merged;

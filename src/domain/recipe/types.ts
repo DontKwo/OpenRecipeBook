@@ -107,6 +107,8 @@ export interface ShoppingItem {
   text: string;
   quantity?: Quantity;
   unit?: string;
+  name?: string;
+  mergeKey?: string;
   aisle: string;
   checked: boolean;
   recipeId?: string;

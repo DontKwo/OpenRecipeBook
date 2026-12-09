@@ -53,6 +53,38 @@ describe("Shopping Service", (): void => {
     expect(merged).toHaveLength(2);
   });
 
+  it("does not merge into items marked inPantry", (): void => {
+    const item1 = buildShoppingItemFromIngredient("1 cup milk");
+    item1.inPantry = true;
+    const item2 = buildShoppingItemFromIngredient("2 cups milk");
+
+    const merged = mergeShoppingItems([item1], [item2]);
+    expect(merged).toHaveLength(2);
+  });
+
+  it("does not merge legacy items missing mergeKey", (): void => {
+    const legacy: ShoppingItem = {
+      id: "legacy-1",
+      text: "1 cup milk",
+      quantity: { kind: "single", value: 1 },
+      unit: "cup",
+      aisle: "Dairy",
+      checked: false
+    };
+    const item2 = buildShoppingItemFromIngredient("2 cups milk");
+
+    const merged = mergeShoppingItems([legacy], [item2]);
+    expect(merged).toHaveLength(2);
+  });
+
+  it("keeps 500 distinct generated names on 500 lines", (): void => {
+    const items: ShoppingItem[] = Array.from({ length: 500 }, (_unused, idx: number): ShoppingItem =>
+      buildShoppingItemFromIngredient(`1 cup ingredient${idx}`)
+    );
+    const merged = mergeShoppingItems([], items);
+    expect(merged).toHaveLength(500);
+  });
+
   it("formats shopping list grouped by aisle into text", (): void => {
     const item1: ShoppingItem = {
       id: "i1",
