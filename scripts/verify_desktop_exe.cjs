@@ -7,22 +7,24 @@ const { spawn, execFileSync } = require("child_process");
 
 const EXE_PATH = path.resolve(__dirname, "..", "build", "OpenRecipeBook.exe");
 
-function httpRequest(url, method = "GET", bodyObj = null) {
+function httpRequest(url, method = "GET", bodyObj = null, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const parsed = new URL(url);
     const bodyText = bodyObj !== null ? JSON.stringify(bodyObj) : null;
+    const headers = bodyText
+      ? {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(bodyText),
+          ...extraHeaders
+        }
+      : { ...extraHeaders };
     const req = http.request(
       {
         hostname: parsed.hostname,
         port: parsed.port,
         path: parsed.pathname,
         method,
-        headers: bodyText
-          ? {
-              "Content-Type": "application/json",
-              "Content-Length": Buffer.byteLength(bodyText)
-            }
-          : {}
+        headers
       },
       (res) => {
         const chunks = [];
@@ -166,11 +168,77 @@ async function run() {
     assert.ok(fs.existsSync(path.join(storageDir, "transferred__rec-xfer-1.recipe.json")));
     assert.strictEqual(fs.existsSync(path.join(oldFolder, "transferred__rec-xfer-1.recipe.json")), false);
 
-    console.log("Desktop executable verification passed.");
+    // 8. Reject foreign Origin and foreign Host (B3), accept normal loopback request
+    const normalRes = await httpRequest(`${baseUrl}api/native/storage-info`);
+    assert.strictEqual(normalRes.status, 200);
+    const foreignOriginRes = await httpRequest(
+      `${baseUrl}api/native/write-file`,
+      "POST",
+      { filename: "blocked.recipe.json", content: "{}" },
+      { Origin: "https://evil.example" } // noqa: 26
+    );
+    assert.strictEqual(foreignOriginRes.status, 403);
+    assert.strictEqual(fs.existsSync(path.join(storageDir, "blocked.recipe.json")), false);
+    const foreignHostRes = await httpRequest(
+      `${baseUrl}api/native/storage-info`,
+      "GET",
+      null,
+      { Host: "evil.example" }
+    );
+    assert.strictEqual(foreignHostRes.status, 403);
   } finally {
     child.kill();
     fs.rmSync(tempRoot, { recursive: true, force: true });
   }
+
+  // 9. Stable port across two launches without explicit port (B1)
+  const stableRoot = fs.mkdtempSync(path.join(os.tmpdir(), "orb-stable-"));
+  const stableData = path.join(stableRoot, "host-config");
+  const stableStore = path.join(stableRoot, "orb test ñ 日本");
+  try {
+    const launchOnce = async () => {
+      const proc = spawn(
+        EXE_PATH,
+        ["--headless-server", `--data-dir=${stableData}`, `--storage-dir=${stableStore}`],
+        { stdio: ["ignore", "pipe", "pipe"] }
+      );
+      try {
+        return await waitForServer(proc);
+      } finally {
+        proc.kill();
+        await new Promise((resolve) => proc.once("exit", resolve));
+      }
+    };
+    const firstUrl = await launchOnce();
+    const secondUrl = await launchOnce();
+    assert.strictEqual(firstUrl, secondUrl);
+
+    // 10. Verify spaced and non-ASCII storage-dir works over HTTP
+    const unicodeChild = spawn(
+      EXE_PATH,
+      ["--headless-server", "0", `--data-dir=${stableData}`, `--storage-dir=${stableStore}`],
+      { stdio: ["ignore", "pipe", "pipe"] }
+    );
+    try {
+      const unicodeBase = await waitForServer(unicodeChild);
+      const unicodeInfo = await httpRequest(`${unicodeBase}api/native/storage-info`);
+      assert.strictEqual(unicodeInfo.status, 200);
+      assert.strictEqual(JSON.parse(unicodeInfo.body).ok, true);
+      const unicodeWrite = await httpRequest(`${unicodeBase}api/native/write-file`, "POST", {
+        filename: "unicode-test__rec-uni-1.recipe.json",
+        content: JSON.stringify({ id: "rec-uni-1", title: "Unicode Test" })
+      });
+      assert.strictEqual(JSON.parse(unicodeWrite.body).ok, true);
+      assert.ok(fs.existsSync(path.join(stableStore, "unicode-test__rec-uni-1.recipe.json")));
+    } finally {
+      unicodeChild.kill();
+      await new Promise((resolve) => unicodeChild.once("exit", resolve));
+    }
+  } finally {
+    fs.rmSync(stableRoot, { recursive: true, force: true });
+  }
+
+  console.log("Desktop executable verification passed.");
 }
 
 run().catch((err) => {
