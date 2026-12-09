@@ -36,6 +36,36 @@ describe("Shopping Service", (): void => {
     expect(merged[0].text).toContain("3 cups");
   });
 
+  it.each([
+    ["1 onion", "2 onions", 3],
+    ["2 tomatoes", "1 tomato", 3],
+    ["1/2 large onion", "half onion", 1]
+  ])("adds count-only items %s and %s", (left: string, right: string, total: number): void => {
+    const first = buildShoppingItemFromIngredient(left);
+    const second = buildShoppingItemFromIngredient(right);
+    const merged = mergeShoppingItems([first], [second]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      id: first.id,
+      quantity: { kind: "single", value: total },
+      unit: undefined,
+      text: `${total} ${first.name}`
+    });
+  });
+
+  it.each([
+    ["1 red onion", "2 yellow onions"],
+    ["1 onion", "2 cups onion"],
+    ["1–2 onions", "2 onions"],
+    ["onions", "2 onions"],
+    ["1", "1"]
+  ])("keeps %s and %s separate", (left: string, right: string): void => {
+    const first = buildShoppingItemFromIngredient(left);
+    const second = buildShoppingItemFromIngredient(right);
+    expect(mergeShoppingItems([first], [second])).toEqual([first, second]);
+    expect(mergeShoppingItems([second], [first])).toEqual([second, first]);
+  });
+
   it("does not merge items if one is already checked", (): void => {
     const item1 = buildShoppingItemFromIngredient("1 cup milk");
     item1.checked = true;
