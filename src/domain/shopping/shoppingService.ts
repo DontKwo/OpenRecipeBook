@@ -49,7 +49,7 @@ export function buildShoppingItemFromIngredient(
     quantity: scaledQuantity,
     unit: ingredient.unit,
     name: namePart,
-    mergeKey: cleanIngredientName(namePart),
+    mergeKey: cleanIngredientName(ingredient.name || ""),
     aisle,
     checked: false,
     recipeId: recipeTitle
@@ -57,7 +57,7 @@ export function buildShoppingItemFromIngredient(
 }
 
 function findMergeTarget(items: ShoppingItem[], candidate: ShoppingItem): ShoppingItem | undefined {
-  if (!candidate.mergeKey || !candidate.unit || !candidate.quantity || candidate.quantity.kind !== "single") {
+  if (!candidate.mergeKey || !candidate.quantity || candidate.quantity.kind !== "single") {
     return undefined;
   }
   return items.find(
