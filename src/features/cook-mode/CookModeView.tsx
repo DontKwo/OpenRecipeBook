@@ -364,13 +364,16 @@ export const CookModeView: FC<CookModeViewProps> = ({
       {/* Floating active timers strip */}
       {activeTimers.length > 0 && (
         <div
+          className="ui-rubber-scroll"
+          data-overscroll="contain"
           style={{
+            overflowX: "auto",
+            overscrollBehavior: "contain",
             background: "var(--surface)",
             borderTop: "var(--px-2) solid var(--accent)",
             padding: "var(--px-8) var(--px-16)",
             display: "flex",
             gap: 12,
-            overflowX: "auto",
             alignItems: "center"
           }}
         >

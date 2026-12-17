@@ -383,7 +383,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
           value={newItemText}
           onChange={(e: ChangeEvent<HTMLInputElement>): void => setNewItemText(e.target.value)}
         />
-        <Button type="submit" variant="primary" data-testid="shopping.add_item_btn" disabled={!newItemText.trim()}>
+        <Button type="submit" variant="primary" data-testid="shopping.add_item_btn" className="ui-pulse-confirm" disabled={!newItemText.trim()}>
           Add
         </Button>
       </form>
@@ -663,7 +663,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
             </Button>
           </form>
 
-          <div style={{ maxHeight: "var(--px-300)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-4)" }}>
+          <div className="ui-rubber-scroll" style={{ maxHeight: "var(--px-300)", overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--px-4)" }}>
             {orderedAisleList.map((aisle, idx) => (
               <div
                 key={aisle}
@@ -716,7 +716,7 @@ export const ShoppingListView: FC<ShoppingListViewProps> = ({
         onClose={(): void => setAislePickerItem(null)}
         maxWidth={400}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-6)", maxHeight: "var(--px-300)", overflowY: "auto" }}>
+        <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--px-6)", maxHeight: "var(--px-300)" }}>
           {orderedAisleList.map((a) => (
             <Button key={a} type="button" variant={aislePickerItem?.aisle === a ? "primary" : "secondary"} data-testid="shopping.pick_aisle_btn" onClick={(): void => {
                 if (aislePickerItem) {

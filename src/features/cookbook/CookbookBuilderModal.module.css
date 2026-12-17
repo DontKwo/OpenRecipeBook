@@ -96,6 +96,7 @@
   border-right: var(--px-1) solid var(--border);
   padding: var(--space-4);
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -119,6 +120,7 @@
   background: var(--surface-alt);
   border-bottom: var(--px-1) solid var(--border);
   overflow-x: auto;
+  overscroll-behavior: contain;
   flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
 }
@@ -147,6 +149,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-5);
   display: flex;
   justify-content: center;
@@ -228,6 +231,7 @@
 .recipeOrderList {
   max-height: var(--px-240);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: var(--px-1) solid var(--border);
   border-radius: var(--radius-sm);
   padding: var(--px-4);

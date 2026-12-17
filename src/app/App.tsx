@@ -77,6 +77,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { ToastProvider, useToast } from "../ui/Toast";
+import { usePulseConfirm } from "../ui/usePulseConfirm";
 import styles from "./AppShell.module.css";
 
 type ActiveTab =
@@ -91,6 +92,7 @@ type ActiveTab =
 
 function AppContent(): ReactElement {
   const { showToast } = useToast();
+  const { pulsing: savingPulse, triggerPulse: triggerSavePulse } = usePulseConfirm();
   const [recipes, setRecipes] = useState<Recipe[]>(SAMPLE_RECIPES);
   const [trashedRecipes, setTrashedRecipes] = useState<Recipe[]>([]);
   const [shoppingLists, setShoppingLists] = useState<ShoppingList[]>([]);
@@ -531,6 +533,7 @@ function AppContent(): ReactElement {
   const handleSaveRecipe = async (savedRecipe: Recipe): Promise<void> => {
     const saved = await saveRecipe(savedRecipe);
     await writeRecipeToStorage(saved);
+    triggerSavePulse();
     setRecipes((prev: Recipe[]): Recipe[] => {
       const exists = prev.some((r: Recipe): boolean => r.id === saved.id);
       if (exists) return prev.map((r: Recipe): Recipe => (r.id === saved.id ? saved : r));
@@ -1095,7 +1098,10 @@ function AppContent(): ReactElement {
       </aside>
 
       {/* Main Content Area */}
-      <main className={styles.mainContent}>
+      <main
+        className={`${styles.mainContent} ${savingPulse ? "ui-pulse-confirm" : ""}`.trim()}
+        data-pulse={savingPulse ? "true" : undefined}
+      >
         {activeTab === "library" && (
           <RecipeLibrary
             recipes={recipes}

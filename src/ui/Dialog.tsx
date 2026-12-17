@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactElement,
   type ReactNode,
   type MouseEvent
 } from "react";
@@ -28,7 +29,7 @@ export function Dialog({
   footer,
   maxWidth,
   ariaLabel
-}: DialogProps): JSX.Element | null {
+}: DialogProps): ReactElement | null {
   const [isMobile, setIsMobile] = useState<boolean>(() => window.innerWidth < 640);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -95,7 +96,7 @@ export function Dialog({
       role="dialog"
       aria-modal="true"
       aria-label={typeof title === "string" ? title : ariaLabel || "Dialog"}
-      className={isMobile ? styles.sheetMobile : styles.dialogDesktop}
+      className={`${isMobile ? styles.sheetMobile : styles.dialogDesktop} ui-mask-reveal`}
       style={!isMobile && maxWidth ? { maxWidth } : undefined}
     >
       {isMobile && <div className={styles.sheetHandle} />}
@@ -118,7 +119,7 @@ export function Dialog({
     <div
       role="presentation"
       data-testid="dialog.backdrop"
-      className={styles.backdrop}
+      className={`${styles.backdrop} ui-focus-scrim`}
       onClick={handleBackdropClick}
       onKeyDown={(e): void => {
         if (e.key === "Escape") onClose();

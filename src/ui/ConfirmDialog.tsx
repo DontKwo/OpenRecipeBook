@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactElement, type ReactNode } from "react";
 import { Dialog } from "./Dialog";
 import { Button } from "./Button";
 
@@ -24,7 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   children
-}: ConfirmDialogProps): JSX.Element | null {
+}: ConfirmDialogProps): ReactElement | null {
   return (
     <Dialog
       isOpen={isOpen}

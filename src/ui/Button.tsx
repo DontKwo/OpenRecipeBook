@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import styles from "./Button.module.css";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
@@ -19,19 +19,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     children,
     className = "",
     type = "button",
+    onClick,
     ...rest
   },
   ref
-): JSX.Element {
+): ReactElement {
+  const [pulsing, setPulsing] = useState<boolean>(false);
   const sizeClass = size === "sm" ? styles.sizeSm : size === "lg" ? styles.sizeLg : styles.sizeMd;
   const variantClass = styles[variant];
+
+  const handleClick = (ev: MouseEvent<HTMLButtonElement>): void => {
+    setPulsing(true);
+    window.setTimeout((): void => setPulsing(false), 240);
+    onClick?.(ev);
+  };
 
   return (
     <button
       ref={ref}
       type={type}
       data-testid="ui.button"
-      className={`${styles.button} ${variantClass} ${sizeClass} ${className}`.trim()}
+      data-frequency="frequent"
+      data-pulse={pulsing ? "true" : undefined}
+      onClick={handleClick}
+      className={`${styles.button} ${variantClass} ${sizeClass} ${pulsing ? "ui-pulse-confirm" : ""} ${className}`.trim()}
       {...rest}
     >
       {icon}
@@ -56,7 +67,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     ...rest
   },
   ref
-): JSX.Element {
+): ReactElement {
   const sizeClass = size === "sm" ? styles.sizeSm : size === "lg" ? styles.sizeLg : styles.sizeMd;
   const variantClass = styles[variant];
 

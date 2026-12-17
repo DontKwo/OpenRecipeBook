@@ -325,6 +325,7 @@
     top: var(--px-72);
     max-height: calc(100dvh - var(--px-88));
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useCallback,
+  type ReactElement,
   type ReactNode
 } from "react";
 import { createPortal } from "react-dom";
@@ -22,7 +23,7 @@ export interface ToastContextType {
 
 const ToastContext = createContext<ToastContextType | null>(null);
 
-export function ToastProvider({ children }: { children: ReactNode }): JSX.Element {
+export function ToastProvider({ children }: { children: ReactNode }): ReactElement {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const removeToast = useCallback((id: string): void => {
@@ -55,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }): JSX.Elemen
       {children}
       {createPortal(
         <div className={styles.toastContainer} aria-live="polite" aria-atomic="true">
-          {toasts.map((toast: ToastItem): JSX.Element => (
+          {toasts.map((toast: ToastItem): ReactElement => (
             <div key={toast.id} className={styles.toast}>
               <span className={styles.message}>{toast.message}</span>
               {toast.undo && (

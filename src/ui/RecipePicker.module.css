@@ -49,6 +49,7 @@
   flex-direction: column;
   gap: var(--space-1);
   overflow-y: auto;
+  overscroll-behavior: contain;
   max-height: var(--px-380);
   padding-right: var(--space-1);
 }

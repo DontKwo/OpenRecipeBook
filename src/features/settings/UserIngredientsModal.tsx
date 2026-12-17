@@ -363,7 +363,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
               <Button type="button" variant="secondary" size="sm" data-testid="ingredients.cancel_btn" onClick={(): void => setShowAddForm(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" data-testid="ingredients.save_btn">
+              <Button type="submit" variant="primary" size="sm" data-testid="ingredients.save_btn" className="ui-pulse-confirm">
                 Save Ingredient
               </Button>
             </div>
@@ -371,7 +371,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
         )}
 
         {/* List of Ingredients */}
-        <div style={{ maxHeight: "var(--px-360)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
+        <div className="ui-rubber-scroll" style={{ maxHeight: "var(--px-360)", overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
           {filtered.map((item: DictionaryIngredient): ReactElement => {
             const subs = item.substitutions && item.substitutions.length > 0
               ? item.substitutions

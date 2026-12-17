@@ -61,7 +61,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 6,
       "screen_state_id": "desktop",
-      "source_hash": "a1b88ed1bd36d822"
+      "source_hash": "d3e90ccf92a790b1"
     },
     {
       "control_id": "library.empty_new_recipe_btn",
@@ -464,7 +464,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 47,
       "screen_state_id": "desktop",
-      "source_hash": "764f313da5b25de8"
+      "source_hash": "bb6eb1d524b87932"
     },
     {
       "control_id": "ui.chip",
@@ -764,7 +764,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 77,
       "screen_state_id": "desktop",
-      "source_hash": "0b401851b6b6839c"
+      "source_hash": "e6fb031071c7e9b3"
     },
     {
       "control_id": "editor.text_file_btn",
@@ -1729,7 +1729,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 174,
       "screen_state_id": "desktop",
-      "source_hash": "d74d9495f383fa19"
+      "source_hash": "f9279d91afa2c70e"
     },
     {
       "control_id": "planner.slots_done_btn",
@@ -1968,7 +1968,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 198,
       "screen_state_id": "desktop",
-      "source_hash": "d89f2aa08dc644a3"
+      "source_hash": "441b36ffb1c3f015"
     },
     {
       "control_id": "totals.apply_combo_btn",
@@ -2128,7 +2128,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 214,
       "screen_state_id": "desktop",
-      "source_hash": "544c64444857330b"
+      "source_hash": "4da6393bb4aaa962"
     },
     {
       "control_id": "shopping.filter_items_input",
@@ -2447,7 +2447,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 246,
       "screen_state_id": "desktop",
-      "source_hash": "5d5afe81b8353488"
+      "source_hash": "7d5fac846bbfc161"
     },
     {
       "control_id": "unit_conversions.unit_edit_btn",
@@ -2577,7 +2577,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 259,
       "screen_state_id": "desktop",
-      "source_hash": "012ad76b86067fb3"
+      "source_hash": "37e27ffea9f7c242"
     },
     {
       "control_id": "unit_conversions.density_edit_btn",
@@ -2745,7 +2745,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 276,
       "screen_state_id": "desktop",
-      "source_hash": "77983f88c144bccb"
+      "source_hash": "aeefe4fd0b4bd7bc"
     },
     {
       "control_id": "ingredients.export_btn",
@@ -2815,7 +2815,7 @@
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 283,
       "screen_state_id": "desktop",
-      "source_hash": "58c006c19c314542"
+      "source_hash": "8340327ab5cf4bb1"
     },
     {
       "control_id": "settings.browse_storage_btn",

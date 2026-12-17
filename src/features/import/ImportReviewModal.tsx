@@ -53,7 +53,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
         </p>
 
         {/* Recipe list */}
-        <div style={{ maxHeight: "var(--px-280)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
+        <div className="ui-rubber-scroll" style={{ maxHeight: "var(--px-280)", overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--px-6)" }}>
           {candidates.map((candidate: Recipe) => {
             const isSelected = selectedIds.has(candidate.id);
             const isDuplicate = existingTitles.has(candidate.title.toLowerCase().trim());

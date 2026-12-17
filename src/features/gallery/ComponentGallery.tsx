@@ -36,7 +36,7 @@ export const ComponentGallery: FC = (): ReactElement => {
             Section Heading: Step 1. Prepare Batter
           </h2>
           <p style={{ marginBottom: "var(--space-3)", color: "var(--text)", maxWidth: "65ch" }}>
-            Body text with generous line height and optimal reading measure. Fluffy, golden pancakes made from scratch with real buttermilk and melted butter.
+            Body text with generous line height and optimal reading measure. Fluffy, golden pancakes made from scratch with fresh buttermilk and melted butter.
           </p>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.1rem", fontVariantNumeric: "tabular-nums" }}>
             Tabular quantities: 2 1/4 cups flour · 1 tbsp sugar · 375 g butter

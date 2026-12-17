@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactElement, type ReactNode } from "react";
 import styles from "./SegmentedControl.module.css";
 
 export interface SegmentedOption<T extends string | number> {
@@ -23,14 +23,14 @@ export function SegmentedControl<T extends string | number>({
   onChange,
   className = "",
   name
-}: SegmentedControlProps<T>): JSX.Element {
+}: SegmentedControlProps<T>): ReactElement {
   return (
     <div
       role="group"
       aria-label={name}
       className={`${styles.container} ${className}`.trim()}
     >
-      {options.map((opt: SegmentedOption<T>): JSX.Element => {
+      {options.map((opt: SegmentedOption<T>): ReactElement => {
         const isSelected = opt.value === value;
         return (
           <button

@@ -41,8 +41,9 @@ export const AddToMealPlanModal: FC<AddToMealPlanModalProps> = ({
     <Dialog
       isOpen
       onClose={onClose}
+      ariaLabel="Add to Meal Plan"
       title={
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span className={saving ? "ui-pulse-confirm" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <CalendarIcon width={20} height={20} />
           Add to Meal Plan
         </span>

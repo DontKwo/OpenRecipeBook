@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import styles from "./Chip.module.css";
 
 export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -18,7 +18,7 @@ export function Chip({
   className = "",
   type = "button",
   ...rest
-}: ChipProps): JSX.Element {
+}: ChipProps): ReactElement {
   const content = children !== undefined ? children : label;
 
   return (

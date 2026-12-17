@@ -96,6 +96,7 @@
   max-width: var(--px-800);
   margin: 0 auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   width: 100%;
 }
@@ -197,6 +198,7 @@
 .drawerBody {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
   display: flex;
   flex-direction: column;

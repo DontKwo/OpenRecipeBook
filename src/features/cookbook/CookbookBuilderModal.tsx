@@ -389,12 +389,12 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
 
   return (
     <div
-      className={styles.backdrop}
+      className={`${styles.backdrop} ui-focus-scrim`}
       role="dialog"
       aria-modal="true"
       aria-label="Print & Cookbook Studio"
     >
-      <div className={styles.dialog} data-testid="print-studio-dialog">
+      <div className={`${styles.dialog} ui-mask-reveal`} data-testid="print-studio-dialog">
         {/* Top Header */}
         <div className={styles.header}>
           <div className={styles.headerTitleWrap}>

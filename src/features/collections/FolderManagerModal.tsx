@@ -138,7 +138,7 @@ export const FolderManagerModal: FC<FolderManagerModalProps> = ({
           </div>
 
           {/* List of folders */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
+          <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 8, maxHeight: 300 }}>
             {collections.length === 0 ? (
               <div style={{ padding: "var(--space-4)", textAlign: "center", color: "var(--muted)" }}>
                 No folders created yet.
