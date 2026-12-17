@@ -455,6 +455,7 @@ def _fetch_public_http_page(url: str) -> dict[str, Any]:
         conn: http.client.HTTPConnection = http.client.HTTPConnection(verified_ip, port, timeout=15)
         if parsed.scheme == "https":
             ssl_ctx = ssl.create_default_context()
+            ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             raw_sock = socket.create_connection((verified_ip, port), timeout=15)
             conn.sock = ssl_ctx.wrap_socket(raw_sock, server_hostname=parsed.hostname)
         try:
