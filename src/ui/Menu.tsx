@@ -4,8 +4,8 @@ import {
   useEffect,
   cloneElement,
   Fragment,
-  type ReactNode,
   type ReactElement,
+  type ReactNode,
   type MouseEvent,
   type CSSProperties,
   type Ref,
@@ -26,7 +26,12 @@ export interface MenuItem {
 }
 
 export interface MenuProps {
-  trigger: ReactElement;
+  trigger: ReactElement<{
+    ref?: Ref<HTMLElement>;
+    onClick?: (e: MouseEvent<HTMLElement>) => void;
+    "aria-haspopup"?: string;
+    "aria-expanded"?: boolean;
+  }>;
   items: MenuItem[];
   align?: "left" | "right";
   ariaLabel?: string;
@@ -37,7 +42,7 @@ export function Menu({
   items,
   align = "right",
   ariaLabel = "Menu"
-}: MenuProps): JSX.Element {
+}: MenuProps): ReactElement {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(() => window.innerWidth < 640);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
@@ -163,7 +168,7 @@ export function Menu({
               style={isMobile ? undefined : menuStyle}
             >
               {isMobile && <div className={styles.sheetHandle} />}
-              {items.map((item: MenuItem): JSX.Element => (
+              {items.map((item: MenuItem): ReactElement => (
                 <Fragment key={item.id}>
                   {item.dividerBefore && <div className={styles.divider} />}
                   <button

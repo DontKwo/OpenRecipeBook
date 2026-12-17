@@ -90,7 +90,7 @@ export const RecipeHistoryModal: FC<RecipeHistoryModalProps> = ({
         </div>
       }
     >
-      <div style={{ maxHeight: "var(--px-360)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div className="ui-rubber-scroll" style={{ maxHeight: "var(--px-360)", overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
         {loading ? (
           <div style={{ padding: "var(--space-6)", textAlign: "center", color: "var(--muted)" }}>
             Loading saved versions...

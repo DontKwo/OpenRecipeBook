@@ -1185,6 +1185,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               />
               <Button
                 type="submit" variant="primary" size="sm" data-testid="planner.add_slot_submit_btn"
+                className="ui-pulse-confirm"
                 icon={<PlusIcon width={16} height={16} />}
                 disabled={!newSlotInput.trim() || slots.includes(newSlotInput.trim())}
               >
@@ -1192,7 +1193,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
               </Button>
             </form>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 220, overflowY: "auto" }}>
+            <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 6, maxHeight: 220 }}>
               {slots.map((slotName: string): ReactElement => (
                 <div
                   key={slotName}
@@ -1337,7 +1338,7 @@ export const MealPlannerView: FC<MealPlannerViewProps> = ({
             )}
 
             {/* List of menus */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
+            <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 8, maxHeight: 300 }}>
               {savedMenus.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "var(--space-4)", color: "var(--muted)" }}>
                   No saved menus yet. Save a week plan to reuse it anytime!

@@ -77,6 +77,7 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
           </Button>
           <Button
             type="button" variant="primary" data-testid="folder_assignment.save_btn"
+            className={saving ? "ui-pulse-confirm" : undefined}
             disabled={saving}
             icon={<CheckIcon width={16} height={16} />}
             onClick={handleSave}
@@ -92,7 +93,7 @@ export const FolderAssignmentModal: FC<FolderAssignmentModalProps> = ({
         </p>
 
         {/* Existing folders */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 220, overflowY: "auto" }}>
+        <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 8, maxHeight: 220 }}>
           {collections.length === 0 ? (
             <div style={{ padding: "var(--space-3)", color: "var(--muted)", fontSize: "0.875rem" }}>
               No folders created yet. Create your first folder below!

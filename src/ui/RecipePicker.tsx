@@ -3,7 +3,8 @@ import {
   useRef,
   useEffect,
   type ChangeEvent,
-  type KeyboardEvent
+  type KeyboardEvent,
+  type ReactElement
 } from "react";
 import type { Recipe } from "../domain/recipe/types";
 import { useRecipeSearch } from "./useRecipeSearch";
@@ -27,7 +28,7 @@ export function RecipePicker({
   placeholder = "Search recipes...",
   onCancel,
   autoFocus = false
-}: RecipePickerProps): JSX.Element {
+}: RecipePickerProps): ReactElement {
   const [query, setQuery] = useState<string>("");
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -106,7 +107,7 @@ export function RecipePicker({
         role="listbox"
         className={styles.resultsList}
       >
-        {displayList.map((recipe: Recipe, idx: number): JSX.Element => {
+        {displayList.map((recipe: Recipe, idx: number): ReactElement => {
           const isSelected = idx === selectedIndex;
           const time = recipe.totalMinutes || (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0);
 

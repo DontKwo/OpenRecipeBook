@@ -324,14 +324,14 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                   <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.unit_cancel_btn" onClick={(): void => setShowUnitForm(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.unit_save_btn">
+                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.unit_save_btn" className="ui-pulse-confirm">
                     Save Unit
                   </Button>
                 </div>
               </form>
             )}
 
-            <div style={{ maxHeight: 320, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="ui-rubber-scroll" style={{ maxHeight: 320, overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 6 }}>
               {filteredUnits.map((unit: CustomUnitDefinition): ReactElement => {
                 const isOverridden = Boolean(config.units[unit.key.toLowerCase()]);
                 const baseLabel = unit.family === "volume" ? "ml" : "g";
@@ -508,14 +508,14 @@ export const UnitConversionsManagerModal: FC<UnitConversionsManagerModalProps> =
                   <Button type="button" variant="secondary" size="sm" data-testid="unit_conversions.density_cancel_btn" onClick={(): void => setShowDensityForm(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.density_save_btn">
+                  <Button type="submit" variant="primary" size="sm" data-testid="unit_conversions.density_save_btn" className="ui-pulse-confirm">
                     Save Density
                   </Button>
                 </div>
               </form>
             )}
 
-            <div style={{ maxHeight: 320, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="ui-rubber-scroll" style={{ maxHeight: 320, overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 6 }}>
               {filteredDensities.map(([key, rec]): ReactElement => {
                 const isOverridden = Boolean(config.densities[key]);
                 const cupGrams = Math.round(rec.gramsPerMl * 236.588);

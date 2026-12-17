@@ -1397,6 +1397,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             </Button>
             <Button
               type="button" variant="primary" data-testid="editor.paste_apply_btn"
+              className="ui-pulse-confirm"
               onClick={handleApplyPasteAll}
               disabled={!pastedBlob.trim()}
             >

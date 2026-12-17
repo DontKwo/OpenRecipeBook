@@ -188,7 +188,7 @@ export const BackupRestoreDiffModal: FC<BackupRestoreDiffModalProps> = ({
             </div>
           </div>
         ) : (
-          <div style={{ maxHeight: "var(--px-420)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-3)", paddingRight: 4 }}>
+          <div className="ui-rubber-scroll" style={{ maxHeight: "var(--px-420)", overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--space-3)", paddingRight: 4 }}>
             {/* Added Recipes */}
             {diff.added.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

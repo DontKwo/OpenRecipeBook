@@ -151,6 +151,7 @@
   min-width: 0;
   height: 100dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   overflow-x: hidden;
   position: relative;
   display: flex;

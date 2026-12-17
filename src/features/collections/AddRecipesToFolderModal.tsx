@@ -138,7 +138,7 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
               Cancel
             </Button>
             <Button
-              type="button" variant="primary" data-testid="add_to_folder.save_btn" disabled={saving}
+              type="button" variant="primary" data-testid="add_to_folder.save_btn" className="ui-pulse-confirm" disabled={saving}
               icon={<CheckIcon width={16} height={16} />}
               onClick={(): void => {
                 void handleSave();
@@ -246,7 +246,7 @@ export const AddRecipesToFolderModal: FC<AddRecipesToFolderModalProps> = ({
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 320, overflowY: "auto" }}>
+        <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: 6, maxHeight: 320 }}>
           {matchingRecipes.length === 0 ? (
             <div style={{ padding: "var(--space-6)", textAlign: "center", color: "var(--muted)" }}>
               No recipes matched your search.

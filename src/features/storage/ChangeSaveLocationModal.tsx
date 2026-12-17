@@ -105,6 +105,7 @@ export const ChangeSaveLocationModal: FC<ChangeSaveLocationModalProps> = ({
             type="submit"
             variant="primary"
             data-testid="change_location.confirm_btn"
+            className="ui-pulse-confirm"
             disabled={busy}
           >
             {busy ? "Switching..." : "Switch Save Location"}

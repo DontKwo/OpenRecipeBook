@@ -133,6 +133,7 @@
   gap: var(--space-2);
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior: contain;
   padding: var(--px-2) 0 var(--px-4) 0;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;

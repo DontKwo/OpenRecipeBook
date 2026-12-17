@@ -1,7 +1,10 @@
 :root {
-  --bg: #faf8f5;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --surface-alt: #f3eee6;
+  --surface-alt: #eef1f5;
+  --motion-frequent: 85ms;
+  --motion-occasional: 170ms;
+  --motion-rare: 260ms;
   --text: #241e1b;
   --muted: #6b635c;
   --accent: #3d7250;
@@ -435,3 +438,60 @@ a:hover {
   --white-a045: rgba(255, 255, 255, 0.45);
 }
 /* Literal tokens end */
+
+@keyframes orbPulseConfirm {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@keyframes orbMaskReveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 14% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.ui-pulse-confirm,
+[data-pulse="true"] {
+  animation: orbPulseConfirm 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-mask-reveal {
+  animation: orbMaskReveal var(--motion-occasional) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-focus-scrim {
+  background-color: var(--black-a05);
+  backdrop-filter: blur(4px);
+}
+
+.ui-rubber-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-expand-morph {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-occasional) ease;
+}
+
+.ui-icon-morph {
+  transition: opacity var(--motion-frequent) ease, filter var(--motion-frequent) ease, transform var(--motion-frequent) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-pulse-confirm,
+  [data-pulse="true"],
+  .ui-mask-reveal,
+  .ui-expand-morph,
+  .ui-icon-morph {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}

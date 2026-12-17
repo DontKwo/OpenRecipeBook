@@ -1,4 +1,4 @@
-import React, { type ReactNode } from "react";
+import React, { type ReactElement, type ReactNode } from "react";
 
 const INLINE_TOKEN_PATTERN = [
   "(\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s\\)]+|mailto:[^\\s\\)]+)\\))",
@@ -48,7 +48,7 @@ export interface RichTextProps {
   style?: React.CSSProperties;
 }
 
-export function RichText({ text, content = "", className = "", style }: RichTextProps): JSX.Element {
+export function RichText({ text, content = "", className = "", style }: RichTextProps): ReactElement {
   const sourceText = text ?? content;
   if (!sourceText.trim()) {
     return <span className={className} style={style} />;
@@ -58,7 +58,7 @@ export function RichText({ text, content = "", className = "", style }: RichText
 
   return (
     <div className={className} style={style}>
-      {blocks.map((block: string, blockIdx: number): JSX.Element => {
+      {blocks.map((block: string, blockIdx: number): ReactElement => {
         const lines = block
           .split("\n")
           .map((l: string): string => l.trim())
@@ -71,7 +71,7 @@ export function RichText({ text, content = "", className = "", style }: RichText
         if (isBulletList) {
           return (
             <ul key={`ul-${blockIdx}`} style={{ margin: "var(--space-2) 0", paddingLeft: "1.25rem" }}>
-              {lines.map((l: string, lIdx: number): JSX.Element => (
+              {lines.map((l: string, lIdx: number): ReactElement => (
                 <li key={`li-${lIdx}`} style={{ marginBottom: "var(--space-1)" }}>
                   {renderInlineContent(l.replace(/^[-*]\s+/, ""))}
                 </li>
@@ -83,7 +83,7 @@ export function RichText({ text, content = "", className = "", style }: RichText
         if (isNumberedList) {
           return (
             <ol key={`ol-${blockIdx}`} style={{ margin: "var(--space-2) 0", paddingLeft: "1.25rem" }}>
-              {lines.map((l: string, lIdx: number): JSX.Element => (
+              {lines.map((l: string, lIdx: number): ReactElement => (
                 <li key={`li-${lIdx}`} style={{ marginBottom: "var(--space-1)" }}>
                   {renderInlineContent(l.replace(/^\d+\.\s+/, ""))}
                 </li>
@@ -94,7 +94,7 @@ export function RichText({ text, content = "", className = "", style }: RichText
 
         return (
           <p key={`p-${blockIdx}`} style={{ margin: "var(--space-2) 0", lineHeight: 1.6 }}>
-            {lines.map((line: string, lineIdx: number): JSX.Element => (
+            {lines.map((line: string, lineIdx: number): ReactElement => (
               <React.Fragment key={`line-${lineIdx}`}>
                 {lineIdx > 0 && <br />}
                 {renderInlineContent(line)}

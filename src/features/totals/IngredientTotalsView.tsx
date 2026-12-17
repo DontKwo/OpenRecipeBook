@@ -427,7 +427,7 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
             <Button type="button" variant="secondary" data-testid="totals.combo_cancel_btn" onClick={(): void => setShowSaveComboModal(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" data-testid="totals.combo_save_btn" disabled={!newComboName.trim()}>
+            <Button type="submit" variant="primary" data-testid="totals.combo_save_btn" className="ui-pulse-confirm" disabled={!newComboName.trim()}>
               Save Combo
             </Button>
           </div>
@@ -444,7 +444,7 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
           <p style={{ color: "var(--muted)", margin: "0 0 var(--px-12) 0", fontSize: "0.875rem" }}>
             Select a folder to aggregate all its recipes without duplicate additions.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--px-8)", maxHeight: "var(--px-320)", overflowY: "auto", padding: "var(--px-4)" }}>
+          <div className="ui-rubber-scroll" data-overscroll="contain" style={{ overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column", gap: "var(--px-8)", maxHeight: "var(--px-320)", padding: "var(--px-4)" }}>
             {collections.length === 0 ? (
               <p style={{ color: "var(--muted)", textAlign: "center", margin: "var(--px-16) 0" }}>No folders created yet.</p>
             ) : (
