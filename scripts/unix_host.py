@@ -363,12 +363,37 @@ def _resolve_safe_user_dir(raw_dir: str) -> Path | None:
     return None
 
 
-def _run_dialog_command(cmd: list[str]) -> str | None:
-    """Execute native OS file-dialog CLI command and return trimmed stdout."""
-    if sys.platform == "win32" or not cmd or cmd[0] not in ("osascript", "zenity", "kdialog"):
+def _run_dialog_command(
+    tool_kind: str,
+    *,
+    cwd: str | None = None,
+    dialog_arg: str | None = None,
+) -> str | None:
+    """Execute native OS file-dialog CLI command from fixed command vectors."""
+    if sys.platform == "win32":
         return None
+    commands: dict[str, list[str]] = {
+        "osascript_dir": [
+            "osascript",
+            "-e", 'return POSIX path of (choose folder with prompt "Choose Recipe Save Location" default location POSIX file (system attribute "ORB_DIALOG_ARG"))',
+        ],
+        "osascript_save": [
+            "osascript",
+            "-e", 'return POSIX path of (choose file name with prompt "Save Export File" default name (system attribute "ORB_DIALOG_ARG"))',
+        ],
+        "zenity_dir": ["zenity", "--file-selection", "--directory", "--title=Choose Recipe Save Location"],
+        "zenity_save": ["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Save Export File"],
+        "kdialog_dir": ["kdialog", "--getexistingdirectory", ".", "--title", "Choose Recipe Save Location"],
+        "kdialog_save": ["kdialog", "--getsavefilename", ".", "--title", "Save Export File"],
+    }
+    cmd = commands.get(tool_kind)
+    if cmd is None:
+        return None
+    env = dict(os.environ)
+    if dialog_arg is not None:
+        env["ORB_DIALOG_ARG"] = dialog_arg
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=120)
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=120, cwd=cwd, env=env)
         if proc.returncode == 0:
             selected = proc.stdout.strip()
             return selected or None
@@ -381,19 +406,12 @@ def _prompt_unix_directory(initial_dir: Path) -> str | None:
     """Open native macOS or Linux folder picker."""
     init_norm = os.path.normpath(os.path.realpath(str(initial_dir)))
     if sys.platform == "darwin" and shutil.which("osascript"):
-        return _run_dialog_command([
-            "osascript",
-            "-e", "on run argv",
-            "-e", 'return POSIX path of (choose folder with prompt "Choose Recipe Save Location" default location POSIX file (item 1 of argv))',
-            "-e", "end run",
-            "--", init_norm,
-        ])
+        return _run_dialog_command("osascript_dir", dialog_arg=init_norm)
+    safe_cwd = init_norm if os.path.isdir(init_norm) else None
     if shutil.which("zenity"):
-        return _run_dialog_command(
-            ["zenity", "--file-selection", "--directory", f"--filename={init_norm}/", "--title=Choose Recipe Save Location"]
-        )
+        return _run_dialog_command("zenity_dir", cwd=safe_cwd)
     if shutil.which("kdialog"):
-        return _run_dialog_command(["kdialog", "--getexistingdirectory", init_norm, "--title", "Choose Recipe Save Location"])
+        return _run_dialog_command("kdialog_dir", cwd=safe_cwd)
     return None
 
 
@@ -401,19 +419,11 @@ def _prompt_unix_save_file(default_name: str) -> str | None:
     """Open native macOS or Linux save-file dialog."""
     safe_name = _sanitize_dialog_filename(default_name)
     if sys.platform == "darwin" and shutil.which("osascript"):
-        return _run_dialog_command([
-            "osascript",
-            "-e", "on run argv",
-            "-e", 'return POSIX path of (choose file name with prompt "Save Export File" default name (item 1 of argv))',
-            "-e", "end run",
-            "--", safe_name,
-        ])
+        return _run_dialog_command("osascript_save", dialog_arg=safe_name)
     if shutil.which("zenity"):
-        return _run_dialog_command(
-            ["zenity", "--file-selection", "--save", "--confirm-overwrite", f"--filename={safe_name}", "--title=Save Export File"]
-        )
+        return _run_dialog_command("zenity_save")
     if shutil.which("kdialog"):
-        return _run_dialog_command(["kdialog", "--getsavefilename", safe_name, "--title", "Save Export File"])
+        return _run_dialog_command("kdialog_save")
     return None
 
 
