@@ -244,7 +244,7 @@ export function sanitizeStorageFilename(rawName: string): string {
 }
 
 export function slugifyRecipeTitle(title: string): string {
-  let slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  let slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
   slug = slug.replace(/^-+|-+$/g, "").slice(0, 48);
   return slug || "recipe";
 }
@@ -832,7 +832,6 @@ export async function syncLibraryWithStorage(existingRecipes: Recipe[]): Promise
         // Ignore malformed metadata
       }
     }
-    await deleteStorageFile(METADATA_FILENAME);
   }
 
   const updatedInfo = await getStorageLocationInfo(Array.from(existingById.values()));

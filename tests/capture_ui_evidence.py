@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
@@ -625,7 +626,7 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     page.fill("[data-testid='recipe_picker.search_input']", "Chef")
     _safe_click(page, "[data-testid='recipe_picker.result_item']")
     page.click("[data-testid='planner.add_date_input']")
-    page.fill("[data-testid='planner.add_date_input']", "2026-12-08")
+    page.fill("[data-testid='planner.add_date_input']", date.today().isoformat())
     _safe_select(page, "[data-testid='planner.add_slot_select']", index=0)
     page.fill("[data-testid='planner.add_multiplier_input']", "2")
     _safe_click(page, "[data-testid='planner.add_change_recipe_btn']")
@@ -644,7 +645,7 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     # Click meal card -> edit/move modal
     if _safe_click(page, "[data-testid='planner.meal_card']"):
         page.click("[data-testid='planner.move_date_input']")
-        page.fill("[data-testid='planner.move_date_input']", "2026-12-09")
+        page.fill("[data-testid='planner.move_date_input']", (date.today() + timedelta(days=1)).isoformat())
         _safe_select(page, "[data-testid='planner.move_slot_select']", index=0)
         _safe_click(page, "button:has-text('Save Changes')")
 
@@ -775,6 +776,8 @@ def _exercise_settings_and_gallery(page: Page, tmp_dir: Path, sink: list[dict[st
     _open_settings(page)
     page.click("[data-testid='settings.theme_btn']")
     page.click("[data-testid='settings.accent_btn']")
+    _safe_click(page, "[data-testid='settings.locale_btn'][data-locale-id='es']")
+    _safe_click(page, "[data-testid='settings.locale_btn'][data-locale-id='en']")
     page.locator("[data-testid='settings.custom_color_input']").click()
     page.locator("[data-testid='settings.custom_color_input']").fill("#447755")
     page.fill("[data-testid='settings.custom_hex_input']", "#3d7250")
@@ -1284,6 +1287,20 @@ def main() -> int:
                         dev_proc.wait(timeout=5)
                     except Exception:  # noqa: 10
                         dev_proc.kill()
+
+                for sample_action in ("onboarding.start_empty_btn", "onboarding.load_samples_btn"):
+                    desk_ctx: BrowserContext = browser.new_context(viewport={"width": 1440, "height": 900})
+                    desk_page = desk_ctx.new_page()
+                    desk_page.set_default_timeout(5000)
+                    _install_evidence_recorder(desk_page, "desktop_onboarding")
+                    desk_page.add_init_script(
+                        "window.nativeApi = { isDesktop: true, getStorageInfo: async () => ({ ok: true, platform: 'desktop', storagePath: '/tmp/orb-desk', files: [] }), writeStorageFile: async () => ({ ok: true }), readStorageFile: async () => ({ ok: false }), deleteStorageFile: async () => ({ ok: true }), quitApp: async () => ({ ok: true }) };"
+                    )
+                    desk_page.goto(url, wait_until="networkidle")
+                    _safe_click(desk_page, f"[data-testid='{sample_action}']", timeout=5000)
+                    _safe_click(desk_page, "[data-testid='sidebar.quit_btn']", timeout=3000)
+                    _collect_events(desk_page, captured)
+                    desk_ctx.close()
 
                 browser.close()
     finally:

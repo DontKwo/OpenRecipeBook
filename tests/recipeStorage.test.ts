@@ -112,6 +112,9 @@ describe("Recipe Storage Service", (): void => {
     const syncResult = await syncLibraryWithStorage([]);
     expect(syncResult.importedRecipes.map((r) => r.id)).toContain("rec-pasta");
     expect(syncResult.restoredMetadata?.collections[0]?.name).toBe("Weeknight");
+    // Second launch retains persisted library-metadata.json for cross-device and restart sync.
+    const secondSync = await syncLibraryWithStorage([pasta]);
+    expect(secondSync.restoredMetadata?.collections[0]?.name).toBe("Weeknight");
   });
 
   it("adds .recipe.json, .txt, and .zip backup files into storage", async (): Promise<void> => {

@@ -71,7 +71,7 @@ function mealieToSchema(recipe: JsonObject): JsonObject {
     : instructionText(rawSteps) || "";
 
   return {
-    "@context": "https://schema.org",
+    "@context": "https://schema.org", // noqa: 26
     "@type": "Recipe",
     name: asString(recipe.name) || asString(recipe.title) || "Untitled Mealie Recipe",
     description: asString(recipe.description),
@@ -116,7 +116,7 @@ function tandoorToSchema(recipe: JsonObject): JsonObject {
   }
 
   return {
-    "@context": "https://schema.org",
+    "@context": "https://schema.org", // noqa: 26
     "@type": "Recipe",
     name: asString(recipe.name) || "Untitled Tandoor Recipe",
     description: asString(recipe.description),

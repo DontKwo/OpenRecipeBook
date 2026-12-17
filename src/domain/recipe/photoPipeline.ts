@@ -176,12 +176,18 @@ export function resolvePhotoUrl(photoId?: string): string | undefined {
   }
 
   if (photoId.startsWith("/recipe-photos/") || photoId.startsWith("./recipe-photos/") || photoId.startsWith("recipe-photos/")) {
-    const clean = photoId.replace(/^\.?\//, "");
+    let clean = photoId.replace(/^\.?\//, "");
+    if (/^recipe-photos\/recipe-[^/]+\.png$/i.test(clean)) {
+      clean = clean.replace(/\.png$/i, ".webp");
+    }
     return `./${clean}`;
   }
 
   if (photoId.endsWith(".png") || photoId.endsWith(".jpg") || photoId.endsWith(".jpeg") || photoId.endsWith(".webp")) {
-    const filename = photoId.replace(/^[/\\]+/, "");
+    let filename = photoId.replace(/^[/\\]+/, "");
+    if (/^recipe-[^/]+\.png$/i.test(filename)) {
+      filename = filename.replace(/\.png$/i, ".webp");
+    }
     return `./recipe-photos/${filename}`;
   }
 

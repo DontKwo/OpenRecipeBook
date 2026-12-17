@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FC, type ReactElement, type ChangeEvent } from "react";
 import type { Recipe } from "../../domain/recipe/types";
 import { BRAND } from "../../config/brand";
+import { SUPPORTED_LOCALES, t, type SupportedLocale } from "../../i18n/strings";
 import { DEFAULT_ACCENT_HEX } from "../../styles/palette";
 import { DownloadIcon, UploadIcon, TrashIcon, FolderIcon, SyncIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
@@ -37,6 +38,8 @@ export interface SettingsViewProps {
   onPermanentDeleteRecipe?: (id: string) => void;
   onEmptyTrash?: () => void;
   onRemoveSampleRecipes?: (sampleIds: string[]) => Promise<void> | void;
+  locale?: SupportedLocale;
+  onLocaleChange?: (locale: SupportedLocale) => void;
 }
 
 export const SettingsView: FC<SettingsViewProps> = ({
@@ -52,7 +55,9 @@ export const SettingsView: FC<SettingsViewProps> = ({
   onRestoreRecipe,
   onPermanentDeleteRecipe,
   onEmptyTrash,
-  onRemoveSampleRecipes
+  onRemoveSampleRecipes,
+  locale = "en",
+  onLocaleChange
 }): ReactElement => {
   const [theme, setTheme] = useState<string>(() => localStorage.getItem("orb_theme") || "system");
   const [accent, setAccent] = useState<string>(() => localStorage.getItem("accentTheme") || "sage");
@@ -171,13 +176,13 @@ export const SettingsView: FC<SettingsViewProps> = ({
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Settings</h1>
+        <h1 className={styles.title}>{t("settings_title", locale)}</h1>
         <p className={styles.subtitle}>
-          Application preferences, backups, and local storage.
+          {t("settings_subtitle", locale)}
         </p>
       </header>
 
-      {/* Appearance Section */}
+      {/* Appearance & Language Section */}
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Appearance</h2>
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
@@ -252,6 +257,32 @@ export const SettingsView: FC<SettingsViewProps> = ({
               }}
             />
           </div>
+
+          {onLocaleChange && (
+            <div style={{ marginTop: "var(--space-3)" }}>
+              <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--muted)", marginBottom: "var(--space-2)" }}>
+                {t("settings_language", locale)}
+              </span>
+              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                {SUPPORTED_LOCALES.map((entry) => (
+                  <Button
+                    key={entry.id}
+                    type="button"
+                    variant={locale === entry.id ? "primary" : "secondary"}
+                    size="sm"
+                    data-testid="settings.locale_btn"
+                    data-locale-id={entry.id}
+                    onClick={(): void => onLocaleChange(entry.id)}
+                  >
+                    {entry.label}
+                  </Button>
+                ))}
+              </div>
+              <p className={styles.sectionText} style={{ marginTop: "var(--space-2)" }}>
+                {t("settings_language_help", locale)}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 

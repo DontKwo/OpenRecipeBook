@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SAMPLE_RECIPES } from "../src/data/sampleRecipes";
 import { getSubstitutionsForIngredient } from "../src/domain/ingredients/substitutions";
+import { resolvePhotoUrl } from "../src/domain/recipe/photoPipeline";
 import type { Recipe } from "../src/domain/recipe/types";
 
 describe("Substitutions Engine and Recipe Disallowed Substitutions", (): void => {
@@ -65,7 +66,8 @@ describe("Substitutions Engine and Recipe Disallowed Substitutions", (): void =>
     for (const r of SAMPLE_RECIPES) {
       expect(r.favorite).toBe(false);
       expect(r.photoIds).toHaveLength(1);
-      expect(r.photoIds[0]).toBe(`/recipe-photos/${r.id}.png`);
+      expect(r.photoIds[0]).toBe(`/recipe-photos/${r.id}.webp`);
+      expect(resolvePhotoUrl(`/recipe-photos/${r.id}.png`)).toBe(`./recipe-photos/${r.id}.webp`);
     }
   });
 

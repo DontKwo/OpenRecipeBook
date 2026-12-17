@@ -56,28 +56,32 @@ export function buildShoppingItemFromIngredient(
   };
 }
 
-function findMergeTarget(items: ShoppingItem[], candidate: ShoppingItem): ShoppingItem | undefined {
-  if (!candidate.mergeKey || !candidate.quantity || candidate.quantity.kind !== "single") {
-    return undefined;
-  }
-  return items.find(
-    (existing: ShoppingItem): boolean =>
-      !existing.checked &&
-      !existing.inPantry &&
-      existing.mergeKey === candidate.mergeKey &&
-      existing.unit === candidate.unit &&
-      existing.quantity !== undefined &&
-      existing.quantity.kind === "single"
-  );
-}
-
 export function mergeShoppingItems(existingItems: ShoppingItem[], newItems: ShoppingItem[]): ShoppingItem[] {
   const merged: ShoppingItem[] = existingItems.map((item: ShoppingItem): ShoppingItem => ({ ...item }));
+  const indexByKey = new Map<string, ShoppingItem>();
+
+  for (const item of merged) {
+    if (!item.checked && !item.inPantry && item.mergeKey && item.quantity?.kind === "single") {
+      const bucketKey = `${item.mergeKey}\0${item.unit || ""}`;
+      if (!indexByKey.has(bucketKey)) {
+        indexByKey.set(bucketKey, item);
+      }
+    }
+  }
 
   for (const newItem of newItems) {
-    const target = findMergeTarget(merged, newItem);
-    if (!target || !target.quantity || target.quantity.kind !== "single" || !newItem.quantity || newItem.quantity.kind !== "single") {
+    if (!newItem.mergeKey || !newItem.quantity || newItem.quantity.kind !== "single" || newItem.checked || newItem.inPantry) {
       merged.push({ ...newItem });
+      continue;
+    }
+    const bucketKey = `${newItem.mergeKey}\0${newItem.unit || ""}`;
+    const target = indexByKey.get(bucketKey);
+    if (!target || !target.quantity || target.quantity.kind !== "single") {
+      const pushed: ShoppingItem = { ...newItem };
+      merged.push(pushed);
+      if (!indexByKey.has(bucketKey)) {
+        indexByKey.set(bucketKey, pushed);
+      }
       continue;
     }
     const combinedValue = target.quantity.value + newItem.quantity.value;
