@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -342,6 +343,57 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private static String stripBlockedElement(@NonNull String html, @NonNull String tagName) {
+        String lower = html.toLowerCase(Locale.ROOT);
+        String openToken = "<" + tagName;
+        String closeToken = "</" + tagName + ">";
+        StringBuilder sb = new StringBuilder(html.length());
+        int pos = 0;
+        while (pos < html.length()) {
+            int start = lower.indexOf(openToken, pos);
+            if (start < 0) {
+                sb.append(html, pos, html.length());
+                break;
+            }
+            int nextCharIdx = start + openToken.length();
+            if (nextCharIdx < lower.length()) {
+                char nc = lower.charAt(nextCharIdx);
+                if (Character.isLetterOrDigit(nc) || nc == '_' || nc == '-') {
+                    sb.append(html, pos, nextCharIdx);
+                    pos = nextCharIdx;
+                    continue;
+                }
+            }
+            sb.append(html, pos, start);
+            int openEnd = lower.indexOf('>', nextCharIdx);
+            if (openEnd < 0) {
+                break;
+            }
+            if (openEnd > start && lower.charAt(openEnd - 1) == '/') {
+                pos = openEnd + 1;
+                continue;
+            }
+            int close = lower.indexOf(closeToken, openEnd + 1);
+            if (close < 0) {
+                pos = openEnd + 1;
+            } else {
+                pos = close + closeToken.length();
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String sanitizePrintHtml(@Nullable String html) {
+        if (html == null) {
+            return "";
+        }
+        String cleaned = stripBlockedElement(html, "script");
+        cleaned = stripBlockedElement(cleaned, "iframe");
+        cleaned = stripBlockedElement(cleaned, "object");
+        cleaned = cleaned.replace("javascript:", "blocked:").replace("JAVASCRIPT:", "blocked:");
+        return cleaned;
+    }
+
     public void launchPrintHtml(@NonNull String reqId, String title, String html) {
         runOnUiThread(() -> {
             try {
@@ -354,12 +406,14 @@ public class MainActivity extends AppCompatActivity {
                 pSettings.setAllowFileAccess(false);
                 pSettings.setAllowContentAccess(false);
                 final String jobName = (title != null && !title.trim().isEmpty()) ? title.trim() : "OpenRecipeBook Print";
+                final byte[] docBytes = sanitizePrintHtml(html).getBytes(StandardCharsets.UTF_8);
+                final String localPrintUrl = APP_ORIGIN + "#__print_doc__";
                 printWebView.setWebViewClient(new WebViewClient() {
                     @Nullable
                     @Override
                     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                        if (assetLoader != null) {
-                            return assetLoader.shouldInterceptRequest(request.getUrl());
+                        if (request != null && request.getUrl() != null && localPrintUrl.equals(request.getUrl().toString())) {
+                            return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(docBytes));
                         }
                         return null;
                     }
@@ -382,7 +436,7 @@ public class MainActivity extends AppCompatActivity {
                         resolveNativeJson(reqId, ok);
                     }
                 });
-                printWebView.loadDataWithBaseURL(APP_ORIGIN + "/", html != null ? html : "", "text/html", "UTF-8", null);
+                printWebView.loadUrl(localPrintUrl);
             } catch (Exception e) {
                 resolveNativeJson(reqId, buildErrorJson(e.getMessage() != null ? e.getMessage() : "Print failed"));
             }
@@ -646,6 +700,19 @@ public class MainActivity extends AppCompatActivity {
             return null;
         }
 
+        private File resolveSafeDefaultFile(String rawFilename) throws Exception {
+            String safe = sanitizeFilename(rawFilename);
+            if (safe.isEmpty()) {
+                throw new IllegalArgumentException("Invalid filename");
+            }
+            File rootDir = getDefaultRecipesDir().getCanonicalFile();
+            File candidate = new File(rootDir, safe).getCanonicalFile();
+            if (!candidate.toPath().normalize().startsWith(rootDir.toPath().normalize())) {
+                throw new SecurityException("Path escapes recipe storage directory");
+            }
+            return candidate;
+        }
+
         private String writeBytesToActive(@NonNull String safeName, @NonNull byte[] bytes) throws Exception {
             Uri treeUri = getActiveTreeUri();
             if (treeUri != null) {
@@ -671,7 +738,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 return targetUri.toString();
             }
-            File target = new File(getDefaultRecipesDir(), safeName);
+            File target = resolveSafeDefaultFile(safeName);
             try (FileOutputStream fos = new FileOutputStream(target, false)) {
                 fos.write(bytes);
                 fos.flush();
@@ -1024,7 +1091,7 @@ public class MainActivity extends AppCompatActivity {
                         return res.toString();
                     }
                 }
-                File target = new File(getDefaultRecipesDir(), safe);
+                File target = resolveSafeDefaultFile(safe);
                 if (!target.exists() || !target.isFile()) {
                     return buildErrorResponse("File not found");
                 }
@@ -1048,7 +1115,7 @@ public class MainActivity extends AppCompatActivity {
                     Uri targetUri = findSafFile(activeTree, safe);
                     deleted = targetUri == null || DocumentsContract.deleteDocument(context.getContentResolver(), targetUri);
                 } else {
-                    File target = new File(getDefaultRecipesDir(), safe);
+                    File target = resolveSafeDefaultFile(safe);
                     deleted = !target.exists() || target.delete();
                 }
                 JSONObject res = new JSONObject();
@@ -1261,73 +1328,110 @@ public class MainActivity extends AppCompatActivity {
         public String fetchUrl(String targetUrl) {
             try {
                 String currentUrl = targetUrl;
-                HttpURLConnection conn = null;
                 int status = 0;
+                String responseBody = "";
 
                 for (int hop = 0; hop < 6; hop++) {
                     URL url = new URL(currentUrl);
                     String protocol = url.getProtocol();
-                    if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
+                    boolean isHttps = "https".equalsIgnoreCase(protocol);
+                    boolean isHttp = "http".equalsIgnoreCase(protocol);
+                    if (!isHttps && !isHttp) {
                         return buildErrorResponse("Unsupported URL scheme");
                     }
+                    if (url.getUserInfo() != null && !url.getUserInfo().isEmpty()) {
+                        return buildErrorResponse("Blocked URL credentials");
+                    }
                     String host = url.getHost();
-                    if (host == null || host.isEmpty()) {
-                        return buildErrorResponse("Missing URL host");
+                    if (host == null || host.isEmpty() || !host.matches("^[A-Za-z0-9.-]+$")) {
+                        return buildErrorResponse("Invalid URL host");
                     }
-                    InetAddress address = InetAddress.getByName(host);
-                    if (
-                        address.isLoopbackAddress() ||
-                        address.isLinkLocalAddress() ||
-                        address.isSiteLocalAddress() ||
-                        address.isAnyLocalAddress()
-                    ) {
-                        return buildErrorResponse("Blocked private or local address");
+                    int port = url.getPort() == -1 ? (isHttps ? 443 : 80) : url.getPort();
+                    if (port != 80 && port != 443) {
+                        return buildErrorResponse("Unsupported port");
                     }
-
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setInstanceFollowRedirects(false);
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(15000);
-                    conn.setRequestProperty(
-                        "User-Agent",
-                        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
-                    );
-                    conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-                    conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
-                    status = conn.getResponseCode();
-
-                    if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
-                        String location = conn.getHeaderField("Location");
-                        conn.disconnect();
-                        if (location == null || location.trim().isEmpty()) {
-                            break;
+                    InetAddress[] resolvedAll = InetAddress.getAllByName(host);
+                    if (resolvedAll == null || resolvedAll.length == 0) {
+                        return buildErrorResponse("Host resolution failed");
+                    }
+                    InetAddress pinnedAddress = null;
+                    for (InetAddress candidate : resolvedAll) {
+                        if (
+                            candidate.isLoopbackAddress() ||
+                            candidate.isLinkLocalAddress() ||
+                            candidate.isSiteLocalAddress() ||
+                            candidate.isAnyLocalAddress() ||
+                            candidate.isMulticastAddress()
+                        ) {
+                            return buildErrorResponse("Blocked private or local address");
                         }
-                        currentUrl = new URL(url, location).toString();
-                        continue;
+                        if (pinnedAddress == null) {
+                            pinnedAddress = candidate;
+                        }
+                    }
+
+                    String pathAndQuery = (url.getPath() == null || url.getPath().isEmpty()) ? "/" : url.getPath();
+                    if (url.getQuery() != null && !url.getQuery().isEmpty()) {
+                        pathAndQuery = pathAndQuery + "?" + url.getQuery();
+                    }
+
+                    try (
+                        java.net.Socket rawSock = new java.net.Socket(pinnedAddress, port);
+                        java.net.Socket socket = isHttps
+                            ? ((javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault()).createSocket(rawSock, host, port, true)
+                            : rawSock
+                    ) {
+                        socket.setSoTimeout(15000);
+                        StringBuilder req = new StringBuilder();
+                        req.append("GET ").append(pathAndQuery).append(" HTTP/1.0\r\n");
+                        req.append("Host: ").append(url.getAuthority()).append("\r\n");
+                        req.append("User-Agent: Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36\r\n");
+                        req.append("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n");
+                        req.append("Accept-Encoding: identity\r\n");
+                        req.append("Connection: close\r\n\r\n");
+                        OutputStream os = socket.getOutputStream();
+                        os.write(req.toString().getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                        String statusLine = reader.readLine();
+                        if (statusLine == null) {
+                            return buildErrorResponse("Empty HTTP response");
+                        }
+                        String[] statusParts = statusLine.split(" ");
+                        status = statusParts.length >= 2 ? Integer.parseInt(statusParts[1]) : 0;
+                        String redirectLocation = null;
+                        String headerLine;
+                        while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
+                            int colonIdx = headerLine.indexOf(':');
+                            if (colonIdx > 0 && "location".equalsIgnoreCase(headerLine.substring(0, colonIdx).trim())) {
+                                redirectLocation = headerLine.substring(colonIdx + 1).trim();
+                            }
+                        }
+                        if ((status == 301 || status == 302 || status == 303 || status == 307 || status == 308)
+                            && redirectLocation != null && !redirectLocation.isEmpty()) {
+                            currentUrl = new URL(url, redirectLocation).toString();
+                            continue;
+                        }
+                        StringBuilder bodyBuilder = new StringBuilder();
+                        char[] chunk = new char[4096];
+                        int readCount;
+                        while ((readCount = reader.read(chunk)) != -1) {
+                            bodyBuilder.append(chunk, 0, readCount);
+                            if (bodyBuilder.length() > 4 * 1024 * 1024) {
+                                break;
+                            }
+                        }
+                        responseBody = bodyBuilder.toString();
                     }
                     break;
-                }
-
-                if (conn == null) {
-                    return buildErrorResponse("No connection established");
-                }
-                InputStream in = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
-                StringBuilder sb = new StringBuilder();
-                if (in != null) {
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line).append('\n');
-                    }
-                    reader.close();
                 }
 
                 JSONObject res = new JSONObject();
                 res.put("ok", status >= 200 && status < 300);
                 res.put("status", status);
                 res.put("finalUrl", currentUrl);
-                res.put("html", sb.toString());
+                res.put("html", responseBody);
                 if (status < 200 || status >= 300) {
                     res.put("error", "HTTP " + status);
                 }

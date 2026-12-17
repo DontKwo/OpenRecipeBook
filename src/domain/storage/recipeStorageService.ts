@@ -13,6 +13,7 @@ import { uint8ArrayToBase64 } from "../export/fileSaveService";
 import { parseSchemaRecipeJsonLd } from "../import/jsonld";
 import { parsePaprikaRecipesZip } from "../import/paprika";
 import { parseRecipeKeeperZip, type ImportedPhotoRecord } from "../import/recipeKeeper";
+import { parseMealieRecipesZip, parseTandoorRecipesJson } from "../import/serverExports";
 import { parsePlainTextRecipe } from "../import/textRecipeParser";
 
 export type StorageFileKind = "recipe" | "archive" | "text" | "metadata" | "other";
@@ -243,7 +244,7 @@ export function sanitizeStorageFilename(rawName: string): string {
 }
 
 export function slugifyRecipeTitle(title: string): string {
-  let slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  let slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
   slug = slug.replace(/^-+|-+$/g, "").slice(0, 48);
   return slug || "recipe";
 }
@@ -762,6 +763,7 @@ export function parseRecipeFromStorageText(filename: string, text: string): Reci
     if (parsed && typeof parsed.title === "string") {
       return [normalizeRecipe(parsed as unknown as Recipe)];
     }
+    return parseTandoorRecipesJson(parsed);
   }
 
   return [];
@@ -830,7 +832,6 @@ export async function syncLibraryWithStorage(existingRecipes: Recipe[]): Promise
         // Ignore malformed metadata
       }
     }
-    await deleteStorageFile(METADATA_FILENAME);
   }
 
   const updatedInfo = await getStorageLocationInfo(Array.from(existingById.values()));
@@ -1057,8 +1058,13 @@ async function processRawFilePayload(
             result.importedPhotos = [...(result.importedPhotos || []), ...rk.photos];
           }
         } catch {
-          const backup = importBackupZip(bytes);
-          result.reviewCandidates.push(...backup.recipes);
+          const mealieRecipes = parseMealieRecipesZip(bytes);
+          if (mealieRecipes.length > 0) {
+            result.reviewCandidates.push(...mealieRecipes);
+          } else {
+            const backup = importBackupZip(bytes);
+            result.reviewCandidates.push(...backup.recipes);
+          }
         }
       }
       return;

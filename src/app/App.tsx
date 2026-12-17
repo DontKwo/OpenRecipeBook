@@ -23,6 +23,7 @@ import {
 import { parseRecipeKeeperZip } from "../domain/import/recipeKeeper";
 import { parsePaprikaRecipesZip } from "../domain/import/paprika";
 import { parseSchemaRecipeJsonLd } from "../domain/import/jsonld";
+import { parseMealieRecipesZip, parseTandoorRecipesJson } from "../domain/import/serverExports";
 import { parsePlainTextRecipe } from "../domain/import/textRecipeParser";
 import { hydratePhotoUrlCache, saveImportedPhotosToDb } from "../domain/recipe/photoPipeline";
 import {
@@ -53,8 +54,17 @@ import {
   syncLibraryWithStorage,
   writeRecipeToStorage,
   deleteRecipeFromStorage,
+  writeLibraryMetadataToStorage,
+  isBrowserDemoMode,
+  detectPlatform,
   type AddStorageFilesResult
 } from "../domain/storage/recipeStorageService";
+import {
+  getSavedLocale,
+  setSavedLocale,
+  t,
+  type SupportedLocale
+} from "../i18n/strings";
 import {
   BookOpenIcon,
   CalculatorIcon,
@@ -90,6 +100,8 @@ function AppContent(): ReactElement {
   const [userIngredients, setUserIngredients] = useState<DictionaryIngredient[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
+  const [locale, setLocale] = useState<SupportedLocale>(() => getSavedLocale());
+  const [showFirstRunSamplesModal, setShowFirstRunSamplesModal] = useState<boolean>(false);
   const [showUserIngredientsModal, setShowUserIngredientsModal] = useState<boolean>(false);
   const [showCookbookModal, setShowCookbookModal] = useState<boolean>(false);
   const [cookbookInitialCollectionId, setCookbookInitialCollectionId] = useState<string | undefined>(undefined);
@@ -111,12 +123,26 @@ function AppContent(): ReactElement {
   } | null>(null);
 
   const persistMetadataToStorage = async (): Promise<void> => {
-    // Metadata file removed from recipe folder per user request to keep folder clean
+    const [storedCols, storedMeals, storedLists, storedCombos, storedIngs] = await Promise.all([
+      db.collections.toArray(),
+      db.mealPlan.toArray(),
+      db.shoppingLists.toArray(),
+      db.combos.toArray(),
+      db.userIngredients.toArray()
+    ]);
+    await writeLibraryMetadataToStorage({
+      collections: storedCols,
+      mealPlan: storedMeals,
+      shoppingLists: storedLists,
+      combos: storedCombos,
+      userIngredients: storedIngs
+    });
   };
 
   const refreshAllData = async (): Promise<void> => {
     try {
-      await runRecipeCleanupMigration();
+      const hasSeededBeforeMigration = await db.settings.get("has_seeded_initial_recipes");
+      await runRecipeCleanupMigration(isBrowserDemoMode() || Boolean(hasSeededBeforeMigration));
       await hydratePhotoUrlCache();
 
       let allStored = await db.recipes.toArray();
@@ -174,12 +200,16 @@ function AppContent(): ReactElement {
 
       const hasSeededInitial = await db.settings.get("has_seeded_initial_recipes");
       if (allStored.length === 0 && !hasSeededInitial && !hasPendingTransfer) {
-        for (const sample of SAMPLE_RECIPES) {
-          await db.recipes.put(sample);
-          await writeRecipeToStorage(sample);
+        if (isBrowserDemoMode() || detectPlatform() === "android") {
+          for (const sample of SAMPLE_RECIPES) {
+            await db.recipes.put(sample);
+            await writeRecipeToStorage(sample);
+          }
+          await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
+          allStored = await db.recipes.toArray();
+        } else {
+          setShowFirstRunSamplesModal(true);
         }
-        await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
-        allStored = await db.recipes.toArray();
       } else if (!hasSeededInitial && allStored.length > 0) {
         await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
       } else {
@@ -283,13 +313,18 @@ function AppContent(): ReactElement {
             showToast("No recipe entries found in JSON-LD file.");
           }
         } else {
-          const parsedRecipe = importRecipeFromJson(text);
-          await saveRecipe(parsedRecipe.recipe);
-          await writeRecipeToStorage(parsedRecipe.recipe);
-          await refreshAllData();
-          setSelectedRecipeId(parsedRecipe.recipe.id);
-          setActiveTab("recipe-view");
-          showToast(`Imported "${parsedRecipe.recipe.title}"`);
+          const serverRecipes = parseTandoorRecipesJson(parsed);
+          if (serverRecipes.length > 0) {
+            setImportCandidates(serverRecipes);
+          } else {
+            const parsedRecipe = importRecipeFromJson(text);
+            await saveRecipe(parsedRecipe.recipe);
+            await writeRecipeToStorage(parsedRecipe.recipe);
+            await refreshAllData();
+            setSelectedRecipeId(parsedRecipe.recipe.id);
+            setActiveTab("recipe-view");
+            showToast(`Imported "${parsedRecipe.recipe.title}"`);
+          }
         }
       } else if (lower.endsWith(".zip") || lower.endsWith(".paprikarecipes")) {
         const buffer = await file.arrayBuffer();
@@ -307,9 +342,14 @@ function AppContent(): ReactElement {
             await saveImportedPhotosToDb(rkResult.photos);
             setImportCandidates(rkResult.recipes);
           } catch {
-            const backupData = importBackupZip(bytes);
-            await saveImportedPhotosToDb(backupData.photos || []);
-            setImportCandidates(backupData.recipes);
+            const mealieRecipes = parseMealieRecipesZip(bytes);
+            if (mealieRecipes.length > 0) {
+              setImportCandidates(mealieRecipes);
+            } else {
+              const backupData = importBackupZip(bytes);
+              await saveImportedPhotosToDb(backupData.photos || []);
+              setImportCandidates(backupData.recipes);
+            }
           }
         }
       } else if (lower.endsWith(".txt") || lower.endsWith(".md")) {
@@ -349,7 +389,7 @@ function AppContent(): ReactElement {
           }
         ]);
       } else {
-        showToast("Unsupported file format. Choose .paprikarecipes, .zip, .recipe.json, .json, .txt, or .md.");
+        showToast("Unsupported file format. Choose a recipe-server zip, .paprikarecipes, .recipe.json, .json, .txt, or .md.");
       }
     } catch (err: unknown) {
       showToast("Failed to read file: " + (err instanceof Error ? err.message : String(err)));
@@ -893,7 +933,7 @@ function AppContent(): ReactElement {
           className={styles.newRecipeButton}
           onClick={handleNewRecipe}
         >
-          New Recipe
+          {t("nav_new_recipe", locale)}
         </Button>
 
         <nav className={styles.navItems} aria-label="Main Navigation">
@@ -904,7 +944,7 @@ function AppContent(): ReactElement {
             onClick={(): void => setActiveTab("library")}
           >
             <BookOpenIcon width={18} height={18} />
-            <span>Recipes</span>
+            <span>{t("nav_recipes", locale)}</span>
           </button>
 
           <button
@@ -914,7 +954,7 @@ function AppContent(): ReactElement {
             onClick={(): void => setActiveTab("planner")}
           >
             <CalendarIcon width={18} height={18} />
-            <span>Meal Plan</span>
+            <span>{t("nav_planner", locale)}</span>
           </button>
 
           <button
@@ -924,7 +964,7 @@ function AppContent(): ReactElement {
             onClick={(): void => setActiveTab("totals")}
           >
             <CalculatorIcon width={18} height={18} />
-            <span>Ingredient Totals</span>
+            <span>{t("nav_totals", locale)}</span>
           </button>
 
           <button
@@ -934,7 +974,7 @@ function AppContent(): ReactElement {
             onClick={(): void => setActiveTab("shopping")}
           >
             <ShoppingCartIcon width={18} height={18} />
-            <span>Shopping</span>
+            <span>{t("rail_shopping", locale)}</span>
           </button>
 
           <button
@@ -944,8 +984,24 @@ function AppContent(): ReactElement {
             onClick={(): void => setActiveTab("settings")}
           >
             <SettingsIcon width={18} height={18} />
-            <span>Settings</span>
+            <span>{t("nav_settings", locale)}</span>
           </button>
+
+          {typeof window !== "undefined" && Boolean((window as unknown as { nativeApi?: { quitApp?: () => Promise<unknown> } }).nativeApi?.quitApp) && (
+            <button
+              type="button"
+              data-testid="sidebar.quit_btn"
+              className={styles.navButton}
+              onClick={(): void => {
+                const quit = (window as unknown as { nativeApi?: { quitApp?: () => Promise<unknown> } }).nativeApi?.quitApp;
+                if (quit) {
+                  void quit();
+                }
+              }}
+            >
+              <span>{t("nav_quit_app", locale)}</span>
+            </button>
+          )}
 
           {import.meta.env.DEV && (
             <button
@@ -1233,6 +1289,11 @@ function AppContent(): ReactElement {
 
         {activeTab === "settings" && (
           <SettingsView
+            locale={locale}
+            onLocaleChange={(nextLocale: SupportedLocale): void => {
+              setSavedLocale(nextLocale);
+              setLocale(nextLocale);
+            }}
             onExportFullBackup={async (): Promise<void> => {
               try {
                 const [storedRecipes, storedPhotos, storedCols, storedMeals, storedLists, storedCombos, storedIngs] =
@@ -1525,6 +1586,53 @@ function AppContent(): ReactElement {
         onConfirm={handleConfirmEmptyTrash}
         onCancel={(): void => setEmptyTrashConfirmOpen(false)}
       />
+
+      <Dialog
+        isOpen={showFirstRunSamplesModal}
+        onClose={(): void => {
+          void db.settings.put({ key: "has_seeded_initial_recipes", value: true });
+          setShowFirstRunSamplesModal(false);
+        }}
+        title={t("first_run_title", locale)}
+        maxWidth={460}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <p style={{ margin: 0, lineHeight: 1.5 }}>{t("first_run_message", locale)}</p>
+          <div style={{ display: "flex", gap: "var(--space-3)", justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <Button
+              type="button"
+              variant="secondary"
+              data-testid="onboarding.start_empty_btn"
+              onClick={async (): Promise<void> => {
+                await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
+                setShowFirstRunSamplesModal(false);
+              }}
+            >
+              {t("first_run_start_empty", locale)}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              data-testid="onboarding.load_samples_btn"
+              onClick={async (): Promise<void> => {
+                for (const col of DEFAULT_COLLECTIONS) {
+                  await db.collections.put(col);
+                }
+                for (const sample of SAMPLE_RECIPES) {
+                  await db.recipes.put(sample);
+                  await writeRecipeToStorage(sample);
+                }
+                await db.settings.put({ key: "has_seeded_initial_recipes", value: true });
+                await persistMetadataToStorage();
+                setShowFirstRunSamplesModal(false);
+                await refreshAllData();
+              }}
+            >
+              {t("first_run_load_samples", locale)}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       <Dialog
         isOpen={showShortcutsModal}

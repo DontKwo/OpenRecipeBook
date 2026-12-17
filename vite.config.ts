@@ -20,7 +20,7 @@ export default defineConfig({
         navigateFallback: "index.html",
         runtimeCaching: [
           {
-            urlPattern: /recipe-photos\/.*\.png$/,
+            urlPattern: /recipe-photos\/.*\.(?:png|webp|jpe?g)$/,
             handler: "CacheFirst",
             options: { cacheName: "sample-photos", expiration: { maxEntries: 60 } }
           }

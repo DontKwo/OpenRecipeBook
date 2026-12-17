@@ -6,17 +6,23 @@ import argparse
 import base64
 from functools import partial
 from http import HTTPStatus
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 import mimetypes
+import os
 from pathlib import Path
+import re
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
 import threading
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 import urllib.error
 import urllib.request
 import webbrowser
@@ -241,6 +247,7 @@ def build_native_bridge_script() -> str:
         "deleteStorageFile:function(filename){return apiPost('/api/native/delete-file',{filename:filename});},"
         "pickAndAddFiles:function(){return apiPost('/api/native/pick-files',{});},"
         "saveExportFile:function(opts){return apiPost('/api/native/save-export-file',opts||{});},"
+        "quitApp:function(){return apiPost('/api/native/quit',{});},"
         "saveFileDialog:async function(){return null;}"
         "};"
         "})();</script>"
@@ -309,11 +316,57 @@ class AppHandler(BaseHTTPRequestHandler):
         except ValueError:
             body = {}
         recipes_dir = ensure_recipes_dir(self.data_dir, self.storage_override)
+        if req_path == "/api/native/quit":
+            self._send_json({"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         self._send_json(handle_native_post(req_path, body, recipes_dir, self.data_dir))
+
+
+def _sanitize_dialog_filename(raw_name: str) -> str:
+    """Restrict dialog default filename to safe ASCII tokens without quotes or slashes."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", str(raw_name or "")).strip(".-")
+    return cleaned or "export.dat"
+
+
+def _resolve_safe_recipe_child(recipes_dir: Path, raw_filename: str) -> Path | None:
+    """Resolve raw_filename strictly inside recipes_dir using normpath containment."""
+    safe_name = sanitize_filename(raw_filename)
+    if not safe_name:
+        return None
+    root_norm = os.path.normpath(os.path.realpath(str(recipes_dir)))
+    candidate_norm = os.path.normpath(os.path.join(root_norm, safe_name))
+    if not candidate_norm.startswith(root_norm + os.sep):
+        return None
+    return Path(root_norm) / os.path.basename(candidate_norm)
+
+
+def _resolve_safe_user_dir(raw_dir: str) -> Path | None:
+    """Validate user-selected directory against home or temp roots."""
+    cleaned = str(raw_dir or "").strip()
+    if not cleaned:
+        return None
+    candidate_norm = os.path.normpath(os.path.realpath(os.path.expanduser(cleaned)))
+    allowed_roots = (
+        os.path.normpath(os.path.realpath(str(Path.home()))),
+        os.path.normpath(os.path.realpath(tempfile.gettempdir())),
+    )
+    for root_norm in allowed_roots:
+        if candidate_norm == root_norm or candidate_norm.startswith(root_norm + os.sep):
+            rel = os.path.relpath(candidate_norm, root_norm)
+            parts = [part for part in Path(rel).parts if part and part != "."]
+            if all(part != ".." for part in parts):
+                out_dir = Path(root_norm)
+                for part in parts:
+                    out_dir = out_dir / part
+                return out_dir
+    return None
 
 
 def _run_dialog_command(cmd: list[str]) -> str | None:
     """Execute native OS file-dialog CLI command and return trimmed stdout."""
+    if sys.platform == "win32" or not cmd or cmd[0] not in ("osascript", "zenity", "kdialog"):
+        return None
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=120)
         if proc.returncode == 0:
@@ -326,32 +379,103 @@ def _run_dialog_command(cmd: list[str]) -> str | None:
 
 def _prompt_unix_directory(initial_dir: Path) -> str | None:
     """Open native macOS or Linux folder picker."""
+    init_norm = os.path.normpath(os.path.realpath(str(initial_dir)))
     if sys.platform == "darwin" and shutil.which("osascript"):
-        safe_init = str(initial_dir).replace('"', '\\"')
-        script = f'POSIX path of (choose folder with prompt "Choose Recipe Save Location" default location POSIX file "{safe_init}")'
-        return _run_dialog_command(["osascript", "-e", script])
+        return _run_dialog_command([
+            "osascript",
+            "-e", "on run argv",
+            "-e", 'return POSIX path of (choose folder with prompt "Choose Recipe Save Location" default location POSIX file (item 1 of argv))',
+            "-e", "end run",
+            "--", init_norm,
+        ])
     if shutil.which("zenity"):
         return _run_dialog_command(
-            ["zenity", "--file-selection", "--directory", f"--filename={initial_dir}/", "--title=Choose Recipe Save Location"]
+            ["zenity", "--file-selection", "--directory", f"--filename={init_norm}/", "--title=Choose Recipe Save Location"]
         )
     if shutil.which("kdialog"):
-        return _run_dialog_command(["kdialog", "--getexistingdirectory", str(initial_dir), "--title", "Choose Recipe Save Location"])
+        return _run_dialog_command(["kdialog", "--getexistingdirectory", init_norm, "--title", "Choose Recipe Save Location"])
     return None
 
 
 def _prompt_unix_save_file(default_name: str) -> str | None:
     """Open native macOS or Linux save-file dialog."""
+    safe_name = _sanitize_dialog_filename(default_name)
     if sys.platform == "darwin" and shutil.which("osascript"):
-        safe_name = default_name.replace('"', '\\"')
-        script = f'POSIX path of (choose file name with prompt "Save Export File" default name "{safe_name}")'
-        return _run_dialog_command(["osascript", "-e", script])
+        return _run_dialog_command([
+            "osascript",
+            "-e", "on run argv",
+            "-e", 'return POSIX path of (choose file name with prompt "Save Export File" default name (item 1 of argv))',
+            "-e", "end run",
+            "--", safe_name,
+        ])
     if shutil.which("zenity"):
         return _run_dialog_command(
-            ["zenity", "--file-selection", "--save", "--confirm-overwrite", f"--filename={default_name}", "--title=Save Export File"]
+            ["zenity", "--file-selection", "--save", "--confirm-overwrite", f"--filename={safe_name}", "--title=Save Export File"]
         )
     if shutil.which("kdialog"):
-        return _run_dialog_command(["kdialog", "--getsavefilename", default_name, "--title", "Save Export File"])
+        return _run_dialog_command(["kdialog", "--getsavefilename", safe_name, "--title", "Save Export File"])
     return None
+
+
+def _resolve_public_ip(hostname: str, port: int) -> str:
+    """Resolve hostname and require all addresses to be globally routable public IPs."""
+    infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    if not infos:
+        raise ValueError("Unable to resolve host")
+    verified_ip = ""
+    for info in infos:
+        ip_str = str(info[4][0])
+        ip_obj = ipaddress.ip_address(ip_str)
+        if not ip_obj.is_global or ip_obj.is_multicast:
+            raise ValueError("Blocked non-public IP address")
+        if not verified_ip:
+            verified_ip = ip_str
+    return verified_ip
+
+
+def _fetch_public_http_page(url: str) -> dict[str, Any]:
+    """Fetch public HTTP/HTTPS recipe URL using verified public IP connections."""
+    current_url = url
+    for _hop in range(5):
+        parsed = urlparse(current_url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return {"ok": False, "error": "Only public http and https URLs can be imported."}
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        verified_ip = _resolve_public_ip(parsed.hostname, port)
+        req_path = parsed.path or "/"
+        if parsed.query:
+            req_path = f"{req_path}?{parsed.query}"
+        headers = {
+            "Host": parsed.netloc,
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Connection": "close",
+        }
+        conn: http.client.HTTPConnection = http.client.HTTPConnection(verified_ip, port, timeout=15)
+        if parsed.scheme == "https":
+            ssl_ctx = ssl.create_default_context()
+            ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            raw_sock = socket.create_connection((verified_ip, port), timeout=15)
+            conn.sock = ssl_ctx.wrap_socket(raw_sock, server_hostname=parsed.hostname)
+        try:
+            conn.request("GET", req_path, headers=headers)
+            resp = conn.getresponse()
+            body_bytes = resp.read(10 * 1024 * 1024)
+            status = int(resp.status)
+            location = resp.getheader("Location")
+        finally:
+            conn.close()
+        if status in (301, 302, 303, 307, 308) and location:
+            current_url = urljoin(current_url, location)
+            continue
+        html = body_bytes.decode("utf-8", "replace")
+        ok = 200 <= status < 300
+        payload: dict[str, Any] = {"ok": ok, "status": status, "html": html}
+        if not ok:
+            payload["error"] = f"HTTP {status}"
+        return payload
+    return {"ok": False, "error": "Too many redirects"}
 
 
 def handle_native_post(
@@ -369,7 +493,9 @@ def handle_native_post(
         chosen_raw = requested or _prompt_unix_directory(recipes_dir)
         if not chosen_raw:
             return {"ok": False, "canceled": True}
-        next_dir = Path(chosen_raw).expanduser()
+        next_dir = _resolve_safe_user_dir(chosen_raw)
+        if next_dir is None:
+            return {"ok": False, "error": "Chosen directory must reside within home or temp folders"}
         if data_dir is not None:
             save_storage_config(data_dir, next_dir, recipes_dir)
         prev_count = sum(1 for p in recipes_dir.iterdir() if p.is_file())
@@ -380,7 +506,7 @@ def handle_native_post(
         return resp
     if req_path == "/api/native/transfer-storage-files":
         raw_from = str(body.get("fromPath", "")).strip()
-        from_dir = Path(raw_from) if raw_from else (get_previous_recipes_dir(data_dir, recipes_dir) if data_dir else None)
+        from_dir = _resolve_safe_user_dir(raw_from) if raw_from else (get_previous_recipes_dir(data_dir, recipes_dir) if data_dir else None)
         remove_source = bool(body.get("removeSource", False))
         if from_dir is None or not from_dir.is_dir() or from_dir.resolve() == recipes_dir.resolve():
             if data_dir is not None:
@@ -392,7 +518,11 @@ def handle_native_post(
             if not item.is_file():
                 skipped += 1
                 continue
-            shutil.copy2(item, recipes_dir / item.name)
+            dest = _resolve_safe_recipe_child(recipes_dir, item.name)
+            if dest is None:
+                skipped += 1
+                continue
+            shutil.copy2(item, dest)
             transferred += 1
             if remove_source:
                 item.unlink()
@@ -400,61 +530,46 @@ def handle_native_post(
             save_storage_config(data_dir, recipes_dir, None)
         return {"ok": True, "transferredCount": transferred, "skippedCount": skipped, "fromPath": str(from_dir), "toPath": str(recipes_dir)}
     if req_path == "/api/native/save-export-file":
-        default_name = str(body.get("defaultName", "export.dat") or "export.dat")
-        target = _prompt_unix_save_file(default_name)
-        if not target:
+        default_name = _sanitize_dialog_filename(str(body.get("defaultName", "export.dat") or "export.dat"))
+        target_raw = _prompt_unix_save_file(default_name)
+        if not target_raw:
             return {"ok": False, "canceled": True}
-        Path(target).write_bytes(base64.b64decode(str(body.get("base64Data", ""))))
-        return {"ok": True, "savedPath": target}
+        safe_save_dir = _resolve_safe_user_dir(str(Path(target_raw).parent))
+        if safe_save_dir is None:
+            return {"ok": False, "error": "Save location must reside inside user home or temp directories"}
+        safe_save_dir.mkdir(parents=True, exist_ok=True)
+        safe_target = safe_save_dir / _sanitize_dialog_filename(Path(target_raw).name)
+        safe_target.write_bytes(base64.b64decode(str(body.get("base64Data", ""))))
+        return {"ok": True, "savedPath": str(safe_target)}
     if req_path == "/api/native/pick-files":
         return {"ok": False, "canceled": True}
     if req_path == "/api/native/write-file":
-        safe = sanitize_filename(str(body.get("filename", "")))
-        if not safe:
+        target = _resolve_safe_recipe_child(recipes_dir, str(body.get("filename", "")))
+        if target is None:
             return {"ok": False, "error": "Invalid filename"}
-        target = recipes_dir / safe
         target.write_text(str(body.get("content", "")), encoding="utf-8")
         return {"ok": True, "path": str(target)}
     if req_path == "/api/native/write-file-base64":
-        safe = sanitize_filename(str(body.get("filename", "")))
-        if not safe:
+        target = _resolve_safe_recipe_child(recipes_dir, str(body.get("filename", "")))
+        if target is None:
             return {"ok": False, "error": "Invalid filename"}
-        target = recipes_dir / safe
         target.write_bytes(base64.b64decode(str(body.get("base64Data", ""))))
         return {"ok": True, "path": str(target)}
     if req_path == "/api/native/read-file":
-        safe = sanitize_filename(str(body.get("filename", "")))
-        target = recipes_dir / safe if safe else None
-        if not target or not target.is_file():
+        target = _resolve_safe_recipe_child(recipes_dir, str(body.get("filename", "")))
+        if target is None or not target.is_file():
             return {"ok": False, "error": "File not found"}
         return {"ok": True, "content": target.read_text(encoding="utf-8")}
     if req_path == "/api/native/delete-file":
-        safe = sanitize_filename(str(body.get("filename", "")))
-        target = recipes_dir / safe if safe else None
-        if target and target.is_file():
+        target = _resolve_safe_recipe_child(recipes_dir, str(body.get("filename", "")))
+        if target is not None and target.is_file():
             target.unlink()
         return {"ok": True}
     if req_path == "/api/native/fetch-page":
         url = str(body.get("url", ""))
-        if urlparse(url).scheme not in ("http", "https"):
-            return {"ok": False, "error": "Only http and https URLs can be imported."}
-        headers = {
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-        }
-        req = urllib.request.Request(url, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return {"ok": 200 <= resp.status < 300, "status": resp.status, "html": resp.read().decode("utf-8", "replace")}
-        except urllib.error.HTTPError as exc:
-            err_html = ""
-            try:
-                err_html = exc.read().decode("utf-8", "replace")
-            except Exception:  # noqa: 10
-                err_html = ""
-            return {"ok": False, "status": exc.code, "html": err_html, "error": f"HTTP {exc.code}: {exc.reason}"}
-        except Exception as exc:
+            return _fetch_public_http_page(url)
+        except Exception as exc:  # noqa: 10
             return {"ok": False, "error": str(exc)}
     return {"ok": False, "error": f"Unknown endpoint: {req_path}"}
 
@@ -526,6 +641,38 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _find_app_browser() -> str | None:
+    """Locate Chrome, Chromium, or Edge binary on macOS or Linux for app window mode."""
+    candidates = ["google-chrome", "chromium", "chromium-browser", "microsoft-edge", "msedge"]
+    browser = next((shutil.which(name) for name in candidates if shutil.which(name)), None)
+    if not browser and sys.platform == "darwin":
+        for app_path in (
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ):
+            if Path(app_path).is_file():
+                return app_path
+    return browser
+
+
+def launch_desktop_window(base_url: str) -> subprocess.Popen[bytes] | None:
+    """Open URL in dedicated Chromium app window if present, otherwise default browser."""
+    browser = _find_app_browser()
+    if browser:
+        profile_dir = ensure_data_dir(None) / "browser-profile"
+        profile_dir.mkdir(parents=True, exist_ok=True)
+        return subprocess.Popen([
+            browser,
+            f"--app={base_url}",
+            f"--user-data-dir={profile_dir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ])
+    webbrowser.open(base_url)
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     """Start local OpenRecipeBook loopback HTTP server and optional GUI shell."""
     args = parse_args(argv)
@@ -538,7 +685,7 @@ def main(argv: list[str] | None = None) -> int:
     if use_stable_port:
         stable_server = start_stable_server(handler_cls)
         if stable_server is None:
-            webbrowser.open(f"http://127.0.0.1:{STABLE_PORT_BASE}/")  # noqa: 26
+            launch_desktop_window(f"http://127.0.0.1:{STABLE_PORT_BASE}/")  # noqa: 26
             return 0
         server = stable_server
     else:
@@ -560,9 +707,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"READY {base_url}", flush=True)
             thread.join()
             return 0
-        webbrowser.open(base_url)
-        print(f"OpenRecipeBook running at {base_url} (Ctrl+C to quit)", flush=True)
-        thread.join()
+        app_proc = launch_desktop_window(base_url)
+        print(f"OpenRecipeBook running at {base_url} (use Quit App or Ctrl+C)", flush=True)
+        if app_proc is not None:
+            while thread.is_alive():
+                if app_proc.poll() is not None:
+                    break
+                thread.join(timeout=0.5)
+        else:
+            thread.join()
     except KeyboardInterrupt:
         sys.stderr.write("Shutting down OpenRecipeBook host.\n")
     finally:

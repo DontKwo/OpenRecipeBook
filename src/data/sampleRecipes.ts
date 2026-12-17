@@ -201,7 +201,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-starbucks-lemon-loaf.png"],
+    "photoIds": ["/recipe-photos/recipe-starbucks-lemon-loaf.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -287,7 +287,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-avalanche-bars.png"],
+    "photoIds": ["/recipe-photos/recipe-avalanche-bars.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -382,7 +382,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-lemon-bars.png"],
+    "photoIds": ["/recipe-photos/recipe-lemon-bars.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -531,7 +531,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-chicken-tortilla-soup.png"],
+    "photoIds": ["/recipe-photos/recipe-chicken-tortilla-soup.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -638,7 +638,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-mashed-baked-potatoes.png"],
+    "photoIds": ["/recipe-photos/recipe-mashed-baked-potatoes.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -758,7 +758,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-lemon-chicken.png"],
+    "photoIds": ["/recipe-photos/recipe-lemon-chicken.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -882,7 +882,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-bbq-mac-n-cheese.png"],
+    "photoIds": ["/recipe-photos/recipe-bbq-mac-n-cheese.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1023,7 +1023,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-nashville-hot-chicken.png"],
+    "photoIds": ["/recipe-photos/recipe-nashville-hot-chicken.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1129,7 +1129,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-chicken-white-queso.png"],
+    "photoIds": ["/recipe-photos/recipe-chicken-white-queso.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1206,7 +1206,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-lazy-spanish-rice.png"],
+    "photoIds": ["/recipe-photos/recipe-lazy-spanish-rice.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1302,7 +1302,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-gordon-ramsay-potatoes.png"],
+    "photoIds": ["/recipe-photos/recipe-gordon-ramsay-potatoes.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1432,7 +1432,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-dinner-rolls.png"],
+    "photoIds": ["/recipe-photos/recipe-dinner-rolls.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1600,7 +1600,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-slow-cooker-turkey-breast-with-aromatics.png"],
+    "photoIds": ["/recipe-photos/recipe-slow-cooker-turkey-breast-with-aromatics.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1689,7 +1689,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-turkey-gravy.png"],
+    "photoIds": ["/recipe-photos/recipe-turkey-gravy.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1781,7 +1781,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-broccoli-with-garlic-butter-cashews.png"],
+    "photoIds": ["/recipe-photos/recipe-broccoli-with-garlic-butter-cashews.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -1866,7 +1866,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-bisquick-sausage-balls.png"],
+    "photoIds": ["/recipe-photos/recipe-bisquick-sausage-balls.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -2019,7 +2019,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-cheesecake-factory-brown-bread.png"],
+    "photoIds": ["/recipe-photos/recipe-cheesecake-factory-brown-bread.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -2109,7 +2109,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-cold-brew-thai-tea.png"],
+    "photoIds": ["/recipe-photos/recipe-cold-brew-thai-tea.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -2185,7 +2185,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-texas-roadhouse-butter.png"],
+    "photoIds": ["/recipe-photos/recipe-texas-roadhouse-butter.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1
@@ -2324,7 +2324,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
     ],
     "rating": 5,
     "favorite": false,
-    "photoIds": ["/recipe-photos/recipe-texas-roadhouse-rolls.png"],
+    "photoIds": ["/recipe-photos/recipe-texas-roadhouse-rolls.webp"],
     "createdAt": "2026-11-13T12:00:00Z",
     "updatedAt": "2026-11-13T12:00:00Z",
     "schemaVersion": 1

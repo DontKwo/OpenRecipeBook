@@ -4,9 +4,9 @@ import { normalizeRecipe } from "../domain/recipe/normalize";
 import { saveRecipeVersion } from "../domain/recipe/versionHistory";
 import type { Recipe } from "../domain/recipe/types";
 
-export const CURRENT_SAMPLE_RECIPES_VERSION = 6;
+export const CURRENT_SAMPLE_RECIPES_VERSION = 7;
 
-export async function runRecipeCleanupMigration(): Promise<void> {
+export async function runRecipeCleanupMigration(seedMissingSamples: boolean = true): Promise<void> {
   const sampleVersionSetting = await db.settings.get("sampleRecipesVersion");
   const currentVersion = (sampleVersionSetting?.value as number) || 0;
 
@@ -56,10 +56,12 @@ export async function runRecipeCleanupMigration(): Promise<void> {
     }
   }
 
-  for (const seed of SAMPLE_RECIPES) {
-    const exists = await db.recipes.get(seed.id);
-    if (!exists) {
-      await db.recipes.put(normalizeRecipe(seed));
+  if (seedMissingSamples) {
+    for (const seed of SAMPLE_RECIPES) {
+      const exists = await db.recipes.get(seed.id);
+      if (!exists) {
+        await db.recipes.put(normalizeRecipe(seed));
+      }
     }
   }
 
