@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -342,14 +343,55 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private static String stripBlockedElement(@NonNull String html, @NonNull String tagName) {
+        String lower = html.toLowerCase(Locale.ROOT);
+        String openToken = "<" + tagName;
+        String closeToken = "</" + tagName + ">";
+        StringBuilder sb = new StringBuilder(html.length());
+        int pos = 0;
+        while (pos < html.length()) {
+            int start = lower.indexOf(openToken, pos);
+            if (start < 0) {
+                sb.append(html, pos, html.length());
+                break;
+            }
+            int nextCharIdx = start + openToken.length();
+            if (nextCharIdx < lower.length()) {
+                char nc = lower.charAt(nextCharIdx);
+                if (Character.isLetterOrDigit(nc) || nc == '_' || nc == '-') {
+                    sb.append(html, pos, nextCharIdx);
+                    pos = nextCharIdx;
+                    continue;
+                }
+            }
+            sb.append(html, pos, start);
+            int openEnd = lower.indexOf('>', nextCharIdx);
+            if (openEnd < 0) {
+                break;
+            }
+            if (openEnd > start && lower.charAt(openEnd - 1) == '/') {
+                pos = openEnd + 1;
+                continue;
+            }
+            int close = lower.indexOf(closeToken, openEnd + 1);
+            if (close < 0) {
+                pos = openEnd + 1;
+            } else {
+                pos = close + closeToken.length();
+            }
+        }
+        return sb.toString();
+    }
+
     private static String sanitizePrintHtml(@Nullable String html) {
         if (html == null) {
             return "";
         }
-        String cleaned = html.replaceAll("(?is)<script\\b[^>]*>[\\s\\S]*?</script>", "");
-        cleaned = cleaned.replaceAll("(?is)<script\\b[^>]*/?>", "");
-        cleaned = cleaned.replaceAll("(?i)\\bon[a-z]+\\s*=", "data-blocked-handler=");
-        return cleaned.replaceAll("(?i)javascript:", "blocked:");
+        String cleaned = stripBlockedElement(html, "script");
+        cleaned = stripBlockedElement(cleaned, "iframe");
+        cleaned = stripBlockedElement(cleaned, "object");
+        cleaned = cleaned.replace("javascript:", "blocked:").replace("JAVASCRIPT:", "blocked:");
+        return cleaned;
     }
 
     public void launchPrintHtml(@NonNull String reqId, String title, String html) {
@@ -364,10 +406,15 @@ public class MainActivity extends AppCompatActivity {
                 pSettings.setAllowFileAccess(false);
                 pSettings.setAllowContentAccess(false);
                 final String jobName = (title != null && !title.trim().isEmpty()) ? title.trim() : "OpenRecipeBook Print";
+                final byte[] docBytes = sanitizePrintHtml(html).getBytes(StandardCharsets.UTF_8);
+                final String localPrintUrl = APP_ORIGIN + "#__print_doc__";
                 printWebView.setWebViewClient(new WebViewClient() {
                     @Nullable
                     @Override
                     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                        if (request != null && request.getUrl() != null && localPrintUrl.equals(request.getUrl().toString())) {
+                            return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(docBytes));
+                        }
                         return null;
                     }
 
@@ -389,7 +436,7 @@ public class MainActivity extends AppCompatActivity {
                         resolveNativeJson(reqId, ok);
                     }
                 });
-                printWebView.loadDataWithBaseURL(null, sanitizePrintHtml(html), "text/html", "UTF-8", null);
+                printWebView.loadUrl(localPrintUrl);
             } catch (Exception e) {
                 resolveNativeJson(reqId, buildErrorJson(e.getMessage() != null ? e.getMessage() : "Print failed"));
             }
