@@ -78,7 +78,13 @@ export function singularizeWord(word: string): string {
   return lowerWord;
 }
 
+const CLEAN_NAME_CACHE: Map<string, string> = new Map();
+
 export function cleanIngredientName(rawName: string): string {
+  const cached = CLEAN_NAME_CACHE.get(rawName);
+  if (cached !== undefined) {
+    return cached;
+  }
   // Lowercase, remove punctuation and parentheses
   let cleaned = rawName.toLowerCase().replace(/\([^)]*\)/g, "");
   cleaned = cleaned.replace(/[^\w\s-]/g, " ").replace(/\s+/g, " ").trim();
@@ -89,7 +95,12 @@ export function cleanIngredientName(rawName: string): string {
     .filter((token: string): boolean => !DESCRIPTOR_WORDS.has(token))
     .map((token: string): string => singularizeWord(token));
 
-  return tokens.join(" ").trim();
+  const result = tokens.join(" ").trim();
+  if (CLEAN_NAME_CACHE.size >= 4096) {
+    CLEAN_NAME_CACHE.clear();
+  }
+  CLEAN_NAME_CACHE.set(rawName, result);
+  return result;
 }
 
 export function extractDescriptorNotes(rawName: string): string[] {
@@ -149,10 +160,6 @@ export const GENERIC_ROOT_WORDS: Set<string> = new Set([
   "yogurt"
 ]);
 
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export function matchIngredient(
   query: string,
   dictionary: DictionaryIngredient[]
@@ -196,6 +203,7 @@ export function matchIngredient(
   // 4. Substring containment match with qualifier safety
   let bestMatch: DictionaryIngredient | null = null;
   let longestMatchedLength = 0;
+  const paddedQuery = ` ${cleanedQuery} `;
   const queryTokensArray = cleanedQuery.split(/\s+/);
   const queryTokens = new Set(queryTokensArray);
   const queryLastToken = queryTokensArray[queryTokensArray.length - 1];
@@ -208,8 +216,7 @@ export function matchIngredient(
       if (!candidateClean) continue;
 
       // Candidate must match on whole word boundaries
-      const regex = new RegExp(`(?:^|\\s)${escapeRegex(candidateClean)}(?:$|\\s)`);
-      if (!regex.test(cleanedQuery)) continue;
+      if (!paddedQuery.includes(` ${candidateClean} `)) continue;
 
       const candidateTokensArray = candidateClean.split(/\s+/);
       const candidateTokens = new Set(candidateTokensArray);
