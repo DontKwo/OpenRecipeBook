@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
-          git -C "${{ runner.temp }}/_aitools" checkout 5605573b3e279441ed69ba5f254563c19167073b
+          git -C "${{ runner.temp }}/_aitools" checkout 39794340f908eac09a370ee96d55db7fd3cc276e
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -389,7 +389,7 @@ jobs:
         shell: bash
         run: |
           git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
-          git -C "${{ runner.temp }}/_aitools" checkout 5605573b3e279441ed69ba5f254563c19167073b
+          git -C "${{ runner.temp }}/_aitools" checkout 39794340f908eac09a370ee96d55db7fd3cc276e
 
       - name: Build Bundle, Capture and Sync Screenshots
         run: |
@@ -442,6 +442,8 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
+        with:
+          enablement: true
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
