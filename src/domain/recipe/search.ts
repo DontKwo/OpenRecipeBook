@@ -26,6 +26,9 @@ interface SearchIndexDocument {
 
 export class RecipeSearchEngine {
   private miniSearch: MiniSearch<SearchIndexDocument>;
+  private indexedCount = 0;
+  private cachedRecipesRef: Recipe[] | null = null;
+  private queryCache = new Map<string, Recipe[]>();
 
   constructor() {
     this.miniSearch = new MiniSearch({
@@ -40,7 +43,11 @@ export class RecipeSearchEngine {
   }
 
   public indexRecipes(recipes: Recipe[]): void {
-    this.miniSearch.removeAll();
+    if (this.indexedCount > 0) {
+      this.miniSearch.removeAll();
+    }
+    this.queryCache.clear();
+    this.cachedRecipesRef = recipes;
     const documents: SearchIndexDocument[] = recipes.map((recipe: Recipe): SearchIndexDocument => {
       const ingredientLines: string[] = [];
       for (const group of recipe.ingredientGroups) {
@@ -62,6 +69,7 @@ export class RecipeSearchEngine {
     });
 
     this.miniSearch.addAll(documents);
+    this.indexedCount = documents.length;
   }
 
   public queryRecipes(
@@ -70,6 +78,16 @@ export class RecipeSearchEngine {
     filters: SearchFilters = {},
     sortBy: SortField = "recentAdded"
   ): Recipe[] {
+    if (recipes !== this.cachedRecipesRef) {
+      this.queryCache.clear();
+      this.cachedRecipesRef = recipes;
+    }
+    const cacheKey = `${searchQuery}\0${sortBy}\0${filters.course || ""}\0${filters.category || ""}\0${filters.collectionId || ""}\0${filters.onlyFavorites ? 1 : 0}\0${filters.minRating || 0}\0${filters.maxMinutes || 0}\0${filters.hasPhoto ? 1 : 0}`;
+    const cached = this.queryCache.get(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     let matchingIds: Set<string> | null = null;
     const trimmedQuery = searchQuery.trim();
     if (trimmedQuery.length > 0) {
@@ -78,7 +96,7 @@ export class RecipeSearchEngine {
     }
 
     // Filter
-    let filteredList = recipes.filter((recipe: Recipe): boolean => {
+    const filteredList = recipes.filter((recipe: Recipe): boolean => {
       if (matchingIds && !matchingIds.has(recipe.id)) {
         return false;
       }
@@ -106,13 +124,23 @@ export class RecipeSearchEngine {
       return true;
     });
 
+    const timestampCache = new Map<string, number>();
+    const parseTimestamp = (iso: string): number => {
+      let ts = timestampCache.get(iso);
+      if (ts === undefined) {
+        ts = Date.parse(iso);
+        timestampCache.set(iso, ts);
+      }
+      return ts;
+    };
+
     // Sort
     filteredList.sort((a: Recipe, b: Recipe): number => {
       switch (sortBy) {
         case "recentAdded":
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          return parseTimestamp(b.createdAt) - parseTimestamp(a.createdAt);
         case "recentEdited":
-          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+          return parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt);
         case "title":
           return a.title.localeCompare(b.title);
         case "rating":
@@ -124,6 +152,11 @@ export class RecipeSearchEngine {
       }
     });
 
+    if (this.queryCache.size >= 128) {
+      const oldest = this.queryCache.keys().next().value;
+      if (oldest !== undefined) this.queryCache.delete(oldest);
+    }
+    this.queryCache.set(cacheKey, filteredList);
     return filteredList;
   }
 }

@@ -1209,7 +1209,7 @@ function buildDesktopExe() {
   fs.mkdirSync(BUILD_DIR, { recursive: true });
 
   const fileMap = collectDistFiles(DIST_DIR);
-  const zipBytes = zipSync(fileMap, { level: 6 });
+  const zipBytes = zipSync(fileMap, { level: 9 });
   fs.writeFileSync(ASSETS_ZIP, zipBytes);
 
   fs.writeFileSync(CS_FILE, getDesktopHostCSharpSource(), "utf8");
