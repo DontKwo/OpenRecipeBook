@@ -361,6 +361,8 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     prev_box = page.locator("[data-testid='print-studio-preview-pane']").bounding_box()
     assert opt_box and prev_box and prev_box["x"] > opt_box["x"], "Desktop must show options and preview side by side"
     page.wait_for_selector("[data-testid='pdf-preview-page-1'][data-status='ready']")
+    assert not page.get_by_test_id("print_studio.option.ratings").is_checked()
+    assert page.get_by_test_id("print_studio.nutrition_placement").input_value() == "inline"
 
     # Exercise sort, selection, and content option controls
     page.locator("summary").filter(has_text="Recipes (").click()

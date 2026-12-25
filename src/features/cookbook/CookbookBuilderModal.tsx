@@ -51,11 +51,11 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
     includeNotes: true,
     includeNutrition: true,
     includePhotos: true,
-    includeRatings: true,
+    includeRatings: false,
     twoColumnLayout: true,
     pageBreakAfterRecipe: !singleRecipe,
     fontSize: "standard",
-    nutritionPlacement: singleRecipe ? "inline" : "appendix"
+    nutritionPlacement: "inline"
   }));
 
   const changeOptions = (patch: Partial<CookbookLayoutOptions>): void => {
@@ -225,7 +225,7 @@ export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
                 setSingleMode(false);
                 setFolderId("all");
                 setOrderedIds(recipes.map(({ id }): string => id));
-                changeOptions({ title: "My Recipe Collection", includeCover: true, includeToc: true, pageBreakAfterRecipe: true, nutritionPlacement: "appendix" });
+                changeOptions({ title: "My Recipe Collection", includeCover: true, includeToc: true, pageBreakAfterRecipe: true });
               }}
               recipes={recipes}
               collections={collections}

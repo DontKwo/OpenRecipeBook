@@ -1,6 +1,6 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
-import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
-import { calculateRecipeNutrition } from "../nutrition/nutritionCalculator";
+import { calculateRecipeNutrition, type RecipeNutritionEstimate } from "../nutrition/nutritionCalculator";
+import { getRecipePortions, getSourceServingSize } from "../recipe/portions";
 
 export interface NutritionDisplayEntry {
   label: string;
@@ -11,7 +11,9 @@ export interface ResolvedRecipeNutrition {
   entries: NutritionDisplayEntry[];
   isEstimated: boolean;
   servings: number;
+  servingSize: string;
   coveragePercent?: number;
+  assumptions?: string;
 }
 
 const NUTRITION_LABEL_MAP: Record<string, string> = {
@@ -49,45 +51,43 @@ export function formatNutritionKeyLabel(rawKey: string): string {
 }
 
 /** Resolves explicit recipe nutrition or estimates per-serving nutrition via USDA lookup. */
-export function resolveRecipeNutrition(
-  recipe: Recipe,
-  userIngredients: DictionaryIngredient[] = []
-): ResolvedRecipeNutrition | null {
+export function resolveSuppliedNutrition(recipe: Recipe): ResolvedRecipeNutrition | null {
   if (recipe.nutrition) {
     const entries: NutritionDisplayEntry[] = [];
     for (const [k, v] of Object.entries(recipe.nutrition)) {
       if (v === undefined || v === null) continue;
       const trimmedVal = String(v).trim();
       if (!trimmedVal || k.startsWith("@")) continue;
-      entries.push({
-        label: formatNutritionKeyLabel(k),
-        value: trimmedVal
-      });
+      const label = formatNutritionKeyLabel(k);
+      if (label !== "Serving Size") entries.push({ label, value: trimmedVal });
     }
     if (entries.length > 0) {
       return {
         entries,
         isEstimated: false,
-        servings: Math.max(1, recipe.servings || 1)
+        servings: getRecipePortions(recipe).servings,
+        servingSize: getSourceServingSize(recipe) || getRecipePortions(recipe).servingSize
       };
     }
   }
 
-  const hasIngredients = recipe.ingredientGroups.some((g) => g.items.length > 0);
-  if (!hasIngredients) {
-    return null;
-  }
+  return null;
+}
 
-  const dict = [...BUILT_IN_INGREDIENTS, ...userIngredients];
-  const est = calculateRecipeNutrition(recipe, 1, dict);
-  if (est.matchedCount === 0 && est.perServing.calories <= 0) {
-    return null;
-  }
+export function getNutritionStatus(nutrition: Pick<ResolvedRecipeNutrition, "isEstimated" | "coveragePercent">): string {
+  if (!nutrition.isEstimated) return "Per serving, as supplied with the recipe";
+  if (nutrition.coveragePercent === 100) return "Estimated per serving using all ingredients";
+  return "Partial estimate per serving (" + nutrition.coveragePercent + "% of ingredients accounted for)";
+}
 
+export function resolveEstimatedNutrition(est: RecipeNutritionEstimate): ResolvedRecipeNutrition | null {
+  if (est.matchedCount === 0) return null;
   return {
     isEstimated: true,
     servings: est.servings,
+    servingSize: est.servingSize,
     coveragePercent: est.coveragePercent,
+    assumptions: est.assumptions,
     entries: [
       { label: "Calories", value: `${est.perServing.calories} kcal` },
       { label: "Protein", value: `${est.perServing.protein} g` },
@@ -98,4 +98,12 @@ export function resolveRecipeNutrition(
       { label: "Sodium", value: `${est.perServing.sodium} mg` }
     ]
   };
+}
+
+/** Prefers source nutrition and estimates from measured ingredients when absent. */
+export function resolveRecipeNutrition(
+  recipe: Recipe,
+  userIngredients: DictionaryIngredient[] = []
+): ResolvedRecipeNutrition | null {
+  return resolveSuppliedNutrition(recipe) ?? resolveEstimatedNutrition(calculateRecipeNutrition(recipe, 1, userIngredients));
 }

@@ -1,6 +1,7 @@
 import type { ChangeEvent, FC, ReactElement } from "react";
 import type { CookLogEntry, DirectionGroup, Recipe, Step, StepTimer } from "../../domain/recipe/types";
 import type { RecipeNutritionEstimate } from "../../domain/nutrition/nutritionCalculator";
+import { resolveSuppliedNutrition } from "../../domain/export/cookbookNutrition";
 import { CheckIcon, ClockIcon, StarIcon } from "../../ui/icons";
 import { Button } from "../../ui/Button";
 import { RichText } from "../../ui/RichText";
@@ -206,12 +207,13 @@ export const RecipeBottomSections: FC<RecipeBottomSectionsProps> = ({
           className={styles.sectionToggleBtn}
           data-testid="recipe_view.toggle_nutrition_btn"
           onClick={onToggleNutritionCollapse}
-          style={{ background: "none", border: "none", color: "var(--accent)", fontSize: "0.8125rem", fontWeight: 600, cursor: "pointer" }}
+          aria-expanded={!nutritionCollapsed}
+          style={{ background: "none", border: "none", color: "var(--text)", fontSize: "0.8125rem", fontWeight: 600, cursor: "pointer" }}
         >
           {nutritionCollapsed ? "Show" : "Hide"}
         </button>
       </div>
-      {!nutritionCollapsed && <NutritionFactsCard estimate={nutritionEstimate} />}
+      {!nutritionCollapsed && <NutritionFactsCard estimate={nutritionEstimate} supplied={resolveSuppliedNutrition(recipe)} />}
     </section>
   </div>
 );

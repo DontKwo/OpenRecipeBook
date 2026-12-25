@@ -1148,7 +1148,7 @@ export const SAMPLE_RECIPES: Recipe[] = [
         "items": [
           {
             "id": "recipe-lazy-spanish-rice-ing-1",
-            "raw": "11/2 cups uncooked rice",
+            "raw": "1 1/2 cups uncooked rice",
             "scalable": true
           },
           {

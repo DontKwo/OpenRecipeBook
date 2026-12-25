@@ -54,6 +54,7 @@ export interface Recipe {
   sourceName?: string;
   servings: number;
   servingsLabel?: string;
+  servingSize?: string;
   prepMinutes?: number;
   cookMinutes?: number;
   totalMinutes?: number;

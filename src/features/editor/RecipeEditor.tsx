@@ -43,6 +43,7 @@ interface DraftState {
   title: string;
   description: string;
   servings: number;
+  servingSize?: string;
   prepMinutes?: number;
   cookMinutes?: number;
   courses: string[];
@@ -126,6 +127,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
   const [title, setTitle] = useState<string>(initialRecipe?.title || "");
   const [description, setDescription] = useState<string>(initialRecipe?.description || "");
   const [servings, setServings] = useState<number>(initialRecipe?.servings || 4);
+  const [servingSize, setServingSize] = useState<string>(initialRecipe?.servingSize ?? "");
   const [prepMinutes, setPrepMinutes] = useState<number | undefined>(initialRecipe?.prepMinutes);
   const [cookMinutes, setCookMinutes] = useState<number | undefined>(initialRecipe?.cookMinutes);
   const [courses, setCourses] = useState<string[]>(() =>
@@ -166,6 +168,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
         setTitle(parsed.title);
         setDescription(parsed.description);
         setServings(parsed.servings);
+        setServingSize(parsed.servingSize ?? initialRecipe?.servingSize ?? "");
         setPrepMinutes(parsed.prepMinutes);
         setCookMinutes(parsed.cookMinutes);
         if (parsed.courses?.length) setCourses(parsed.courses);
@@ -195,6 +198,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       title,
       description,
       servings,
+      servingSize,
       prepMinutes,
       cookMinutes,
       courses,
@@ -217,7 +221,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       // LocalStorage full or blocked
     }
   }, [
-    draftKey, title, description, servings, prepMinutes, cookMinutes, courses, tags,
+    draftKey, title, description, servings, servingSize, prepMinutes, cookMinutes, courses, tags,
     selectedCollectionIds, notes, rating, sourceUrl, sourceName, photoIds, nutrition,
     categories, servingsLabel, ingredients, directions
   ]);
@@ -234,6 +238,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     if (recipe.title) setTitle(recipe.title);
     if (recipe.description) setDescription(recipe.description);
     if (recipe.servings) setServings(recipe.servings);
+    if (recipe.servingSize) setServingSize(recipe.servingSize);
     if (recipe.servingsLabel) setServingsLabel(recipe.servingsLabel);
     if (recipe.prepMinutes !== undefined) setPrepMinutes(recipe.prepMinutes);
     if (recipe.cookMinutes !== undefined) setCookMinutes(recipe.cookMinutes);
@@ -392,6 +397,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
           sourceName: sourceName.trim() || undefined,
           servings: servings || 4,
           servingsLabel,
+          servingSize: servingSize.trim() || undefined,
           prepMinutes,
           cookMinutes,
           ingredientGroups,
@@ -561,6 +567,8 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
       <EditorMetadataSection
         servings={servings}
         onChangeServings={setServings}
+        servingSize={servingSize}
+        onChangeServingSize={setServingSize}
         prepMinutes={prepMinutes}
         onChangePrepMinutes={setPrepMinutes}
         cookMinutes={cookMinutes}

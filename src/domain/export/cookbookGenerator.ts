@@ -55,7 +55,7 @@ export function generateCookbookHtml(
 ): string {
   const fontPt =
     options.fontSize === "large" ? "13pt" : options.fontSize === "compact" ? "9.5pt" : "11pt";
-  const layout = buildCookbookDocumentLayout(recipes, options, userIngredients);
+  const layout = buildCookbookDocumentLayout(recipes, { ...options, nutritionPlacement: "appendix" }, userIngredients);
   const showRatings = Boolean(options.includeRatings);
 
   const coverHtml = options.includeCover

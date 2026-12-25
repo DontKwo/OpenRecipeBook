@@ -1,5 +1,11 @@
-import type { Recipe, DictionaryIngredient, Quantity } from "../recipe/types";
-import { matchIngredient } from "../ingredients/matcher";
+import type { Recipe, DictionaryIngredient, Ingredient } from "../recipe/types";
+import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
+import { getRecipePortions } from "../recipe/portions";
+import { parseIngredient, UNIT_CANONICAL_MAP } from "../scaling/parseIngredient";
+import { BUILT_IN_UNIT_DEFINITIONS, DEFAULT_VOLUME_TO_ML } from "../scaling/universalConverter";
+import { NUTRITION_REFERENCES, type NutritionReference } from "./nutritionReferences";
+import { getSamplePortion } from "./samplePortions";
+import { cleanIngredientName } from "../ingredients/matcher";
 
 export interface NutrientProfile {
   calories: number;
@@ -23,6 +29,8 @@ export interface RecipeNutritionEstimate {
   perServing: NutrientProfile;
   totalBatch: NutrientProfile;
   servings: number;
+  servingSize: string;
+  assumptions?: string;
   matchedCount: number;
   totalIngredientsCount: number;
   coveragePercent: number;
@@ -101,238 +109,222 @@ export const USDA_NUTRIENT_DATABASE: Record<string, NutrientProfile> = {
   "water": { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0, sodium: 0 }
 };
 
-// Common piece weights in grams for count-based ingredients
-const PIECE_WEIGHTS_GRAMS: Record<string, number> = {
-  egg: 50,
-  eggs: 50,
-  garlic: 3,
-  clove: 3,
-  cloves: 3,
-  onion: 150,
-  yellow_onion: 150,
-  potato: 200,
-  russet_potato: 200,
-  carrot: 60,
-  lemon: 60,
-  apple: 180,
-  banana: 120,
-  tomato: 120,
-  roma_tomato: 90
+const ZERO: NutrientProfile = { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0, sodium: 0 };
+
+const FOOD_ALIASES: Record<string, string> = {
+  "white chocolate chips": "white chocolate",
+  "rice krispies cereal": "crispy rice cereal",
+  "rice krispies": "crispy rice cereal",
+  "mini marshmallows": "marshmallows",
+  "mini chocolate chips": "chocolate chips",
+  "white sugar": "granulated sugar",
+  "confectioners sugar": "powdered sugar",
+  "white hominy": "white hominy",
+  "condensed chicken broth": "chicken broth",
+  "whole corn kernels": "corn kernels",
+  "canola": "canola oil",
+  "green chile peppers": "green chiles",
+  "green chilies": "green chiles",
+  "monterey jack": "monterey jack cheese",
+  "bacons": "bacon",
+  "white american cheese": "american cheese",
+  "elbow macaroni": "pasta",
+  "macaroni": "pasta",
+  "oil": "vegetable oil",
+  "rice": "white rice",
+  "rapid rise instant yeast": "active dry yeast",
+  "instant yeast": "active dry yeast",
+  "pure vanilla extract": "vanilla extract",
+  "sea salt": "salt",
+  "salted butter": "butter",
+  "heavy whipping cream": "heavy cream",
+  "hot sausage": "pork sausage",
+  "sage sausage": "pork sausage",
+  "lemon slices": "lemon",
+  "ground cumin": "cumin"
 };
 
-// Convert volume measurement to milliliters
-const volumeUnitToMl = (unit: string, amount: number): number | null => {
-  const norm = unit.toLowerCase().trim().replace(/s$/, "");
-  switch (norm) {
-    case "cup":
-      return amount * 236.588;
-    case "tbsp":
-    case "tablespoon":
-      return amount * 14.787;
-    case "tsp":
-    case "teaspoon":
-      return amount * 4.929;
-    case "fl oz":
-    case "fluid ounce":
-      return amount * 29.5735;
-    case "ml":
-    case "milliliter":
-      return amount;
-    case "l":
-    case "liter":
-      return amount * 1000;
-    case "pint":
-    case "pt":
-      return amount * 473.176;
-    case "quart":
-    case "qt":
-      return amount * 946.353;
-    case "gallon":
-    case "gal":
-      return amount * 3785.41;
-    default:
-      return null;
+const CUP_WEIGHTS: Record<string, number> = {
+  "all-purpose flour": 125, flour: 125, "bread flour": 127, "whole wheat flour": 120,
+  "granulated sugar": 200, sugar: 200, "brown sugar": 220, "powdered sugar": 120,
+  butter: 227, "unsalted butter": 227, "whole milk": 244, milk: 244,
+  "olive oil": 216, "canola oil": 218, "vegetable oil": 218,
+  salt: 288, "kosher salt": 144, "rolled oats": 81, oats: 81, honey: 339, "maple syrup": 315,
+  "white rice": 185, "black beans": 194, "cheddar cheese": 113, "parmesan cheese": 100,
+  "greek yogurt": 245, "lemon juice": 244, "peanut butter": 258, "cocoa powder": 86,
+  "soy sauce": 255, "baking powder": 230, "baking soda": 220, "vanilla extract": 208,
+  "cinnamon": 124.8, "black pepper": 110.4, pasta: 105, "bread crumbs": 108,
+  mayonnaise: 220, mustard: 249, "chicken broth": 244, "beef broth": 240,
+  "red wine": 236, "white wine": 236, water: 237, garlic: 136
+};
+
+const PIECE_WEIGHTS: Record<string, number> = {
+  egg: 50, eggs: 50, garlic: 3, onion: 150, "yellow onion": 150, potato: 173,
+  "russet potato": 213, carrot: 61, lemon: 58, apple: 182, banana: 118, tomato: 123, "roma tomato": 90
+};
+
+function normalizedFood(name: string): string {
+  return name.toLowerCase().replace(/\([^)]*\)/g, "").replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9-]+/g, " ").trim()
+    .replace(/^(?:(?:can|cold|warm|large|medium|small|fresh|melted|ground|shredded|chopped|boneless|skinless|unsweetened) )+/, "");
+}
+
+const FOODS = new Map<string, NutritionReference>();
+for (const [name, nutrients] of Object.entries(USDA_NUTRIENT_DATABASE)) {
+  FOODS.set(name, { nutrients, cupGrams: CUP_WEIGHTS[name], pieceGrams: PIECE_WEIGHTS[name] });
+}
+for (const [name, reference] of Object.entries(NUTRITION_REFERENCES)) {
+  FOODS.set(name, reference);
+}
+for (const [alias, key] of Object.entries(FOOD_ALIASES)) {
+  const reference = FOODS.get(key);
+  if (reference) FOODS.set(alias, reference);
+}
+FOODS.set("chicken breast", NUTRITION_REFERENCES["raw chicken breast"]);
+FOODS.set("chicken breasts", NUTRITION_REFERENCES["raw chicken breast"]);
+FOODS.set("almonds", { nutrients: USDA_NUTRIENT_DATABASE.almonds, cupGrams: 143 });
+FOODS.set("walnuts", { nutrients: USDA_NUTRIENT_DATABASE.walnuts, cupGrams: 117 });
+FOODS.set("blueberries", { nutrients: USDA_NUTRIENT_DATABASE.blueberries, cupGrams: 148 });
+
+function findFood(name: string): NutritionReference | undefined {
+  const normalized = normalizedFood(name);
+  const choice = normalized.split(" or ")[0];
+  const cleaned = cleanIngredientName(choice);
+  return FOODS.get(name.toLowerCase()) ?? FOODS.get(choice) ?? FOODS.get(cleaned);
+}
+
+const DICTIONARY_INDEX = new Map<string, DictionaryIngredient>();
+for (const ingredient of BUILT_IN_INGREDIENTS) {
+  for (const name of [ingredient.name, ...ingredient.aliases]) {
+    const key = normalizedFood(name);
+    if (!DICTIONARY_INDEX.has(key)) DICTIONARY_INDEX.set(key, ingredient);
   }
-};
+}
 
-// Convert weight measurement to grams
-const weightUnitToGrams = (unit: string, amount: number): number | null => {
-  const norm = unit.toLowerCase().trim().replace(/s$/, "");
-  switch (norm) {
-    case "g":
-    case "gram":
-      return amount;
-    case "kg":
-    case "kilogram":
-      return amount * 1000;
-    case "oz":
-    case "ounce":
-      return amount * 28.3495;
-    case "lb":
-    case "pound":
-      return amount * 453.592;
-    default:
-      return null;
+function nutritionReference(item: DictionaryIngredient | undefined, text: string): NutritionReference | undefined {
+  return findFood(text) ?? (item ? findFood(item.name) ?? findFood(item.id.replace(/-/g, " ")) : undefined);
+}
+
+const MEASURES = new Map(BUILT_IN_UNIT_DEFINITIONS.map((unit): [string, (typeof BUILT_IN_UNIT_DEFINITIONS)[number]] => [unit.key, unit]));
+
+function measuredWeight(
+  amount: number, unit: string | undefined, food: NutritionReference | undefined, ingredient: DictionaryIngredient | undefined
+): number | undefined {
+  if (!Number.isFinite(amount) || amount < 0) return undefined;
+  if (amount === 0) return 0;
+  const normalized = unit?.toLowerCase().trim();
+  const canonical = normalized ? UNIT_CANONICAL_MAP[normalized] ?? normalized : "";
+  const measure = MEASURES.get(canonical);
+  if (canonical === "packet") return food === NUTRITION_REFERENCES["active dry yeast"] ? amount * 7 : undefined;
+  if (measure?.family === "weight") return amount * measure.toBase;
+  if (measure?.family === "volume") {
+    const density = (ingredient?.user && ingredient.gramsPerMl) ||
+      (food?.cupGrams ? food.cupGrams / DEFAULT_VOLUME_TO_ML.cup : ingredient?.gramsPerMl);
+    return density ? amount * measure.toBase * density : undefined;
   }
-};
+  if (canonical === "stick" && (food?.nutrients === USDA_NUTRIENT_DATABASE.butter || food?.nutrients === USDA_NUTRIENT_DATABASE["unsalted butter"])) {
+    return amount * 113.5;
+  }
+  return food?.pieceGrams && (!canonical || ["clove", "slice"].includes(canonical)) ? amount * food.pieceGrams : undefined;
+}
 
-// Extract numeric value from Quantity object
-const getQuantityValue = (quantity?: Quantity): number => {
-  if (!quantity) return 1;
-  if (quantity.kind === "single") return quantity.value;
-  return (quantity.min + quantity.max) / 2;
-};
-
-// Convert an ingredient line to estimated weight in grams
 export const estimateIngredientWeightGrams = (
-  quantityValue: number,
-  unit: string | undefined,
-  dictItem: DictionaryIngredient | null
-): number => {
-  if (quantityValue <= 0) return 0;
+  quantityValue: number, unit: string | undefined, dictItem: DictionaryIngredient | null
+): number => measuredWeight(quantityValue, unit, dictItem ? nutritionReference(dictItem, dictItem.name) : undefined, dictItem ?? undefined) ?? 0;
 
-  if (unit) {
-    const weightGrams = weightUnitToGrams(unit, quantityValue);
-    if (weightGrams !== null) return weightGrams;
+export const lookupNutrients = (dictItem: DictionaryIngredient | null, rawText: string): NutrientProfile | null =>
+  nutritionReference(dictItem ?? undefined, parseIngredient(rawText).ingredient.name ?? rawText)?.nutrients ?? null;
 
-    const volumeMl = volumeUnitToMl(unit, quantityValue);
-    if (volumeMl !== null) {
-      const density = dictItem?.gramsPerMl || 1.0;
-      return volumeMl * density;
-    }
-  }
-
-  // Count-based items
-  if (dictItem) {
-    const pieceKey = dictItem.id.toLowerCase().replace(/-/g, "_");
-    if (PIECE_WEIGHTS_GRAMS[pieceKey]) {
-      return quantityValue * PIECE_WEIGHTS_GRAMS[pieceKey];
-    }
-  }
-
-  return quantityValue * 50;
-};
-
-// Calculate proportional nutrients for a given weight
-const scaleNutrientProfile = (profile: NutrientProfile, weightGrams: number): NutrientProfile => {
-  const factor = weightGrams / 100.0;
+function mapNutrients(profile: NutrientProfile, map: (value: number, key: keyof NutrientProfile) => number): NutrientProfile {
   return {
-    calories: Math.round(profile.calories * factor * 10) / 10,
-    protein: Math.round(profile.protein * factor * 10) / 10,
-    fat: Math.round(profile.fat * factor * 10) / 10,
-    carbs: Math.round(profile.carbs * factor * 10) / 10,
-    fiber: Math.round(profile.fiber * factor * 10) / 10,
-    sugar: Math.round(profile.sugar * factor * 10) / 10,
-    sodium: Math.round(profile.sodium * factor * 10) / 10
+    calories: map(profile.calories, "calories"), protein: map(profile.protein, "protein"), fat: map(profile.fat, "fat"),
+    carbs: map(profile.carbs, "carbs"), fiber: map(profile.fiber, "fiber"), sugar: map(profile.sugar, "sugar"),
+    sodium: map(profile.sodium, "sodium")
   };
-};
+}
 
-// Sum two nutrient profiles together
-const addNutrientProfiles = (a: NutrientProfile, b: NutrientProfile): NutrientProfile => {
+function readIngredient(source: Ingredient): Ingredient {
+  const parsed = parseIngredient(source.raw, source.id).ingredient;
   return {
-    calories: Math.round((a.calories + b.calories) * 10) / 10,
-    protein: Math.round((a.protein + b.protein) * 10) / 10,
-    fat: Math.round((a.fat + b.fat) * 10) / 10,
-    carbs: Math.round((a.carbs + b.carbs) * 10) / 10,
-    fiber: Math.round((a.fiber + b.fiber) * 10) / 10,
-    sugar: Math.round((a.sugar + b.sugar) * 10) / 10,
-    sodium: Math.round((a.sodium + b.sodium) * 10) / 10
+    ...parsed, ...source, name: source.name ?? parsed.name, quantity: source.quantity ?? parsed.quantity,
+    unit: source.unit ?? parsed.unit, note: parsed.note ?? source.note
   };
-};
+}
 
-// Find nutritional profile for a matched dictionary ingredient or ingredient text
-export const lookupNutrients = (
-  dictItem: DictionaryIngredient | null,
-  rawText: string
-): NutrientProfile | null => {
-  if (dictItem) {
-    const cleanId = dictItem.id.toLowerCase().replace(/-/g, " ");
-    if (USDA_NUTRIENT_DATABASE[cleanId]) return USDA_NUTRIENT_DATABASE[cleanId];
-
-    const cleanName = dictItem.name.toLowerCase().trim();
-    if (USDA_NUTRIENT_DATABASE[cleanName]) return USDA_NUTRIENT_DATABASE[cleanName];
-
-    for (const alias of dictItem.aliases) {
-      const cleanAlias = alias.toLowerCase().trim();
-      if (USDA_NUTRIENT_DATABASE[cleanAlias]) return USDA_NUTRIENT_DATABASE[cleanAlias];
-    }
+function weightForLine(item: Ingredient, food: NutritionReference | undefined, dictItem: DictionaryIngredient | undefined): number | undefined {
+  if (!item.quantity) return undefined;
+  const amount = item.quantity.kind === "single" ? item.quantity.value : (item.quantity.min + item.quantity.max) / 2;
+  // Package sizes such as "2 (14 oz) cans tomatoes" are measured per can.
+  if (item.unit === "can") {
+    const packageSize = parseIngredient(item.note ?? "").ingredient;
+    if (packageSize.quantity?.kind !== "single" || !packageSize.unit) return undefined;
+    return measuredWeight(amount * packageSize.quantity.value, packageSize.unit, food, dictItem);
   }
+  const weight = measuredWeight(amount, item.unit, food, dictItem);
+  if (weight === undefined || !item.note?.startsWith("+")) return weight;
+  const addition = parseIngredient(item.note.slice(1)).ingredient;
+  if (addition.quantity?.kind !== "single" || !addition.unit) return weight;
+  const addedWeight = measuredWeight(addition.quantity.value, addition.unit, food, dictItem);
+  return addedWeight === undefined ? undefined : weight + addedWeight;
+}
 
-  const rawLower = rawText.toLowerCase();
-  for (const [key, profile] of Object.entries(USDA_NUTRIENT_DATABASE)) {
-    if (rawLower.includes(key)) {
-      return profile;
-    }
-  }
+const displayNumber = (value: number, key: keyof NutrientProfile): number =>
+  key === "calories" || key === "sodium" ? Math.round(value) : Math.round(value * 10) / 10;
 
-  return null;
-};
-
-// Calculate nutritional profile for an entire recipe
-export const calculateRecipeNutrition = (
+export function calculateRecipeNutrition(
   recipe: Recipe,
   multiplier: number = 1,
   dictionary: DictionaryIngredient[] = []
-): RecipeNutritionEstimate => {
+): RecipeNutritionEstimate {
+  const userDictionary = new Map<string, DictionaryIngredient>();
+  for (const item of dictionary) {
+    for (const name of [item.name, ...item.aliases]) userDictionary.set(normalizedFood(name), item);
+  }
+  const portions = getRecipePortions(recipe, multiplier);
+  const sample = getSamplePortion(recipe);
   const items: EstimatedIngredientNutrients[] = [];
-  let totalBatch: NutrientProfile = { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0, sodium: 0 };
+  let total = { ...ZERO };
   let matchedCount = 0;
-  let totalIngredientsCount = 0;
+  let usedSampleAssumption = false;
 
   for (const group of recipe.ingredientGroups) {
-    for (const ing of group.items) {
-      totalIngredientsCount += 1;
-      const dictItem = matchIngredient(ing.name || ing.raw, dictionary);
-      const nutrientsPer100g = lookupNutrients(dictItem, ing.raw);
-
-      const baseVal = getQuantityValue(ing.quantity);
-      const scaledVal = ing.scalable ? baseVal * multiplier : baseVal;
-      const weightGrams = estimateIngredientWeightGrams(scaledVal, ing.unit, dictItem);
-
-      if (nutrientsPer100g) {
-        matchedCount += 1;
-        const itemNutrients = scaleNutrientProfile(nutrientsPer100g, weightGrams);
-        totalBatch = addNutrientProfiles(totalBatch, itemNutrients);
-
-        items.push({
-          ingredientRaw: ing.raw,
-          ingredientName: dictItem?.name || ing.name || ing.raw,
-          weightGrams: Math.round(weightGrams * 10) / 10,
-          nutrients: itemNutrients,
-          matched: true
-        });
-      } else {
-        items.push({
-          ingredientRaw: ing.raw,
-          ingredientName: dictItem?.name || ing.name || ing.raw,
-          weightGrams: Math.round(weightGrams * 10) / 10,
-          nutrients: { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0, sodium: 0 },
-          matched: false
-        });
+    for (const source of group.items) {
+      if (!source.raw.trim()) continue;
+      const item = readIngredient(source);
+      const override = sample?.ingredients?.[source.raw.trim()];
+      let name = item.name || item.raw;
+      if (item.unit === "oz" && /^can\b/i.test(name) && /\bblack beans\b/i.test(name)) name = "canned black beans";
+      if (/^sticks? butter\b/i.test(name) && !item.unit) {
+        item.unit = "stick";
+        name = "butter";
       }
+      const dictItem = userDictionary.get(normalizedFood(name)) ?? DICTIONARY_INDEX.get(normalizedFood(name));
+      const reference = override ? FOODS.get(override.food) : nutritionReference(dictItem, name);
+      const grams = override?.grams ?? weightForLine(item, reference, dictItem);
+      const matched = reference !== undefined && grams !== undefined;
+      const weight = (grams ?? 0) * (item.scalable || override ? multiplier : 1);
+      const nutrients = matched ? mapNutrients(reference.nutrients, (value): number => value * weight / 100) : ZERO;
+      if (matched) {
+        matchedCount += 1;
+        usedSampleAssumption ||= Boolean(override);
+        total = mapNutrients(total, (value, key): number => value + nutrients[key]);
+      }
+      items.push({
+        ingredientRaw: item.raw, ingredientName: override?.food ?? dictItem?.name ?? name,
+        weightGrams: Math.round(weight * 10) / 10, nutrients: mapNutrients(nutrients, displayNumber), matched
+      });
     }
   }
 
-  const servings = Math.max(1, (recipe.servings || 4) * multiplier);
-  const perServing: NutrientProfile = {
-    calories: Math.round(totalBatch.calories / servings),
-    protein: Math.round((totalBatch.protein / servings) * 10) / 10,
-    fat: Math.round((totalBatch.fat / servings) * 10) / 10,
-    carbs: Math.round((totalBatch.carbs / servings) * 10) / 10,
-    fiber: Math.round((totalBatch.fiber / servings) * 10) / 10,
-    sugar: Math.round((totalBatch.sugar / servings) * 10) / 10,
-    sodium: Math.round(totalBatch.sodium / servings)
-  };
-
-  const coveragePercent = totalIngredientsCount > 0 ? Math.round((matchedCount / totalIngredientsCount) * 100) : 100;
-
   return {
-    perServing,
-    totalBatch,
-    servings,
+    perServing: mapNutrients(total, (value, key): number => displayNumber(value / portions.servings, key)),
+    totalBatch: mapNutrients(total, displayNumber),
+    servings: portions.servings,
+    servingSize: portions.servingSize,
+    assumptions: (usedSampleAssumption || sample?.servings === (recipe.servings || 1)) ? sample?.assumptions : undefined,
     matchedCount,
-    totalIngredientsCount,
-    coveragePercent,
+    totalIngredientsCount: items.length,
+    coveragePercent: items.length ? Math.floor(matchedCount / items.length * 100) : 0,
     items
   };
-};
+}

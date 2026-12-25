@@ -4,6 +4,7 @@ import { scaleRecipeServings } from "../../domain/scaling/scaler";
 import { formatTimeMinutes } from "../../domain/recipe/normalize";
 import { appendRecipeNote } from "../../domain/recipe/recipeModifier";
 import { calculateRecipeNutrition } from "../../domain/nutrition/nutritionCalculator";
+import { getRecipePortions } from "../../domain/recipe/portions";
 import { BUILT_IN_INGREDIENTS } from "../../data/defaultIngredients";
 import { resolvePhotoUrl } from "../../domain/recipe/photoPipeline";
 import { getCoursePlaceholder } from "../../domain/recipe/placeholders";
@@ -88,6 +89,7 @@ export const RecipeView: FC<RecipeViewProps> = ({
   const scaledRecipe = useMemo(() => scaleRecipeServings(recipe, multiplier), [recipe, multiplier]);
   const combinedDictionary = useMemo(() => [...BUILT_IN_INGREDIENTS, ...userIngredients], [userIngredients]);
   const nutritionEstimate = useMemo(() => calculateRecipeNutrition(recipe, multiplier, combinedDictionary), [recipe, multiplier, combinedDictionary]);
+  const portions = getRecipePortions(recipe, multiplier);
   const assignedFolders = useMemo(
     () => (recipe.collectionIds ? collections.filter((c) => recipe.collectionIds?.includes(c.id)) : []),
     [collections, recipe.collectionIds]
@@ -264,8 +266,12 @@ export const RecipeView: FC<RecipeViewProps> = ({
             <div className={styles.metaItem}><ClockIcon width={14} height={14} /><span>Total:</span><strong>{totalTimeDisplay}</strong></div>
           )}
           <div className={styles.metaItem}>
-            <span>Servings:</span>
-            <strong>{Math.round((recipe.servings || 4) * multiplier)} {recipe.servingsLabel || "servings"}</strong>
+            <span>Makes</span>
+            <strong>{portions.yieldLabel}</strong>
+          </div>
+          <div className={styles.metaItem}>
+            <span>Serving size</span>
+            <strong>{portions.servingSize}</strong>
           </div>
           {recipe.rating !== undefined && recipe.rating > 0 && (
             <div className={styles.metaItem} style={{ color: "var(--accent)" }}>
