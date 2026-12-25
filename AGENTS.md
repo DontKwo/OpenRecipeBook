@@ -9,7 +9,7 @@ Operational context and invariants for agents working in `OpenRecipeBook`.
 | Frontend Stack | Vite, React 18, TypeScript, CSS Modules, and Dexie.js IndexedDB cache | [theme.css](src/styles/theme.css), [db.ts](src/data/db.ts) |
 | Branding Isolation | Centralized user-facing app names, package IDs, and repository links | [brand.ts](src/config/brand.ts) |
 | On-Disk Recipe Storage | Persists `.recipe.json` files and `library-metadata.json` in the recipe directory | [recipeStorageService.ts](src/domain/storage/recipeStorageService.ts) |
-| Desktop Packaging | Packages `dist/` into Windows `.exe`, macOS `.app` zip, and Linux `.tar.gz` hosts | [build_desktop_exe.cjs](scripts/build_desktop_exe.cjs), [build_desktop_unix.cjs](scripts/build_desktop_unix.cjs) |
+| Desktop Packaging | Bundles `dist/` inside a Tauri v2 Rust host (`src-tauri/`) | [build_desktop.mjs](scripts/build_desktop.mjs), [main.rs](src-tauri/src/main.rs) |
 | Android Wrapper | Native Gradle app using `WebViewAssetLoader` and `JavascriptInterface` | [MainActivity.java](android/app/src/main/java/org/openrecipebook/app/MainActivity.java) |
 
 ## Verification Commands
@@ -17,8 +17,7 @@ Operational context and invariants for agents working in `OpenRecipeBook`.
 - Unit tests: `npm test` (Vitest suite in `tests/`)
 - Production bundle: `npm run build`
 - Desktop executables & self-tests:
-  - Windows: `npm run build:desktop` then `.\build\OpenRecipeBook-Windows.exe --self-test` and `node scripts/verify_desktop_exe.cjs`
-  - macOS/Linux: `node scripts/build_desktop_unix.cjs --self-test`
+  - All desktop OSes: `npm run build:desktop` (builds `src-tauri/` release binary and runs `--self-test`)
 - Strict lint & link check:
   - `ai_linter.py . --level strict --full`
   - `link_checker.py .`

@@ -94,7 +94,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
                   <div>
                     <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>{candidate.title}</div>
                     <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                      {candidate.ingredientGroups[0]?.items.length || 0} ingredients · {candidate.directionGroups[0]?.steps.length || 0} steps
+                      {candidate.ingredientGroups[0]?.items.length || 0} ingredients, {candidate.directionGroups[0]?.steps.length || 0} steps
                     </div>
                   </div>
                 </div>
@@ -103,7 +103,7 @@ export const ImportReviewModal: FC<ImportReviewModalProps> = ({
                   <span
                     style={{
                       fontSize: "0.75rem",
-                      background: "rgba(184, 76, 42, 0.15)",
+                      background: "color-mix(in srgb, var(--hex-b84c2a) 15%, transparent)",
                       color: "var(--accent)",
                       padding: "var(--px-2) var(--px-8)",
                       borderRadius: "var(--radius-full)",

@@ -14,7 +14,47 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AITOOLS_REF: 6b7ec558fa8ff623aa1bc9442b9249c9d5afa237
+
 jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: python
+            build-mode: none
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
@@ -24,11 +64,12 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v7
 
-      - name: Clone ai-dev-tools
+      - name: Fetch ai-dev-tools at pinned commit
         shell: bash
         run: |
-          git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
-          git -C "${{ runner.temp }}/_aitools" checkout 39794340f908eac09a370ee96d55db7fd3cc276e
+          git init -q "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" fetch -q --depth 1 https://github.com/DontKwo/ai-dev-tools.git "$AITOOLS_REF"
+          git -C "${{ runner.temp }}/_aitools" checkout -q FETCH_HEAD
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -39,8 +80,10 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Run Unit Tests
-        run: npm test
+      - name: Run Unit Tests and Web Build
+        run: |
+          npm test
+          npm run build
 
       - name: Run Strict Linter and Link Check
         shell: bash
@@ -88,17 +131,26 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install Dependencies
-        run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Run Unit Tests
-        run: npm test
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
 
-      - name: Build Windows Desktop Executable
+      - name: Install, Test, and Build Windows Tauri Executable
+        shell: pwsh
         run: |
-          npm run build:desktop
-          .\build\OpenRecipeBook-Windows.exe --self-test
-          node scripts/verify_desktop_exe.cjs
+          $ErrorActionPreference = "Stop"
+          npm ci
+          npm test
+          cargo test -p openrecipebook-desktop
+          npm run build
+          cargo build --release -p openrecipebook-desktop
+          $exe = Get-Item target\release\OpenRecipeBook.exe
+          Write-Host "Windows binary bytes: $($exe.Length)"
+          if ($exe.Length -gt 12582912) { throw "Desktop binary exceeds 12 MB budget" }
+          .\target\release\OpenRecipeBook.exe --self-test
+          New-Item -ItemType Directory -Path build -Force | Out-Null
+          Copy-Item target\release\OpenRecipeBook.exe build\OpenRecipeBook-Windows.exe
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v7
@@ -115,30 +167,31 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - name: Install Dependencies
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run macOS Unit Tests & Build Tauri Desktop Binary
         run: |
           npm ci
-          python -m pip install --upgrade pip
-          pip install pyinstaller pillow
-
-      - name: Run Unit Tests
-        run: npm test
-
-      - name: Build macOS Desktop Package
-        run: |
+          npm test
+          cargo test -p openrecipebook-desktop
           npm run build
-          node scripts/build_desktop_unix.cjs --platform macos --self-test
+          cargo build --release -p openrecipebook-desktop
+          BIN_BYTES=$(stat -f %z target/release/OpenRecipeBook)
+          echo "macOS binary bytes: $BIN_BYTES"
+          if [ "$BIN_BYTES" -gt 12582912 ]; then echo "Desktop binary exceeds 12 MB budget" >&2; exit 1; fi
+          ./target/release/OpenRecipeBook --self-test
+          mkdir -p build
+          cp target/release/OpenRecipeBook build/OpenRecipeBook-macOS
+          zip -j build/OpenRecipeBook-macOS.zip build/OpenRecipeBook-macOS
 
       - name: Upload macOS Artifact
         uses: actions/upload-artifact@v7
@@ -155,10 +208,10 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Install Linux Tauri System Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev pkg-config xvfb
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -166,16 +219,24 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install Dependencies
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build Linux Tauri Desktop Binary
         run: |
           npm ci
-          python -m pip install --upgrade pip
-          pip install pyinstaller pillow
-
-      - name: Build Linux Desktop Package
-        run: |
+          cargo test -p openrecipebook-desktop
           npm run build
-          node scripts/build_desktop_unix.cjs --platform linux --self-test
+          cargo build --release -p openrecipebook-desktop
+          BIN_BYTES=$(stat -c %s target/release/OpenRecipeBook)
+          echo "Linux binary bytes: $BIN_BYTES"
+          if [ "$BIN_BYTES" -gt 12582912 ]; then echo "Desktop binary exceeds 12 MB budget" >&2; exit 1; fi
+          WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a ./target/release/OpenRecipeBook --self-test
+          mkdir -p build
+          cp target/release/OpenRecipeBook build/OpenRecipeBook-Linux
+          tar -C build -czf build/OpenRecipeBook-Linux.tar.gz OpenRecipeBook-Linux
 
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v7
@@ -385,11 +446,12 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v7
 
-      - name: Clone ai-dev-tools
+      - name: Fetch ai-dev-tools at pinned commit
         shell: bash
         run: |
-          git clone --no-checkout https://github.com/DontKwo/ai-dev-tools.git "${{ runner.temp }}/_aitools"
-          git -C "${{ runner.temp }}/_aitools" checkout 39794340f908eac09a370ee96d55db7fd3cc276e
+          git init -q "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" fetch -q --depth 1 https://github.com/DontKwo/ai-dev-tools.git "$AITOOLS_REF"
+          git -C "${{ runner.temp }}/_aitools" checkout -q FETCH_HEAD
 
       - name: Build Bundle, Capture and Sync Screenshots
         run: |
@@ -467,5 +529,5 @@ jobs:
           fetch-depth: 0
       - name: Run gitleaks
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
           ./gitleaks detect --source . --redact --no-banner

@@ -320,7 +320,7 @@ export const CookbookPreviewPane: FC<CookbookPreviewPaneProps> = ({
           boxSizing: "border-box"
         }}
       >
-        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--hex-666666)", textTransform: "uppercase", marginBottom: 10 }}>
+        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--hex-666666)", marginBottom: 10 }}>
           Exact {outputFormat === "md" ? "Markdown (.md)" : "Plain Text (.txt)"} Output Preview
         </div>
         <pre

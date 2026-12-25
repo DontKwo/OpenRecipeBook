@@ -9,7 +9,7 @@ import {
   type SupportedUnit
 } from "../../domain/scaling/universalConverter";
 import { getEffectiveDensityTable, findIngredientDensity } from "../../domain/scaling/density";
-import { ConvertIcon, CheckIcon } from "../../ui/icons";
+import { ConvertIcon } from "../../ui/icons";
 import { Dialog } from "../../ui/Dialog";
 import { Button } from "../../ui/Button";
 
@@ -18,7 +18,6 @@ export interface QuickUnitConverterModalProps {
   initialUnit?: string;
   initialIngredient?: string;
   userIngredients?: DictionaryIngredient[];
-  onApplyConversion?: (convertedText: string, targetUnit: string) => void;
   onClose: () => void;
 }
 
@@ -27,7 +26,6 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
   initialUnit = "cup",
   initialIngredient = "All-Purpose Flour",
   userIngredients = [],
-  onApplyConversion,
   onClose
 }): ReactElement => {
   const [inputValue, setInputValue] = useState<number>(initialValue);
@@ -91,23 +89,8 @@ export const QuickUnitConverterModal: FC<QuickUnitConverterModalProps> = ({
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", width: "100%" }}>
           <Button type="button" variant="secondary" data-testid="unit_converter.cancel_btn" onClick={onClose}>
-            Cancel
+            Close
           </Button>
-          {onApplyConversion && (
-            <Button
-              type="button" variant="primary" data-testid="unit_converter.apply_btn"
-              disabled={!conversion.success}
-              icon={<CheckIcon width={16} height={16} />}
-              onClick={(): void => {
-                if (conversion.success && conversion.formattedAmount) {
-                  onApplyConversion(conversion.formattedAmount, toUnit);
-                  onClose();
-                }
-              }}
-            >
-              Apply to Line
-            </Button>
-          )}
         </div>
       }
     >

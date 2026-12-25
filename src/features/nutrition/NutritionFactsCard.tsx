@@ -50,8 +50,7 @@ export const NutritionFactsCard: FC<NutritionFactsCardProps> = ({
               style={{
                 fontSize: "0.7rem",
                 fontWeight: 700,
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
+                letterSpacing: "0.02em",
                 padding: "var(--px-2) var(--px-8)",
                 borderRadius: "var(--radius-full)",
                 background: "var(--surface-alt)",

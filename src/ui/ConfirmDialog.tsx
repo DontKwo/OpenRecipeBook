@@ -34,13 +34,17 @@ export function ConfirmDialog({
       footer={
         <>
           <Button
+            type="button"
             variant="secondary"
+            data-testid="confirm_dialog.cancel_btn"
             onClick={onCancel}
           >
             {cancelLabel}
           </Button>
           <Button
+            type="button"
             variant={isDanger ? "danger" : "primary"}
+            data-testid="confirm_dialog.confirm_btn"
             onClick={(): void => {
               onConfirm();
               onCancel();

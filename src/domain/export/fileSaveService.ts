@@ -1,3 +1,5 @@
+import { getNativeApi } from "../storage/storageBridge";
+
 export interface SaveFileOptions {
   suggestedName: string;
   mimeType: string;
@@ -24,17 +26,7 @@ interface SaveFileHandle {
   createWritable: () => Promise<FilePickerWritable>;
 }
 
-interface NativeSaveBridge {
-  saveExportFile?: (options: {
-    defaultName: string;
-    mimeType: string;
-    base64Data: string;
-    filters?: Array<{ name: string; extensions: string[] }>;
-  }) => Promise<{ ok: boolean; canceled?: boolean; savedPath?: string; error?: string }>;
-}
-
 interface WindowWithSaveApis {
-  nativeApi?: NativeSaveBridge;
   showSaveFilePicker?: (options?: {
     suggestedName?: string;
     types?: Array<{ description?: string; accept: Record<string, string[]> }>;
@@ -66,16 +58,17 @@ export function uint8ArrayToBase64(bytes: Uint8Array): string {
 export async function saveFileWithPrompt(options: SaveFileOptions): Promise<SaveFileResult> {
   const bytes = toUint8Array(options.data);
   const win = typeof window !== "undefined" ? (window as unknown as WindowWithSaveApis) : null;
+  const nativeApi = getNativeApi();
   const cleanExts = (options.extensions || []).map((ext: string): string =>
     ext.startsWith(".") ? ext.slice(1) : ext
   );
 
-  if (win?.nativeApi?.saveExportFile) {
+  if (nativeApi?.saveExportFile) {
     try {
       const filters = cleanExts.length > 0
         ? [{ name: options.description || "Exported File", extensions: cleanExts }]
         : undefined;
-      const res = await win.nativeApi.saveExportFile({
+      const res = await nativeApi.saveExportFile({
         defaultName: options.suggestedName,
         mimeType: options.mimeType,
         base64Data: uint8ArrayToBase64(bytes),

@@ -1,4 +1,5 @@
 import type { Recipe } from "../recipe/types";
+import { getNativeApi } from "../storage/storageBridge";
 import { extractRecipesFromHtml } from "./jsonld";
 
 export type FetchFailureReason =
@@ -25,13 +26,6 @@ export interface ImportUrlResult {
   error?: string;
   unsupportedInBrowser?: boolean;
   failureReason?: FetchFailureReason;
-}
-
-interface NativeElectronWindow {
-  nativeApi?: {
-    isElectron: boolean;
-    fetchPage: (url: string) => Promise<{ ok: boolean; html?: string; finalUrl?: string; status?: number; error?: string }>;
-  };
 }
 
 interface NativeAndroidWindow {
@@ -91,13 +85,13 @@ export async function fetchRecipePage(targetUrl: string): Promise<FetchPageResul
     };
   }
 
-  const electronWindow = window as unknown as NativeElectronWindow;
+  const nativeApi = getNativeApi();
   const androidWindow = window as unknown as NativeAndroidWindow;
   const capacitorWindow = window as unknown as NativeCapacitorWindow;
 
-  if (electronWindow.nativeApi?.fetchPage) {
+  if (nativeApi?.fetchPage) {
     try {
-      const response = await electronWindow.nativeApi.fetchPage(targetUrl);
+      const response = await nativeApi.fetchPage(targetUrl);
       if (response.ok && response.html) {
         return { ok: true, html: response.html, finalUrl: response.finalUrl || targetUrl, status: response.status };
       }

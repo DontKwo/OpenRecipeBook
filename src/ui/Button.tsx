@@ -1,4 +1,4 @@
-import { forwardRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import styles from "./Button.module.css";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
@@ -10,6 +10,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
   children?: ReactNode;
 }
+
+const PULSE_DURATION_MS = 240;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -25,12 +27,27 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref
 ): ReactElement {
   const [pulsing, setPulsing] = useState<boolean>(false);
+  const pulseTimerRef = useRef<number | null>(null);
   const sizeClass = size === "sm" ? styles.sizeSm : size === "lg" ? styles.sizeLg : styles.sizeMd;
   const variantClass = styles[variant];
 
+  useEffect(() => {
+    return (): void => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleClick = (ev: MouseEvent<HTMLButtonElement>): void => {
     setPulsing(true);
-    window.setTimeout((): void => setPulsing(false), 240);
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current);
+    }
+    pulseTimerRef.current = window.setTimeout((): void => {
+      pulseTimerRef.current = null;
+      setPulsing(false);
+    }, PULSE_DURATION_MS);
     onClick?.(ev);
   };
 
