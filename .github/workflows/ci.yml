@@ -142,8 +142,8 @@ jobs:
           $ErrorActionPreference = "Stop"
           npm ci
           npm test
-          cargo test -p openrecipebook-desktop
           npm run build
+          cargo test -p openrecipebook-desktop
           cargo build --release -p openrecipebook-desktop
           $exe = Get-Item target\release\OpenRecipeBook.exe
           Write-Host "Windows binary bytes: $($exe.Length)"
@@ -182,8 +182,8 @@ jobs:
         run: |
           npm ci
           npm test
-          cargo test -p openrecipebook-desktop
           npm run build
+          cargo test -p openrecipebook-desktop
           cargo build --release -p openrecipebook-desktop
           BIN_BYTES=$(stat -f %z target/release/OpenRecipeBook)
           echo "macOS binary bytes: $BIN_BYTES"
@@ -227,8 +227,8 @@ jobs:
       - name: Build Linux Tauri Desktop Binary
         run: |
           npm ci
-          cargo test -p openrecipebook-desktop
           npm run build
+          cargo test -p openrecipebook-desktop
           cargo build --release -p openrecipebook-desktop
           BIN_BYTES=$(stat -c %s target/release/OpenRecipeBook)
           echo "Linux binary bytes: $BIN_BYTES"
