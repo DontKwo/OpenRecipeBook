@@ -1,11 +1,19 @@
 .viewContainer {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   width: 100%;
   min-height: 100dvh;
   background-color: var(--bg);
   color: var(--text);
   padding-bottom: calc(var(--space-12) + var(--px-60) + var(--safe-bottom, var(--px-0)));
+}
+
+@media (max-width: 1023px) {
+  .viewContainer :is(button, input, select, textarea) {
+    scroll-margin-block-start: var(--px-64);
+    scroll-margin-block-end: calc(var(--px-56) + var(--px-60) + var(--safe-bottom));
+  }
 }
 
 @media (min-width: 1024px) {
@@ -382,6 +390,12 @@
   box-shadow: 0 calc(var(--px-4) * -1) var(--px-12) var(--black-a008);
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mobileStickyBar {
+    bottom: var(--safe-bottom);
+  }
+}
+
 @media (min-width: 1024px) {
   .mobileStickyBar {
     display: none;
@@ -460,6 +474,11 @@
   font-weight: 700;
   font-size: 0.75rem;
   font-family: var(--font-mono);
+}
+
+.sectionToggleBtn {
+  min-height: var(--px-44);
+  min-width: var(--px-44);
 }
 
 .desktopCookCta {

@@ -1,0 +1,117 @@
+.panel {
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: clamp(var(--space-3), 3vw, var(--space-6));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  line-height: 1.45;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.toggle {
+  display: flex;
+  gap: var(--px-4);
+  padding: var(--px-4);
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.toggle button, .detailsToggle {
+  min-height: var(--px-44);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  padding: var(--px-4) var(--px-12);
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.toggle button[aria-pressed="true"] {
+  background: var(--surface-alt);
+  font-weight: 700;
+}
+
+.calories {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block: var(--px-1) solid var(--border);
+  font-weight: 700;
+}
+
+.calories strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutrients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-4);
+}
+
+.nutrients dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.nutrients dd {
+  margin: var(--px-4) 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.detailsToggle {
+  padding-inline: 0;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: var(--px-3);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th, .table td {
+  padding: var(--space-2);
+  border-block-start: var(--px-1) solid var(--border);
+  text-align: left;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle button { transition: none; }
+}

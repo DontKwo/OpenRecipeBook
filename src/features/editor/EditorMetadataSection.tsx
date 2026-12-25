@@ -7,6 +7,8 @@ import styles from "./RecipeEditor.module.css";
 interface EditorMetadataSectionProps {
   servings: number;
   onChangeServings: (value: number) => void;
+  servingSize: string;
+  onChangeServingSize: (value: string) => void;
   prepMinutes: number | undefined;
   onChangePrepMinutes: (value: number | undefined) => void;
   cookMinutes: number | undefined;
@@ -27,6 +29,8 @@ const COURSE_SLOTS = ["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Appet
 export const EditorMetadataSection: FC<EditorMetadataSectionProps> = ({
   servings,
   onChangeServings,
+  servingSize,
+  onChangeServingSize,
   prepMinutes,
   onChangePrepMinutes,
   cookMinutes,
@@ -65,6 +69,19 @@ export const EditorMetadataSection: FC<EditorMetadataSectionProps> = ({
             min={1}
             value={servings}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => onChangeServings(parseInt(e.target.value, 10) || 1)}
+          />
+        </div>
+        <div className={styles.metaField}>
+          <label className={styles.label} htmlFor="editor.serving_size_input">Serving size</label>
+          <input
+            id="editor.serving_size_input"
+            data-testid="editor.serving_size_input"
+            className={styles.input}
+            type="text"
+            placeholder="e.g. 1 slice or 1 cup"
+            maxLength={120}
+            value={servingSize}
+            onChange={(e: ChangeEvent<HTMLInputElement>): void => onChangeServingSize(e.target.value)}
           />
         </div>
         <div className={styles.metaField}>

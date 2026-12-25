@@ -1195,40 +1195,40 @@
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 120,
-      "screen_state_id": "desktop",
-      "source_hash": "173aa800a843c5a7"
+      "source_hash": "b7ed8028fa951c69"
     },
     {
       "control_id": "nutrition.per_serving_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 121,
-      "screen_state_id": "desktop",
-      "source_hash": "cd487df7438c2ee9"
+      "source_hash": "c955270c672ff179"
     },
     {
       "control_id": "nutrition.entire_batch_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 122,
-      "screen_state_id": "desktop",
-      "source_hash": "488ed2d70e7f2f86"
+      "source_hash": "dc801d5cfe80750d"
     },
     {
       "control_id": "nutrition.toggle_details_btn",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
       "test_node_id": "tests/capture_ui_evidence.py::main",
       "sequence_number": 123,
-      "screen_state_id": "desktop",
-      "source_hash": "c5524bba10aa3122"
+      "source_hash": "e1ae639ec11f7f95"
     },
     {
       "control_id": "recipe_view.log_cook_btn",
@@ -4319,6 +4319,26 @@
       "sequence_number": 434,
       "screen_state_id": "desktop_onboarding",
       "source_hash": "9300f31b4d5650a4"
+    },
+    {
+      "control_id": "editor.serving_size_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 435,
+      "source_hash": "226675ecce3e91ca"
+    },
+    {
+      "control_id": "print_studio.nutrition_placement",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "screen_state_id": "recipe_portions",
+      "test_node_id": "tests/capture_ui_evidence.py::main",
+      "sequence_number": 436,
+      "source_hash": "751b23ef896e0a9c"
     }
   ]
 }

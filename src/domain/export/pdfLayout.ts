@@ -1,5 +1,6 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
-import { resolveRecipeNutrition, type ResolvedRecipeNutrition } from "./cookbookNutrition";
+import { getRecipePortions } from "../recipe/portions";
+import { getNutritionStatus, resolveRecipeNutrition, type ResolvedRecipeNutrition } from "./cookbookNutrition";
 import { measurePdfText, sanitizePdfText } from "./pdfFonts";
 import { getPdfFontSize } from "./pdfLayoutTypes";
 import type {
@@ -22,6 +23,7 @@ const GREEN = "0.13 0.27 0.21";
 const MUTED = "0.34 0.39 0.36";
 const RULE = "0.80 0.85 0.81";
 const PALE = "0.94 0.96 0.94";
+const PAPER_TINT = "0.97 0.98 0.97";
 
 export function wrapPdfText(text: string, width: number, size: number, font: PdfFontKey): string[] {
   const clean = sanitizePdfText(text);
@@ -198,37 +200,104 @@ function tocRow(paper: Paper, cursor: Cursor, label: string, size: number, targe
   return below(cursor, 9);
 }
 
-function drawNutrition(paper: Paper, cursor: Cursor, nutrition: ResolvedRecipeNutrition, size: number): Cursor {
-  const info = nutrition.isEstimated
-    ? "Estimated per serving (USDA, " + nutrition.coveragePercent + "% of ingredients matched)"
-    : "Nutrition supplied with the recipe";
-  cursor = below(paper.flow(cursor, info, LEFT, WIDTH, size, "F3", MUTED), 7);
-  const columnWidth = (WIDTH - 24) / 2;
-  for (let i = 0; i < nutrition.entries.length; i += 2) {
-    const pair = nutrition.entries.slice(i, i + 2);
-    const labels = pair.map(({ label }): string[] => wrapPdfText(label, columnWidth - 20, size, "F4"));
-    const values = pair.map(({ value }): string[] => wrapPdfText(value, columnWidth - 20, size, "F5"));
+function drawServings(paper: Paper, cursor: Cursor, recipe: Recipe, width: number, size: number): Cursor {
+  const { yieldLabel, servingSize } = getRecipePortions(recipe);
+  const columns = [
+    { label: "Makes", value: yieldLabel, width: width * 0.34 },
+    { label: "Serving size", value: servingSize, width: width * 0.66 }
+  ];
+  const lines = columns.map((column): string[] => wrapPdfText(column.value, column.width - 22, size, "F4"));
+  const height = size * (Math.max(...lines.map((line): number => line.length)) * 1.34 + 1.35) + 14;
+  if (height > TOP - BOTTOM) {
+    cursor = paper.flow(cursor, "Makes " + yieldLabel, LEFT, width, size, "F4");
+    return paper.flow(cursor, "Serving size: " + servingSize, LEFT, width, size, "F5");
+  }
+  cursor = paper.room(cursor, height);
+  paper.draw(cursor, { kind: "rect", x: LEFT, y: cursor.y - height + size * 0.75 + 7, width, height, fillRgb: PALE });
+  let x = LEFT + 11;
+  for (const [index, column] of columns.entries()) {
+    paper.text(cursor, column.label, x, size, "F5", MUTED);
+    for (const [row, line] of lines[index].entries()) paper.text(below(cursor, size * (1.35 + row * 1.34)), line, x, size, "F4", GREEN);
+    x += column.width;
+  }
+  return below(cursor, height + 3);
+}
+
+interface NutritionRow {
+  labels: string[][];
+  values: string[][];
+  labelLines: number;
+  height: number;
+}
+
+interface NutritionTable {
+  intro: string;
+  status: string;
+  rows: NutritionRow[];
+  columnWidth: number;
+  assumptions: string;
+  footnoteSize: number;
+  height: number;
+}
+
+function measureNutrition(nutrition: ResolvedRecipeNutrition, size: number): NutritionTable {
+  const count = size > 14 ? 3 : 4;
+  const cell = WIDTH / count;
+  const status = getNutritionStatus(nutrition);
+  const intro = "Serving size: " + nutrition.servingSize + "  /  " + nutrition.servings + (nutrition.servings === 1 ? " serving" : " servings");
+  const rows: NutritionRow[] = [];
+  const leading = size * 1.34;
+  for (let i = 0; i < nutrition.entries.length; i += count) {
+    const entries = nutrition.entries.slice(i, i + count);
+    const labels = entries.map(({ label }): string[] => wrapPdfText(label, cell - 20, size, "F5"));
+    const values = entries.map(({ value }): string[] => wrapPdfText(value, cell - 20, size, "F4"));
     const labelLines = Math.max(...labels.map((lines): number => lines.length));
     const valueLines = Math.max(...values.map((lines): number => lines.length));
-    const height = 14 + (labelLines + valueLines) * size * 1.3;
-    if (height > TOP - BOTTOM) {
-      for (const entry of pair) cursor = paper.flow(cursor, entry.label + ": " + entry.value, LEFT, WIDTH, size, "F5");
+    rows.push({ labels, values, labelLines, height: (labelLines + valueLines) * leading + 7 });
+  }
+  const introHeight = (wrapPdfText(intro, WIDTH, size, "F4").length + wrapPdfText(status, WIDTH, size, "F5").length) * leading + 6;
+  const assumptions = nutrition.assumptions || "";
+  const footnoteSize = Math.max(8, size - 1);
+  const footnoteLines = wrapPdfText(assumptions, WIDTH, footnoteSize, "F3").length;
+  const footnoteLeading = footnoteSize * 1.34;
+  const footnoteGap = footnoteLines ? 5 : 0;
+  const footnoteHeight = footnoteLines * footnoteLeading + footnoteGap;
+  const height = introHeight + rows.reduce((sum, row): number => sum + row.height, 0) + footnoteHeight;
+  return { intro, status, rows, columnWidth: cell, assumptions, footnoteSize, height };
+}
+
+function fitNutrition(paper: Paper, cursor: Cursor, table: NutritionTable, headingHeight: number, size: number): Cursor {
+  const height = headingHeight + table.height;
+  const openingHeight = size * 4 + 16;
+  const required = height <= TOP - BOTTOM ? height : headingHeight + openingHeight;
+  return paper.room(cursor, required);
+}
+
+function drawNutrition(paper: Paper, cursor: Cursor, table: NutritionTable, size: number): Cursor {
+  const leading = size * 1.34;
+  cursor = paper.flow(cursor, table.intro, LEFT, WIDTH, size, "F4");
+  cursor = below(paper.flow(cursor, table.status, LEFT, WIDTH, size, "F5", MUTED), 6);
+  for (const row of table.rows) {
+    if (row.height > TOP - BOTTOM) {
+      for (const [column, label] of row.labels.entries()) {
+        cursor = paper.flow(cursor, label.join(" ") + ": " + row.values[column].join(" "), LEFT, WIDTH, size, "F5");
+      }
       continue;
     }
-    cursor = paper.room(cursor, height);
-    pair.forEach((_entry, column: number): void => {
-      const x = LEFT + column * (columnWidth + 24);
-      paper.rule({ ...cursor, y: cursor.y + size * 0.9 }, x, columnWidth);
-      labels[column].forEach((line: string, row: number): void => {
-        paper.text(below(cursor, row * size * 1.3), line, x + 4, size, "F4", GREEN);
-      });
-      values[column].forEach((line: string, row: number): void => {
-        paper.text(below(cursor, (row + labelLines) * size * 1.3), line, x + 4, size, "F5");
-      });
-    });
-    cursor = below(cursor, height);
+    cursor = paper.room(cursor, row.height);
+    const edge = { ...cursor, y: cursor.y + size + 3 };
+    paper.draw(cursor, { kind: "rect", x: LEFT, y: edge.y - row.height, width: WIDTH, height: row.height, fillRgb: PAPER_TINT });
+    paper.rule(edge);
+    for (const [column, labels] of row.labels.entries()) {
+      const x = LEFT + column * table.columnWidth + 10;
+      for (const [index, line] of labels.entries()) paper.text(below(cursor, index * leading), line, x, size, "F5", MUTED);
+      for (const [index, line] of row.values[column].entries()) {
+        paper.text(below(cursor, (index + row.labelLines) * leading), line, x, size, "F4", GREEN);
+      }
+    }
+    cursor = below(cursor, row.height);
   }
-  return cursor;
+  return table.assumptions ? paper.flow(below(cursor, 5), table.assumptions, LEFT, WIDTH, table.footnoteSize, "F3", MUTED) : cursor;
 }
 
 function layoutPass(
@@ -237,8 +306,10 @@ function layoutPass(
 ): { paper: Paper; targets: Targets } {
   const paper = new Paper();
   const targets: Targets = { recipes: new Map(), nutrition: new Map() };
+  const continuationTitles = new Map<number, string>();
   const size = (sectionId: PdfFontSection): number => getPdfFontSize(sectionId, options.fontSize, options.sectionFontSizes);
-  const appendixRecipes = options.nutritionPlacement === "inline" ? [] : recipes.filter(({ id }): boolean => Boolean(nutrition[id]));
+  const inlineNutrition = options.nutritionPlacement !== "appendix";
+  const appendixRecipes = inlineNutrition ? [] : recipes.filter(({ id }): boolean => Boolean(nutrition[id]));
   let cursor = paper.start;
   if (options.includeCover) {
     cover(paper, options, size("cover"));
@@ -259,7 +330,7 @@ function layoutPass(
   for (const [index, recipe] of recipes.entries()) {
     const titleSize = size("title");
     const image = options.includePhotos ? images[recipe.id] : undefined;
-    const sidePhoto = Boolean(image && image.width < image.height * 1.25);
+    const sidePhoto = Boolean(image && image.width < image.height * 2);
     if (index > 0) {
       const openingSpace = image ? 260 : 110;
       if (options.pageBreakAfterRecipe || cursor.y - (titleSize + openingSpace) < BOTTOM) {
@@ -270,16 +341,17 @@ function layoutPass(
       }
     }
     targets.recipes.set(recipe.id, cursor);
+    const firstRecipePage = cursor.page;
     const rated = options.includeRatings && recipe.rating > 0;
     let photoEnd = cursor;
     let detailWidth = WIDTH;
     if (image && sidePhoto) {
-      const scale = Math.min(205 / image.width, 168 / image.height);
+      const scale = Math.min(208 / image.width, 154 / image.height);
       const width = image.width * scale;
       const height = image.height * scale;
       const photoTop = { ...cursor, y: cursor.y + titleSize * 0.64 };
       paper.draw(cursor, { kind: "image", recipeId: recipe.id, x: RIGHT - width, y: photoTop.y - height, width, height });
-      photoEnd = below(photoTop, height + 17);
+      photoEnd = below(photoTop, height + 15);
       detailWidth = WIDTH - width - 28;
     }
     if (rated && !sidePhoto) {
@@ -289,12 +361,13 @@ function layoutPass(
     const detailsSize = size("details");
     if (recipe.description) cursor = below(paper.flow(cursor, recipe.description, LEFT, detailWidth, detailsSize, "F3", MUTED), 6);
     const meta = [
-      recipe.servingsLabel || (recipe.servings ? "Serves " + recipe.servings : ""),
       recipe.prepMinutes ? "Prep " + recipe.prepMinutes + " min" : "",
       recipe.cookMinutes ? "Cook " + recipe.cookMinutes + " min" : "",
-      recipe.courses.join(", ")
-    ].filter(Boolean).join("   /   ");
-    if (meta) cursor = below(paper.flow(cursor, meta, LEFT, detailWidth, detailsSize, "F5", MUTED), 8);
+      recipe.totalMinutes && recipe.totalMinutes > (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0)
+        ? "Total " + recipe.totalMinutes + " min" : ""
+    ].filter(Boolean).join("     ");
+    cursor = drawServings(paper, below(cursor, 3), recipe, detailWidth, detailsSize);
+    if (meta) cursor = below(paper.flow(cursor, meta, LEFT, detailWidth, detailsSize, "F5", MUTED), 3);
     if (rated && sidePhoto) {
       cursor = paper.room(cursor, detailsSize + 8);
       paper.draw(cursor, { kind: "stars", x: LEFT, y: cursor.y + 3, rating: recipe.rating, size: 11 });
@@ -330,12 +403,14 @@ function layoutPass(
       cursor = section(paper, below(cursor, 7), "Cook's notes", LEFT, WIDTH, size("notes"));
       cursor = paper.flow(cursor, recipe.notes, LEFT, WIDTH, size("notes"), "F3");
     }
-    if (options.includeNutrition && options.nutritionPlacement === "inline") {
+    if (options.includeNutrition && inlineNutrition) {
       const nutritionSize = size("nutrition");
-      cursor = paper.room(below(cursor, 12), nutrition[recipe.id] ? nutritionSize * 6 + 40 : nutritionSize * 4 + 14);
+      cursor = below(cursor, 12);
+      const table = nutrition[recipe.id] ? measureNutrition(nutrition[recipe.id], nutritionSize) : null;
+      if (table) cursor = fitNutrition(paper, cursor, table, nutritionSize + 14, nutritionSize);
       cursor = section(paper, cursor, "Nutrition", LEFT, WIDTH, nutritionSize);
-      cursor = nutrition[recipe.id]
-        ? drawNutrition(paper, cursor, nutrition[recipe.id], nutritionSize)
+      cursor = table
+        ? drawNutrition(paper, cursor, table, nutritionSize)
         : paper.flow(cursor, "Nutrition information unavailable for this recipe.", LEFT, WIDTH, nutritionSize, "F3", MUTED);
     } else if (options.includeNutrition && appendixRecipes.length && nutrition[recipe.id]) {
       const target = destinations?.nutrition.get(recipe.id);
@@ -344,6 +419,9 @@ function layoutPass(
       paper.text(cursor, "Nutrition appendix" + (target ? "  /  Page " + target.page : ""), LEFT, linkSize, "F4", GREEN);
       paper.link(cursor, target, LEFT, WIDTH, linkSize + 5, "Nutrition for " + recipe.title, "appendix-nutrition-" + recipe.id);
       cursor = below(cursor, linkSize + 8);
+    }
+    for (let page = firstRecipePage + 1; page <= cursor.page; page += 1) {
+      continuationTitles.set(page, recipe.title);
     }
   }
 
@@ -355,23 +433,32 @@ function layoutPass(
     cursor = below(cursor, 36);
     for (const recipe of appendixRecipes) {
       const back = destinations?.recipes.get(recipe.id);
-      cursor = paper.room(cursor, nutritionSize * 6 + 30);
+      const table = measureNutrition(nutrition[recipe.id], nutritionSize);
+      const headingSize = nutritionSize + 2;
+      const headingWidth = WIDTH - 100;
+      const headingHeight = wrapPdfText(recipe.title, headingWidth, headingSize, "F2").length * headingSize * 1.34;
+      cursor = fitNutrition(paper, cursor, table, headingHeight, nutritionSize);
       targets.nutrition.set(recipe.id, cursor);
-      cursor = paper.flow(cursor, recipe.title, LEFT, WIDTH - 100, nutritionSize + 2, "F2", GREEN);
+      cursor = paper.flow(cursor, recipe.title, LEFT, headingWidth, headingSize, "F2", GREEN);
       if (back) {
         const heading = targets.nutrition.get(recipe.id)!;
         paper.text(heading, "Recipe / " + back.page, RIGHT, nutritionSize, "F4", GREEN, "right");
         paper.link(heading, back, RIGHT - 94, 94, nutritionSize + 5, "Back to " + recipe.title, "recipe-" + recipe.id);
       }
-      cursor = below(drawNutrition(paper, cursor, nutrition[recipe.id], nutritionSize), 16);
+      cursor = below(drawNutrition(paper, cursor, table, nutritionSize), 16);
     }
   }
 
   for (const page of paper.pages) {
     if (page.pageNumber === 1 && options.includeCover) continue;
     const header = { page: page.pageNumber, y: 759 };
-    paper.text(header, fitLine(options.title, WIDTH - 64, 9, "F5"), LEFT, 9, "F5", MUTED);
-    paper.rule(below(header, 9));
+    if (recipes.length !== 1 || options.title !== recipes[0].title || page.pageNumber !== 1) {
+      const continuedRecipe = continuationTitles.get(page.pageNumber);
+      const label = continuedRecipe ? continuedRecipe + " (continued)" : options.title;
+      paper.text(header, fitLine(label, WIDTH, 9, "F5"), LEFT, 9, "F5", MUTED);
+      paper.rule(below(header, 9));
+    }
+    paper.rule({ ...header, y: 43 });
     paper.text({ ...header, y: 29 }, String(page.pageNumber), RIGHT, 9, "F4", GREEN, "right");
   }
   return { paper, targets };

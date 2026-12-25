@@ -114,6 +114,7 @@ export function normalizeRecipe(sourceRecipe: Recipe): Recipe {
     sourceName: sourceRecipe.sourceName ? sourceRecipe.sourceName.trim() : undefined,
     servings: Math.max(1, sourceRecipe.servings || 4),
     servingsLabel: sourceRecipe.servingsLabel ? sourceRecipe.servingsLabel.trim() : "servings",
+    servingSize: typeof sourceRecipe.servingSize === "string" ? sanitizeText(sourceRecipe.servingSize).trim() || undefined : undefined,
     totalMinutes: derivedTotal,
     ingredientGroups: normalizedIngredientGroups,
     directionGroups: normalizedDirectionGroups,

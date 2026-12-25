@@ -20,7 +20,7 @@ export function generateCookbookMarkdown(
   options: CookbookOptions,
   userIngredients: DictionaryIngredient[] = []
 ): string {
-  const layout = buildCookbookDocumentLayout(recipes, options, userIngredients);
+  const layout = buildCookbookDocumentLayout(recipes, { ...options, nutritionPlacement: "appendix" }, userIngredients);
   const showRatings = Boolean(options.includeRatings);
   const lines: string[] = [];
   lines.push(`# ${options.title}`);
@@ -114,7 +114,7 @@ export function generateCookbookText(
   options: CookbookOptions,
   userIngredients: DictionaryIngredient[] = []
 ): string {
-  const layout = buildCookbookDocumentLayout(recipes, options, userIngredients);
+  const layout = buildCookbookDocumentLayout(recipes, { ...options, nutritionPlacement: "appendix" }, userIngredients);
   const showRatings = Boolean(options.includeRatings);
   const lines: string[] = [];
   lines.push(options.title.toUpperCase());
