@@ -15,7 +15,7 @@ export default defineConfig({
       injectRegister: null,
       manifest: false,
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,pfb,ttf}"],
         globIgnores: ["recipe-photos/**", "social-preview.png"],
         navigateFallback: "index.html",
         runtimeCaching: [

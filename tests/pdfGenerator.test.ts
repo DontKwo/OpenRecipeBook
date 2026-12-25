@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Recipe } from "../src/domain/recipe/types";
 import type { CookbookOptions } from "../src/domain/export/cookbookGenerator";
 import { generateCookbookPdf, sanitizePdfText } from "../src/domain/export/pdfGenerator";
+import { buildCookbookDocumentLayout, type PdfDrawText } from "../src/domain/export/pdfLayout";
 
 function sampleRecipe(id: string, title: string): Recipe {
   return {
@@ -46,11 +47,9 @@ function sampleRecipe(id: string, title: string): Recipe {
 }
 
 describe("Pure PDF Generator", (): void => {
-  it("sanitizes Unicode fractions and temperature glyphs to ASCII", (): void => {
-    const clean = sanitizePdfText("Add 3 ½ cups at 450°F — “warm”");
-    expect(clean).toContain("3 1/2 cups");
-    expect(clean).toContain("450 deg F");
-    expect(clean).toContain('"warm"');
+  it("keeps printable fractions, accents, punctuation and temperatures", (): void => {
+    const text = "Préchauffer à 450°F — add 3 ½ cups";
+    expect(sanitizePdfText(text)).toBe(text);
   });
 
   it("generates valid PDF-1.4 bytes with xref and trailer for single recipe and multi-recipe cookbooks", (): void => {
@@ -76,12 +75,11 @@ describe("Pure PDF Generator", (): void => {
 
     expect(pdfText.startsWith("%PDF-1.4\n")).toBe(true);
     expect(pdfText).toContain("/Type /Catalog");
-    expect(pdfText).toContain("Table of Contents");
+    expect(pdfText).toContain("(Contents) Tj");
     expect(pdfText).toContain("Country Sourdough");
     expect(pdfText).toContain("Garlic Focaccia");
-    expect(pdfText).toContain("3 1/2 cups bread flour");
-    expect(pdfText).toContain("APPENDIX A: NUTRITION FACTS");
-    expect(pdfText).toContain("See Appendix A \\(p.");
+    expect(pdfText).toContain("cups bread flour");
+    expect(pdfText).toContain("(Nutrition appendix) Tj");
     expect(pdfText).toContain("/Subtype /Link");
     expect(pdfText).toContain("xref");
     expect(pdfText.trimEnd().endsWith("%%EOF")).toBe(true);
@@ -114,12 +112,39 @@ describe("Pure PDF Generator", (): void => {
     const twoColText = new TextDecoder("latin1").decode(twoColBytes);
     const oneColText = new TextDecoder("latin1").decode(oneColBytes);
 
-    // 2-col places Directions header at right column (~x=262) instead of left margin (x=48)
-    expect(twoColText).toContain("262.00");
-    expect(oneColText).not.toContain("262.00");
+    const sectionTitles = (options: CookbookOptions): PdfDrawText[] =>
+      buildCookbookDocumentLayout([r1], options).pages.flatMap(({ ops }): PdfDrawText[] =>
+        ops.filter((op): op is PdfDrawText => op.kind === "text" && ["Ingredients", "Directions"].includes(op.text)));
+    const [sideIngredients, sideDirections] = sectionTitles(baseOpts);
+    const [stackIngredients, stackDirections] = sectionTitles({ ...baseOpts, twoColumnLayout: false });
+    expect(sideDirections.x).toBeGreaterThan(sideIngredients.x);
+    expect(sideDirections.y).toBe(sideIngredients.y);
+    expect(stackDirections.x).toBe(stackIngredients.x);
+    expect(stackDirections.y).toBeLessThan(stackIngredients.y);
     expect(twoColText).toContain("/Subtype /Image");
     expect(twoColText).toContain("/Filter /DCTDecode");
-    expect(twoColText).toContain("Rating: 5/5");
-    expect(oneColText).not.toContain("Rating: 5/5");
+    expect(buildCookbookDocumentLayout([r1], baseOpts).pages.some(({ ops }): boolean => ops.some((op): boolean => op.kind === "stars"))).toBe(true);
+    expect(oneColText).not.toContain("/Subtype /Image");
+  });
+
+  it("prints inline nutrition, uses section-specific point sizes, and omits disabled content", (): void => {
+    const recipe = sampleRecipe("r1", "Country Sourdough");
+    const options: CookbookOptions = {
+      title: "Bakery", subtitle: "", author: "",
+      includeCover: false, includeToc: false, includeNotes: true, includeNutrition: true, includePhotos: false,
+      twoColumnLayout: false, pageBreakAfterRecipe: false, fontSize: "compact",
+      nutritionPlacement: "inline",
+      sectionFontSizes: { title: 29, directions: 16, ingredients: 9, notes: 14, nutrition: 12 }
+    };
+    const layout = buildCookbookDocumentLayout([recipe], options);
+    const text = layout.pages.flatMap(({ ops }): PdfDrawText[] => ops.filter((op): op is PdfDrawText => op.kind === "text"));
+    expect(layout.appendixStartPage).toBeNull();
+    for (const [label, size] of [["Country Sourdough", 29], ["Directions", 16], ["Ingredients", 9], ["Cook's notes", 14], ["Calories", 12]] as const) {
+      expect(text.find((op): boolean => op.text === label)?.size).toBe(size);
+    }
+    const bytes = generateCookbookPdf([recipe], { ...options, includeNutrition: false, includeNotes: false });
+    const saved = new TextDecoder().decode(bytes);
+    expect(saved).not.toContain("220 kcal");
+    expect(saved).not.toContain("Cool 1 hour");
   });
 });

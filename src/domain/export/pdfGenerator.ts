@@ -1,6 +1,10 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
 import { CANVAS_WHITE } from "../../styles/palette";
 import { resolvePhotoUrl } from "../recipe/photoPipeline";
+import { getNativeApi } from "../storage/storageBridge";
+import { Font } from "@pdf-lib/standard-fonts";
+import { escapePdfLiteral, getPdfFontWidths, measurePdfText, PDF_FONTS } from "./pdfFonts";
+import type { PdfFontProgram } from "./pdfFontAssets";
 import {
   buildCookbookDocumentLayout,
   PDF_PAGE_HEIGHT,
@@ -9,20 +13,11 @@ import {
   type CookbookDocumentLayout,
   type CookbookLayoutOptions,
   type EmbeddedPdfImage,
-  type PdfDrawOp,
-  type PdfFontKey
+  type PdfDrawOp
 } from "./pdfLayout";
+import type { PdfFontKey } from "./pdfLayoutTypes";
 
 export { sanitizePdfText };
-
-function escapePdfLiteral(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
-
-function estimateTextWidthPt(text: string, size: number, font: PdfFontKey): number {
-  const coeff = font === "F2" ? 0.49 : font === "F4" ? 0.52 : font === "F5" ? 0.47 : 0.44;
-  return text.length * size * coeff;
-}
 
 function drawStarPolygon(cx: number, cy: number, outerR: number, filled: boolean): string[] {
   const innerR = outerR * 0.42;
@@ -73,7 +68,7 @@ function renderDrawOp(op: PdfDrawOp, imageAliasMap: Map<string, string>): string
     const clean = sanitizePdfText(op.text);
     if (!clean) return [];
     let x = op.x;
-    const estWidth = estimateTextWidthPt(clean, op.size, op.font);
+    const estWidth = measurePdfText(clean, op.size, op.font);
     if (op.align === "center") {
       x -= estWidth / 2;
     } else if (op.align === "right") {
@@ -83,7 +78,7 @@ function renderDrawOp(op: PdfDrawOp, imageAliasMap: Map<string, string>): string
       "BT",
       `/${op.font} ${op.size.toFixed(2)} Tf`,
       `${op.rgb} rg`,
-      `1 0 0 1 ${Math.max(18, x).toFixed(2)} ${op.y.toFixed(2)} Tm`,
+      `1 0 0 1 ${x.toFixed(2)} ${op.y.toFixed(2)} Tm`,
       `(${escapePdfLiteral(clean)}) Tj`,
       "ET"
     ];
@@ -126,75 +121,119 @@ function concatBinaryParts(parts: Array<string | Uint8Array>, encoder: TextEncod
   return combined;
 }
 
-/** Loads recipe cover photos into JPEG byte payloads in DOM environments. */
+type PdfPhoto = Omit<EmbeddedPdfImage, "recipeId">;
+export type PdfPhotoCache = Map<string, Promise<PdfPhoto | undefined>>;
+
+async function readPhoto(url: string): Promise<Blob | undefined> { // noqa: 125
+  try {
+    const response = await fetch(url, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(8000)
+    });
+    if (response.ok) return await response.blob();
+  } catch {
+    // Desktop and Android can retrieve public photos when the site disables CORS.
+  }
+  const response = await getNativeApi()?.fetchImage?.(url);
+  if (!response?.ok || !response.base64Data || !response.mimeType) return undefined;
+  const bytes = Uint8Array.from(atob(response.base64Data), (char: string): number => char.charCodeAt(0));
+  return new Blob([bytes], { type: response.mimeType });
+}
+
+async function encodePhoto(url: string): Promise<PdfPhoto | undefined> {
+  try {
+    const blob = await readPhoto(url);
+    if (!blob) return undefined;
+    const image = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    try {
+      const scale = Math.min(1, 1500 / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return undefined;
+      ctx.fillStyle = CANVAS_WHITE;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const jpeg = await new Promise<Blob | null>((resolve): void => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      if (!jpeg) return undefined;
+      return { jpegBytes: new Uint8Array(await jpeg.arrayBuffer()), width: canvas.width, height: canvas.height };
+    } finally {
+      image.close();
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 export async function loadEmbeddedPdfImages(
   recipes: Recipe[],
-  includePhotos: boolean
+  includePhotos: boolean,
+  cache: PdfPhotoCache = new Map()
 ): Promise<Record<string, EmbeddedPdfImage>> {
-  const out: Record<string, EmbeddedPdfImage> = {};
-  if (!includePhotos || typeof document === "undefined" || typeof Image === "undefined") {
-    return out;
-  }
-
-  await Promise.all(
-    recipes.map(async (recipe: Recipe): Promise<void> => {
-      const url = resolvePhotoUrl(recipe.photoIds?.[0]);
-      if (!url) return;
-      try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject): void => {
-          const el = new Image();
-          if (/^https?:\/\//i.test(url)) {
-            el.crossOrigin = "anonymous";
-            el.referrerPolicy = "no-referrer";
-          }
-          el.onload = (): void => resolve(el);
-          el.onerror = (): void => reject(new Error("Image load failed"));
-          el.src = url;
-        });
-
-        const w = Math.min(900, img.naturalWidth || 640);
-        const aspect = img.naturalHeight > 0 && img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.66;
-        const h = Math.max(1, Math.round(w * aspect));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.fillStyle = CANVAS_WHITE;
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-        const base64 = dataUrl.split(",")[1];
-        if (!base64) return;
-        const bin = atob(base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i += 1) {
-          bytes[i] = bin.charCodeAt(i);
-        }
-        out[recipe.id] = { recipeId: recipe.id, jpegBytes: bytes, width: w, height: h, previewSrc: url };
-      } catch {
-        // Cross-origin blocked external photos remain available in HTML preview without blocking PDF generation
+  const images: Record<string, EmbeddedPdfImage> = Object.create(null);
+  if (!includePhotos || typeof document === "undefined") return images;
+  await Promise.all(recipes.map(async (recipe: Recipe): Promise<void> => {
+    for (const photoId of recipe.photoIds || []) {
+      const url = resolvePhotoUrl(photoId);
+      if (!url) continue;
+      let pending = cache.get(url);
+      if (!pending) {
+        pending = encodePhoto(url);
+        cache.set(url, pending);
       }
-    })
-  );
-  return out;
+      const photo = await pending;
+      if (photo) {
+        images[recipe.id] = { ...photo, recipeId: recipe.id };
+        return;
+      }
+      if (cache.get(url) === pending) cache.delete(url);
+    }
+  }));
+  return images;
 }
 
 /** Emits a binary PDF-1.4 cookbook matching preview layout, columns, images, and clickable Appendix links. */
 export function generateCookbookPdfFromLayout(
   layout: CookbookDocumentLayout,
-  embeddedImages: Record<string, EmbeddedPdfImage> = {}
+  embeddedImages: Record<string, EmbeddedPdfImage> = {},
+  fonts?: Record<PdfFontKey, PdfFontProgram>
 ): Uint8Array {
   const encoder = new TextEncoder();
   const objectBodies: Array<string | Uint8Array> = [];
-  // Obj 1: Catalog, Obj 2: Pages, Obj 3..7: Type1 Serif & Sans Fonts
+  // The page resources reference font dictionaries at objects 3 through 7.
   objectBodies.push("<< /Type /Catalog /Pages 2 0 R >>");
-  objectBodies.push(""); // Placeholder updated once page IDs are allocated
-  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
-  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
-  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic /Encoding /WinAnsiEncoding >>");
-  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  objectBodies.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  objectBodies.push("", "", "", "", "", "");
+  for (const [index, [key, font]] of (Object.entries(PDF_FONTS) as Array<[PdfFontKey, typeof PDF_FONTS[PdfFontKey]]>).entries()) {
+    const program = fonts?.[key];
+    if (!program) {
+      objectBodies[index + 2] = `<< /Type /Font /Subtype /Type1 /BaseFont /${font} /Encoding /WinAnsiEncoding >>`;
+      continue;
+    }
+    const serif = program.format === "cff";
+    const subtype = serif ? "Type1" : "TrueType";
+    const { name } = program;
+    const metrics = Font.load(font);
+    const streamId = objectBodies.length + 1;
+    const fontStreamInfo = serif ? "/Subtype /Type1C" : `/Length1 ${program.length}`;
+    objectBodies.push(concatBinaryParts([
+      `<< /Length ${program.compressed.length} ${fontStreamInfo} /Filter /FlateDecode >>\nstream\n`,
+      program.compressed,
+      "\nendstream"
+    ], encoder));
+    const descriptorId = objectBodies.length + 1;
+    const flags = 32 + (serif ? 2 : 0) + (metrics.ItalicAngle !== 0 ? 64 : 0);
+    objectBodies.push(
+      `<< /Type /FontDescriptor /FontName /${name} /Flags ${flags} /FontBBox [${metrics.FontBBox.join(" ")}] ` +
+      `/ItalicAngle ${metrics.ItalicAngle} /Ascent ${metrics.Ascender} /Descent ${metrics.Descender} /CapHeight ${metrics.CapHeight} ` +
+      `/StemV ${metrics.StdVW} /${serif ? "FontFile3" : "FontFile2"} ${streamId} 0 R >>`
+    );
+    objectBodies[index + 2] = `<< /Type /Font /Subtype /${subtype} /BaseFont /${name} /Encoding /WinAnsiEncoding ` +
+      `/FirstChar 32 /LastChar 255 /Widths [${getPdfFontWidths(key).join(" ")}] /FontDescriptor ${descriptorId} 0 R >>`;
+  }
 
   const imageObjMap = new Map<string, { objId: number; alias: string }>();
   const imageAliasMap = new Map<string, string>();
@@ -295,12 +334,17 @@ export function generateCookbookPdf(
 export async function generateCookbookPdfAsync(
   recipes: Recipe[],
   options: CookbookLayoutOptions,
-  userIngredients: DictionaryIngredient[] = []
-): Promise<{ bytes: Uint8Array; layout: CookbookDocumentLayout }> {
-  const images = await loadEmbeddedPdfImages(recipes, options.includePhotos);
+  userIngredients: DictionaryIngredient[] = [],
+  photoCache?: PdfPhotoCache
+): Promise<{ bytes: Uint8Array; layout: CookbookDocumentLayout; missingPhotos: number }> {
+  const [images, fonts] = await Promise.all([
+    loadEmbeddedPdfImages(recipes, options.includePhotos, photoCache),
+    import("./pdfFontAssets").then(({ loadPdfFontPrograms }): Promise<Record<PdfFontKey, PdfFontProgram>> => loadPdfFontPrograms())
+  ]);
   const layout = buildCookbookDocumentLayout(recipes, options, userIngredients, images);
   return {
-    bytes: generateCookbookPdfFromLayout(layout, images),
-    layout
+    bytes: generateCookbookPdfFromLayout(layout, images, fonts),
+    layout,
+    missingPhotos: options.includePhotos ? recipes.filter((recipe): boolean => Boolean(recipe.photoIds.length) && !images[recipe.id]).length : 0
   };
 }

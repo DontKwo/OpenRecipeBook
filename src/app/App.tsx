@@ -178,8 +178,8 @@ function AppContent(): ReactElement {
             collections={ctrl.collections}
             userIngredients={ctrl.userIngredients}
             onSave={async (savedRecipe: Recipe): Promise<void> => {
-              ctrl.setSharedImportUrl(undefined);
               await ctrl.handleSaveRecipe(savedRecipe);
+              ctrl.setSharedImportUrl(undefined);
             }}
             onCancel={(): void => {
               ctrl.setSharedImportUrl(undefined);

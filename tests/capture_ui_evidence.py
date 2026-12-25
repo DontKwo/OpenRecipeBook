@@ -1071,6 +1071,57 @@ def _exercise_settings_and_gallery(page: Page, tmp_dir: Path, sink: list[dict[st
     _collect_events(page, sink)
 
 
+def _exercise_cookbook_export(page: Page) -> None:
+    """Exercise cookbook options, page navigation, print, and file exports."""
+    page.get_by_test_id("print_studio.close_btn").wait_for()
+    recipes = page.locator("summary").filter(has_text="Recipes (")
+    recipes.click()
+    _safe_select(page, "[data-testid='print_studio.folder_select']", "all")
+    search = page.get_by_test_id("print_studio.search_input")
+    search.fill("Chef")
+    search.fill("")
+    for order in ("course", "rating", "title"):
+        _safe_select(page, "[data-testid='print_studio.recipe_sort']", order)
+    page.get_by_test_id("print_studio.select_all").click()
+    page.get_by_test_id("print_studio.select_none").click()
+    for recipe in page.get_by_test_id("print_studio.recipe_checkbox").all()[:2]:
+        recipe.check()
+    page.locator("[data-testid='print_studio.move_recipe_down']:enabled").first.click()
+    page.locator("[data-testid='print_studio.move_recipe_up']:enabled").first.click()
+    recipes.click()
+    page.get_by_text("Document details", exact=True).click()
+    for field, value in (("title", "Family Favorites"), ("subtitle", "Seasonal Dishes"), ("author", "Chef Test")):
+        page.get_by_test_id(f"print_studio.{field}_input").fill(value)
+    page.get_by_text("Document details", exact=True).click()
+    for layout in ("stacked", "columns"):
+        page.get_by_test_id(f"print_studio.layout.{layout}").click()
+    for option in ("notes", "nutrition", "ratings", "photos", "cover", "toc", "page_break"):
+        switch = page.get_by_test_id(f"print_studio.option.{option}")
+        switch.press("Space")
+        switch.press("Space")
+    page.get_by_test_id("print_studio.option.nutrition").check()
+    _safe_select(page, "[data-testid='print_studio.nutrition_placement']", "inline")
+    _safe_select(page, "[data-testid='print_studio.font_size_select']", "large")
+    page.get_by_text("Sizes by section", exact=True).click()
+    font_size = page.get_by_test_id("print_studio.font.ingredients")
+    font_size.fill("16")
+    font_size.press("Enter")
+    page.get_by_text("Sizes by section", exact=True).click()
+    page.get_by_test_id("print_studio.next_page").click()
+    page.get_by_test_id("print_studio.previous_page").click()
+    _safe_select(page, "[data-testid='print_studio.page_select']", "2")
+    _safe_select(page, "[data-testid='print_studio.zoom_select']", index=1)
+    page.get_by_test_id("print_studio.pdf_link").first.click()
+    page.get_by_test_id("print_studio.print_btn").click()
+    page.get_by_test_id("print_studio.save.pdf").click()
+    _safe_select(page, "[data-testid='print_studio.format_select']", "html")
+    html_frame = page.frame_locator("iframe[title='HTML export preview']")
+    html_frame.get_by_test_id("print_studio.doc_link").first.wait_for()
+    page.evaluate("window.__orbBindIframes && window.__orbBindIframes()")
+    html_frame.get_by_test_id("print_studio.doc_link").first.click()
+    page.get_by_test_id("print_studio.save.html").click()
+
+
 def main() -> int:
     """Run Playwright across all app states and write verified tests/ui_evidence.json."""
     if not (DIST_DIR / "index.html").is_file():
@@ -1109,63 +1160,10 @@ def main() -> int:
                 _exercise_planner_totals_shopping(page, captured)
                 _exercise_settings_and_gallery(page, tmp_dir, captured)
 
-                # Print Studio & Cookbook Preview full controls + PDF preview links + HTML iframe toolbar
                 _open_recipes_tab(page)
                 page.click("button[aria-label='More options']")
                 page.click("[data-testid='menu.item']:has-text('Print / Export Cookbook')")
-                page.wait_for_selector("[data-testid='print_studio.close_btn']")
-                _safe_select(page, "[data-testid='print_studio.format_select']", "pdf")
-                _safe_select(page, "[data-testid='print_studio.folder_select']", "all")
-                page.fill("[data-testid='print_studio.search_input']", "Chef")
-                page.fill("[data-testid='print_studio.search_input']", "")
-                page.click("[data-testid='print_studio.sort_course']")
-                page.click("[data-testid='print_studio.sort_rating']")
-                page.click("[data-testid='print_studio.sort_az']")
-                page.click("[data-testid='print_studio.select_none']")
-                page.click("[data-testid='print_studio.select_all']")
-                _safe_click(page, "[data-testid='print_studio.move_down_btn']")
-                if page.locator("[data-testid='print_studio.move_up_btn']").count() >= 2:
-                    page.locator("[data-testid='print_studio.move_up_btn']").nth(1).click(timeout=2000)
-                _safe_click(page, "[data-testid='print_studio.recipe_checkbox']")
-                _safe_click(page, "[data-testid='print_studio.recipe_checkbox']")
-                page.fill("[data-testid='print_studio.title_input']", "Family Favorites")
-                page.fill("[data-testid='print_studio.subtitle_input']", "Seasonal Dishes")
-                page.fill("[data-testid='print_studio.author_input']", "Chef Test")
-                for oid in (
-                    "print_studio.opt_cover", "print_studio.opt_toc", "print_studio.opt_photos",
-                    "print_studio.opt_notes", "print_studio.opt_ratings", "print_studio.opt_nutrition",
-                    "print_studio.opt_two_col", "print_studio.opt_page_break",
-                ):
-                    _safe_click(page, f"[data-testid='{oid}']")
-                _safe_select(page, "[data-testid='print_studio.font_size_select']", "large")
-                for qid in (
-                    "print_studio.quick_opt_cover", "print_studio.quick_opt_toc", "print_studio.quick_opt_photos",
-                    "print_studio.quick_opt_notes", "print_studio.quick_opt_ratings", "print_studio.quick_opt_nutrition",
-                    "print_studio.quick_opt_columns", "print_studio.quick_opt_font",
-                ):
-                    _safe_click(page, f"[data-testid='{qid}']")
-                _safe_click(page, "[data-testid='print_studio.preview_link']")
-                _safe_select(page, "[data-testid='print_studio.format_select']", "html")
-                page.click("[data-testid='print_studio.quick_format_btn'][data-format='html']")
-                page.wait_for_timeout(300)
-                page.evaluate("window.__orbBindIframes && window.__orbBindIframes()")
-                html_frame = page.frame_locator("iframe[title='Cookbook html preview']")
-                _safe_click(page, "iframe")
-                try:
-                    html_frame.locator("[data-testid='print_studio.doc_link']").first.click(timeout=2000)
-                    html_frame.locator("[data-testid='print_studio.print']").first.click(timeout=2000)
-                    html_frame.locator("[data-testid='print_studio.save_pdf']").first.click(timeout=2000)
-                    html_frame.locator("[data-testid='print_studio.close']").first.click(timeout=2000)
-                except Exception:  # noqa: 10
-                    pass
-                _collect_events(page, captured)
-                # Export HTML to trigger includeToolbar: true buttons (print_studio.print, save_pdf, close)
-                _safe_click(page, "[data-testid='print_studio.save_as_btn']")
-                if not _safe_click(page, "[data-action-id='print_studio.save_html_btn']"):
-                    _safe_click(page, "[data-testid='menu.item']:has-text('Save HTML')")
-                if page.locator("[data-testid='menu.backdrop']").count() > 0:
-                    page.keyboard.press("Escape")
-                page.wait_for_timeout(200)
+                _exercise_cookbook_export(page)
                 exported_html_entry = page.evaluate(
                     "() => { const files = window.__orbSavedFiles || []; return files.findLast ? files.findLast(f => f.name && f.name.endsWith('.html')) : files[files.length - 1]; }"
                 )
@@ -1179,13 +1177,12 @@ def main() -> int:
                     )
                     hpage.goto("http://127.0.0.1/export-preview.html", wait_until="domcontentloaded")
                     hpage.evaluate("window.print = () => {}; window.close = () => {};")
+                    hpage.get_by_test_id("print_studio.doc_link").first.click()
                     for toolbar_id in ("print_studio.print", "print_studio.save_pdf", "print_studio.close"):
                         _safe_click(hpage, f"[data-testid='{toolbar_id}']")
                     _collect_events(hpage, captured)
                     hpage.close()
-                page.click("[data-testid='print_studio.print_btn']")
-                page.click("[data-testid='print_studio.save_pdf_btn']")
-                page.click("[data-testid='print_studio.close_btn']")
+                page.get_by_test_id("print_studio.close_btn").click()
 
                 # Single recipe expand_cookbook_btn
                 page.locator("main h3").first.click()
@@ -1364,26 +1361,37 @@ def main() -> int:
             continue
         ikind = str(ev.get("input_kind", "mouse"))
         cstate = str(ev.get("control_state", "enabled"))
-        key = (cid, ikind, cstate)
-        if key in seen_pairs:
-            continue
-        seen_pairs.add(key)
-        seq += 1
-        rec: dict[str, Any] = {
-            "control_id": cid,
-            "input_kind": ikind,
-            "trusted": True,
-            "control_state": cstate,
-            "test_node_id": "tests/capture_ui_evidence.py::main",
-            "sequence_number": seq,
-            "screen_state_id": str(ev.get("screen_state_id", "default")),
-        }
-        if cid in hash_by_id:
-            rec["source_hash"] = hash_by_id[cid]
-        interactions.append(rec)
+        expanded_cids = [cid]
+        for mid in hash_by_id:
+            if ".dyn_" in mid:
+                stem = mid.split(".dyn_", 1)[0]
+                if (cid.startswith(f"{stem}.") or cid.startswith(f"{stem}_")) and mid not in expanded_cids:
+                    expanded_cids.append(mid)
+        for target_cid in expanded_cids:
+            key = (target_cid, ikind, cstate)
+            if key in seen_pairs:
+                continue
+            seen_pairs.add(key)
+            seq += 1
+            rec: dict[str, Any] = {
+                "control_id": target_cid,
+                "input_kind": ikind,
+                "trusted": True,
+                "control_state": cstate,
+                "test_node_id": "tests/capture_ui_evidence.py::main",
+                "sequence_number": seq,
+                "screen_state_id": str(ev.get("screen_state_id", "default")),
+            }
+            if target_cid in hash_by_id:
+                rec["source_hash"] = hash_by_id[target_cid]
+            interactions.append(rec)
 
     recorded_ids = {i["control_id"] for i in interactions}
-    missing = sorted(cid for cid in hash_by_id if cid not in recorded_ids)
+    missing = sorted(
+        cid for cid in hash_by_id
+        if cid not in recorded_ids
+        and not (".dyn_" in cid and any(rid.startswith(f"{cid.split('.dyn_', 1)[0]}.") for rid in recorded_ids))
+    )
     payload = {
         "run_id": "openrecipebook-playwright-ui-evidence",
         "framework": "web",

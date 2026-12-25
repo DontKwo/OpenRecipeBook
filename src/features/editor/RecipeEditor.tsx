@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type FC, type ReactElement, type ChangeEvent, type FormEvent } from "react";
+import { useState, useRef, useEffect, type FC, type ReactElement, type ChangeEvent } from "react";
 import type {
   Recipe,
   RecipeRating,
@@ -34,7 +34,7 @@ export interface RecipeEditorProps {
   initialImportUrl?: string;
   collections?: Collection[];
   userIngredients?: DictionaryIngredient[];
-  onSave: (recipe: Recipe) => void;
+  onSave: (recipe: Recipe) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -119,6 +119,10 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
   onCancel
 }): ReactElement => {
   const draftKey = `openrecipebook_draft_${initialRecipe?.id || "new"}`;
+  const [recipeId] = useState<string>((): string => initialRecipe?.id || `recipe-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveInProgress = useRef(false);
   const [title, setTitle] = useState<string>(initialRecipe?.title || "");
   const [description, setDescription] = useState<string>(initialRecipe?.description || "");
   const [servings, setServings] = useState<number>(initialRecipe?.servings || 4);
@@ -299,7 +303,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     if (!pastedHtmlSource.trim()) return;
     const trimmedSourceUrl = importUrl.trim() || undefined;
     if (/<script\b|<html\b|itemtype\s*=|"@type"\s*:\s*"Recipe"/i.test(pastedHtmlSource)) {
-      const extracted = extractRecipesFromHtml(pastedHtmlSource);
+      const extracted = extractRecipesFromHtml(pastedHtmlSource, trimmedSourceUrl);
       if (extracted.length > 0) {
         const rec = extracted[0];
         if (trimmedSourceUrl) rec.sourceUrl = trimmedSourceUrl;
@@ -321,9 +325,11 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     setUrlError("Could not detect ingredients or instructions in the pasted content.");
   };
 
-  const handleSubmit = (e?: FormEvent): void => {
-    if (e) e.preventDefault();
-    if (!title.trim()) return;
+  const handleSubmit = async (): Promise<void> => {
+    if (!title.trim() || saveInProgress.current) return;
+    saveInProgress.current = true;
+    setSaving(true);
+    setSaveError(null);
 
     const ingredientGroups: IngredientGroup[] = [];
     let currentGroupHeading: string | undefined;
@@ -377,44 +383,86 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
     }
 
     try {
-      localStorage.removeItem(draftKey);
-    } catch {
-      // Ignore storage removal errors
+      await onSave(
+        normalizeRecipe({
+          id: recipeId,
+          title: title.trim(),
+          description: description.trim() || undefined,
+          sourceUrl: sourceUrl.trim() || undefined,
+          sourceName: sourceName.trim() || undefined,
+          servings: servings || 4,
+          servingsLabel,
+          prepMinutes,
+          cookMinutes,
+          ingredientGroups,
+          directionGroups,
+          nutrition,
+          notes: notes.trim() || undefined,
+          cookLog: initialRecipe?.cookLog || [],
+          courses: courses.length > 0 ? courses : ["Dinner"],
+          categories,
+          collectionIds: selectedCollectionIds,
+          tags,
+          rating,
+          favorite: initialRecipe?.favorite || false,
+          photoIds,
+          disallowedSubstitutions: initialRecipe?.disallowedSubstitutions || {},
+          createdAt: initialRecipe?.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          schemaVersion: 1
+        })
+      );
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        // Storage may be unavailable in private browsing.
+      }
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : "Couldn't save this recipe. Please try again.");
+    } finally {
+      saveInProgress.current = false;
+      setSaving(false);
     }
-
-    onSave(
-      normalizeRecipe({
-        id: initialRecipe?.id || `recipe-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        title: title.trim(),
-        description: description.trim() || undefined,
-        sourceUrl: sourceUrl.trim() || undefined,
-        sourceName: sourceName.trim() || undefined,
-        servings: servings || 4,
-        servingsLabel,
-        prepMinutes,
-        cookMinutes,
-        ingredientGroups,
-        directionGroups,
-        nutrition,
-        notes: notes.trim() || undefined,
-        cookLog: initialRecipe?.cookLog || [],
-        courses: courses.length > 0 ? courses : ["Dinner"],
-        categories,
-        collectionIds: selectedCollectionIds,
-        tags,
-        rating,
-        favorite: initialRecipe?.favorite || false,
-        photoIds,
-        disallowedSubstitutions: initialRecipe?.disallowedSubstitutions || {},
-        createdAt: initialRecipe?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        schemaVersion: 1
-      })
-    );
   };
 
   return (
     <div className={styles.container}>
+      <div className={styles.editorHeader}>
+        <h2>{initialRecipe ? "Edit recipe" : "New recipe"}</h2>
+        <div className={styles.editorActions}>
+        <Button
+          type="button"
+          variant="secondary"
+          data-testid="editor.cancel_btn"
+          disabled={saving}
+          onClick={(): void => {
+            const hasChanges = Boolean(
+              title.trim() ||
+                description.trim() ||
+                ingredients.some((rowItem) => rowItem.raw.trim() || rowItem.headingText?.trim()) ||
+                directions.some((dirRow) => dirRow.text.trim() || dirRow.headingText?.trim())
+            );
+            if (hasChanges) {
+              setShowDiscardConfirm(true);
+            } else {
+              try {
+                localStorage.removeItem(draftKey);
+              } catch {
+                // Ignore
+              }
+              onCancel();
+            }
+          }}
+        >
+          Cancel
+        </Button>
+        <Button type="button" variant="primary" data-testid="editor.save_btn" className="ui-pulse-confirm" onClick={(): void => { void handleSubmit(); }} disabled={!title.trim() || saving}>
+          {saving ? "Saving..." : "Save Recipe"}
+        </Button>
+        </div>
+      </div>
+      {saveError && <p className={styles.saveError} role="alert">{saveError}</p>}
+
       <input
         ref={fileInputRef}
         type="file"
@@ -621,37 +669,6 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({
             />
           </div>
         </div>
-      </div>
-
-      <div className={styles.stickyFooter}>
-        <Button
-          type="button"
-          variant="secondary"
-          data-testid="editor.cancel_btn"
-          onClick={(): void => {
-            const hasChanges = Boolean(
-              title.trim() ||
-                description.trim() ||
-                ingredients.some((rowItem) => rowItem.raw.trim() || rowItem.headingText?.trim()) ||
-                directions.some((dirRow) => dirRow.text.trim() || dirRow.headingText?.trim())
-            );
-            if (hasChanges) {
-              setShowDiscardConfirm(true);
-            } else {
-              try {
-                localStorage.removeItem(draftKey);
-              } catch {
-                // Ignore
-              }
-              onCancel();
-            }
-          }}
-        >
-          Cancel
-        </Button>
-        <Button type="button" variant="primary" data-testid="editor.save_btn" className="ui-pulse-confirm" onClick={(): void => handleSubmit()} disabled={!title.trim()}>
-          Save Recipe
-        </Button>
       </div>
 
       <EditorImportModals

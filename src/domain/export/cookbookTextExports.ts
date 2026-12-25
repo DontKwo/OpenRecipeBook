@@ -230,40 +230,37 @@ export async function printHtmlDocument(title: string, html: string): Promise<Pr
     iframe.style.border = "0";
     iframe.setAttribute("aria-hidden", "true");
 
-    let settled = false;
+    let printTimeout: ReturnType<typeof setTimeout> | undefined;
     const cleanup = (): void => {
-      setTimeout((): void => {
-        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      }, 1000);
+      clearTimeout(printTimeout);
+      iframe.remove();
     };
-
-    const finish = (result: PrintDocumentResult): void => {
-      if (settled) return;
-      settled = true;
+    const rejectPrint = (error: string): void => {
       cleanup();
-      resolve(result);
+      resolve({ ok: false, method: "iframe", error });
     };
+    const loadTimeout = setTimeout((): void => rejectPrint("The print document did not finish loading."), 15000);
 
     iframe.onload = (): void => {
+      clearTimeout(loadTimeout);
+      iframe.onload = null;
+      const frameWin = iframe.contentWindow;
+      if (!frameWin) {
+        rejectPrint("The print document could not be opened.");
+        return;
+      }
       try {
-        const frameWin = iframe.contentWindow;
-        if (frameWin) {
-          frameWin.focus();
-          frameWin.print();
-          finish({ ok: true, method: "iframe" });
-        } else {
-          window.print();
-          finish({ ok: true, method: "iframe" });
-        }
+        frameWin.addEventListener("afterprint", cleanup, { once: true });
+        frameWin.focus();
+        printTimeout = setTimeout(cleanup, 60000);
+        frameWin.print();
+        resolve({ ok: true, method: "iframe" });
       } catch (err: unknown) {
-        finish({ ok: false, method: "iframe", error: err instanceof Error ? err.message : String(err) });
+        rejectPrint(err instanceof Error ? err.message : String(err));
       }
     };
 
     iframe.srcdoc = html;
     document.body.appendChild(iframe);
-    setTimeout((): void => {
-      finish({ ok: true, method: "iframe" });
-    }, 1500);
   });
 }

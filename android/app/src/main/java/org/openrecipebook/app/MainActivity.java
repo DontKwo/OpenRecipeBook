@@ -32,14 +32,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
@@ -521,6 +521,7 @@ public class MainActivity extends AppCompatActivity {
             "    isDesktop: false," +
             "    isElectron: false," +
             "    fetchPage: function(url) { return callBridge('fetchUrl', [url]); }," +
+            "    fetchImage: function(url) { return callBridgeAsync('fetchImageAsync', [url]); }," +
             "    getStorageInfo: function() { return callBridge('getStorageInfo', []); }," +
             "    openStorageFolder: function() { return callBridge('openStorageFolder', []); }," +
             "    getLocationHistory: function() { return callBridge('getLocationHistory', []); }," +
@@ -1326,6 +1327,47 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String fetchUrl(String targetUrl) {
+            return fetchPublicResource(targetUrl, false);
+        }
+
+        @JavascriptInterface
+        public void fetchImageAsync(String requestId, String targetUrl) {
+            new Thread(() -> {
+                String response = fetchPublicResource(targetUrl, true);
+                if (context instanceof MainActivity) {
+                    try {
+                        ((MainActivity) context).resolveNativeJson(requestId, new JSONObject(response));
+                    } catch (Exception error) {
+                        ((MainActivity) context).resolveNativeJson(requestId, buildErrorJson("Unable to read photo response"));
+                    }
+                }
+            }).start();
+        }
+
+        private static String readHttpLine(InputStream input) throws Exception {
+            ByteArrayOutputStream line = new ByteArrayOutputStream();
+            int next;
+            while ((next = input.read()) != -1 && next != '\n') {
+                if (line.size() >= 8192) throw new IOException("HTTP header line too long");
+                if (next != '\r') line.write(next);
+            }
+            return next == -1 && line.size() == 0 ? null : line.toString("UTF-8");
+        }
+
+        private static boolean isPublicFetchAddress(InetAddress address) {
+            if (address.isLoopbackAddress() || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress() || address.isAnyLocalAddress() || address.isMulticastAddress()) {
+                return false;
+            }
+            byte[] bytes = address.getAddress();
+            int first = bytes[0] & 0xff;
+            int second = bytes[1] & 0xff;
+            if (bytes.length == 16) return (first & 0xfe) != 0xfc;
+            return first != 0 && first < 240 && !(first == 100 && (second & 0xc0) == 64)
+                && !(first == 198 && (second == 18 || second == 19));
+        }
+
+        private String fetchPublicResource(String targetUrl, boolean image) {
             try {
                 String currentUrl = targetUrl;
                 int status = 0;
@@ -1333,6 +1375,7 @@ public class MainActivity extends AppCompatActivity {
 
                 for (int hop = 0; hop < 6; hop++) {
                     URL url = new URL(currentUrl);
+                    url.toURI();
                     String protocol = url.getProtocol();
                     boolean isHttps = "https".equalsIgnoreCase(protocol);
                     boolean isHttp = "http".equalsIgnoreCase(protocol);
@@ -1356,13 +1399,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     InetAddress pinnedAddress = null;
                     for (InetAddress candidate : resolvedAll) {
-                        if (
-                            candidate.isLoopbackAddress() ||
-                            candidate.isLinkLocalAddress() ||
-                            candidate.isSiteLocalAddress() ||
-                            candidate.isAnyLocalAddress() ||
-                            candidate.isMulticastAddress()
-                        ) {
+                        if (!isPublicFetchAddress(candidate)) {
                             return buildErrorResponse("Blocked private or local address");
                         }
                         if (pinnedAddress == null) {
@@ -1375,54 +1412,78 @@ public class MainActivity extends AppCompatActivity {
                         pathAndQuery = pathAndQuery + "?" + url.getQuery();
                     }
 
-                    try (
-                        java.net.Socket rawSock = new java.net.Socket(pinnedAddress, port);
-                        java.net.Socket socket = isHttps
-                            ? ((javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault()).createSocket(rawSock, host, port, true)
-                            : rawSock
-                    ) {
-                        socket.setSoTimeout(15000);
-                        StringBuilder req = new StringBuilder();
-                        req.append("GET ").append(pathAndQuery).append(" HTTP/1.0\r\n");
-                        req.append("Host: ").append(url.getAuthority()).append("\r\n");
-                        req.append("User-Agent: Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36\r\n");
-                        req.append("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n");
-                        req.append("Accept-Encoding: identity\r\n");
-                        req.append("Connection: close\r\n\r\n");
-                        OutputStream os = socket.getOutputStream();
-                        os.write(req.toString().getBytes(StandardCharsets.UTF_8));
-                        os.flush();
+                    try (java.net.Socket rawSock = new java.net.Socket()) {
+                        rawSock.connect(new java.net.InetSocketAddress(pinnedAddress, port), 8000);
+                        try (
+                            java.net.Socket socket = isHttps
+                                ? ((javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault()).createSocket(rawSock, host, port, true)
+                                : rawSock
+                        ) {
+                            socket.setSoTimeout(10000);
+                            if (socket instanceof javax.net.ssl.SSLSocket) {
+                                javax.net.ssl.SSLSocket tls = (javax.net.ssl.SSLSocket) socket;
+                                javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
+                                parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                                tls.setSSLParameters(parameters);
+                            }
+                            StringBuilder req = new StringBuilder();
+                            req.append("GET ").append(pathAndQuery).append(" HTTP/1.0\r\n");
+                            req.append("Host: ").append(url.getAuthority()).append("\r\n");
+                            req.append("User-Agent: Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36\r\n");
+                            req.append(image ? "Accept: image/webp,image/png,image/jpeg,image/gif\r\n"
+                                : "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n");
+                            req.append("Accept-Encoding: identity\r\n");
+                            req.append("Connection: close\r\n\r\n");
+                            OutputStream os = socket.getOutputStream();
+                            os.write(req.toString().getBytes(StandardCharsets.UTF_8));
+                            os.flush();
 
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                        String statusLine = reader.readLine();
-                        if (statusLine == null) {
-                            return buildErrorResponse("Empty HTTP response");
-                        }
-                        String[] statusParts = statusLine.split(" ");
-                        status = statusParts.length >= 2 ? Integer.parseInt(statusParts[1]) : 0;
-                        String redirectLocation = null;
-                        String headerLine;
-                        while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
-                            int colonIdx = headerLine.indexOf(':');
-                            if (colonIdx > 0 && "location".equalsIgnoreCase(headerLine.substring(0, colonIdx).trim())) {
-                                redirectLocation = headerLine.substring(colonIdx + 1).trim();
+                            InputStream reader = new BufferedInputStream(socket.getInputStream());
+                            String statusLine = readHttpLine(reader);
+                            if (statusLine == null) {
+                                return buildErrorResponse("Empty HTTP response");
                             }
-                        }
-                        if ((status == 301 || status == 302 || status == 303 || status == 307 || status == 308)
-                            && redirectLocation != null && !redirectLocation.isEmpty()) {
-                            currentUrl = new URL(url, redirectLocation).toString();
-                            continue;
-                        }
-                        StringBuilder bodyBuilder = new StringBuilder();
-                        char[] chunk = new char[4096];
-                        int readCount;
-                        while ((readCount = reader.read(chunk)) != -1) {
-                            bodyBuilder.append(chunk, 0, readCount);
-                            if (bodyBuilder.length() > 4 * 1024 * 1024) {
-                                break;
+                            String[] statusParts = statusLine.split(" ");
+                            status = statusParts.length >= 2 ? Integer.parseInt(statusParts[1]) : 0;
+                            String redirectLocation = null;
+                            String headerLine;
+                            String mimeType = "";
+                            while ((headerLine = readHttpLine(reader)) != null && !headerLine.isEmpty()) {
+                                int colonIdx = headerLine.indexOf(':');
+                                if (colonIdx <= 0) continue;
+                                String name = headerLine.substring(0, colonIdx).trim();
+                                String value = headerLine.substring(colonIdx + 1).trim();
+                                if ("location".equalsIgnoreCase(name)) redirectLocation = value;
+                                if ("content-type".equalsIgnoreCase(name)) mimeType = value.split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
                             }
+                            if ((status == 301 || status == 302 || status == 303 || status == 307 || status == 308)
+                                && redirectLocation != null && !redirectLocation.isEmpty()) {
+                                currentUrl = new URL(url, redirectLocation).toString();
+                                continue;
+                            }
+                            if (image && (status < 200 || status >= 300 || !mimeType.matches("image/(jpeg|png|webp|gif|avif)"))) {
+                                return buildErrorResponse("Unsupported photo response");
+                            }
+                            ByteArrayOutputStream body = new ByteArrayOutputStream();
+                            byte[] chunk = new byte[8192];
+                            int limit = (image ? 10 : 4) * 1024 * 1024;
+                            int readCount;
+                            while ((readCount = reader.read(chunk)) != -1) {
+                                if (body.size() + readCount > limit) {
+                                    if (image) return buildErrorResponse("Photo exceeds download limit");
+                                    break;
+                                }
+                                body.write(chunk, 0, readCount);
+                            }
+                            if (image) {
+                                JSONObject response = new JSONObject();
+                                response.put("ok", true);
+                                response.put("mimeType", mimeType);
+                                response.put("base64Data", Base64.encodeToString(body.toByteArray(), Base64.NO_WRAP));
+                                return response.toString();
+                            }
+                            responseBody = body.toString("UTF-8");
                         }
-                        responseBody = bodyBuilder.toString();
                     }
                     break;
                 }

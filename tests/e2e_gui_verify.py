@@ -249,8 +249,7 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     ing_file.write_bytes(ing_bytes)
 
     page.click("button[aria-label='Delete custom ingredient oat milk']")
-    page.wait_for_timeout(300)
-    assert "0 custom entries" in page.inner_text("body")
+    page.get_by_text("0 custom entries", exact=False).wait_for(timeout=8000)
 
     with page.expect_file_chooser() as fc_info:
         page.click("[data-testid='ingredients.import_btn']")
@@ -361,40 +360,42 @@ def run_desktop_suite(page: Page, tmp_dir: Path) -> None:
     opt_box = page.locator("[data-testid='print-studio-options-pane']").bounding_box()
     prev_box = page.locator("[data-testid='print-studio-preview-pane']").bounding_box()
     assert opt_box and prev_box and prev_box["x"] > opt_box["x"], "Desktop must show options and preview side by side"
-    assert page.locator("[data-testid='print-preview-paper']").is_visible()
+    page.wait_for_selector("[data-testid='pdf-preview-page-1'][data-status='ready']")
 
     # Exercise sort, selection, and content option controls
-    page.click("[data-testid='print_studio.sort_course']")
-    page.click("[data-testid='print_studio.sort_rating']")
-    page.click("[data-testid='print_studio.sort_az']")
+    page.locator("summary").filter(has_text="Recipes (").click()
+    for order in ("course", "rating", "title"):
+        page.select_option("[data-testid='print_studio.recipe_sort']", order)
     page.click("[data-testid='print_studio.select_none']")
-    assert page.locator("[data-testid='print-preview-paper']").is_visible()
+    assert page.get_by_text("Select recipes in Options to create a preview.").is_visible()
     page.click("[data-testid='print_studio.select_all']")
-    for opt_id in (
-        "print_studio.opt_cover",
-        "print_studio.opt_toc",
-        "print_studio.opt_photos",
-        "print_studio.opt_notes",
-        "print_studio.opt_ratings",
-        "print_studio.opt_nutrition",
-        "print_studio.opt_two_col",
-        "print_studio.opt_page_break",
-    ):
-        page.click(f"[data-testid='{opt_id}']")
-        page.click(f"[data-testid='{opt_id}']")
+    for option in ("cover", "toc", "photos", "notes", "ratings", "nutrition", "page_break"):
+        switch = page.get_by_test_id(f"print_studio.option.{option}")
+        switch.press("Space")
+        switch.press("Space")
+    page.get_by_test_id("print_studio.layout.stacked").click()
+    page.get_by_test_id("print_studio.layout.columns").click()
+    page.get_by_text("Sizes by section", exact=True).click()
+    ingredients_font = page.get_by_test_id("print_studio.font.ingredients")
+    ingredients_font.fill("16")
+    ingredients_font.press("Enter")
+    assert page.get_by_test_id("print_studio.font_size_select").input_value() == "custom"
+    page.get_by_test_id("print_studio.next_page").click()
+    assert page.get_by_test_id("print_studio.page_select").input_value() == "2"
+    page.get_by_test_id("print_studio.previous_page").click()
 
     before_pdf = page.evaluate("window.__orbSavedFiles.length")
-    page.click("[data-testid='print_studio.save_pdf_btn']")
-    page.wait_for_function(f"() => window.__orbSavedFiles.length > {before_pdf}", timeout=5000)
+    page.get_by_test_id("print_studio.save.pdf").click()
+    page.wait_for_function(f"() => window.__orbSavedFiles.length > {before_pdf}", timeout=10000)
     pdf_file = page.evaluate("window.__orbSavedFiles[window.__orbSavedFiles.length - 1]")
     assert pdf_file["name"].endswith(".pdf")
     assert bytes(pdf_file["bytes"]).startswith(b"%PDF-1.4")
 
     # Verify interactive TOC / Appendix anchor links inside HTML preview
-    page.click("[data-testid='print_studio.quick_format_btn'][data-format='html']")
-    html_frame = page.frame_locator("iframe[title='Cookbook html preview']")
+    page.get_by_test_id("print_studio.format_select").select_option("html")
+    html_frame = page.frame_locator("iframe[title='HTML export preview']")
     html_frame.locator("[data-testid='print_studio.doc_link']").first.click()
-    page.click("[data-testid='print_studio.quick_format_btn'][data-format='pdf']")
+    page.get_by_test_id("print_studio.format_select").select_option("pdf")
     page.click("[data-testid='print_studio.close_btn']")
 
 
@@ -408,8 +409,7 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
     page.click("button[role='menuitem']:has-text('Print & PDF Preview')")
     page.wait_for_selector("[data-testid='print-studio-dialog']")
 
-    paper = page.locator("[data-testid='print-preview-paper']")
-    assert paper.is_visible(), "Print preview must be immediately visible on Android"
+    page.wait_for_selector("[data-testid='pdf-preview-page-1'][data-status='ready']")
     paper_scroll_box = page.locator("[data-testid='print-studio-preview-pane']").bounding_box()
     assert paper_scroll_box and paper_scroll_box["height"] >= 360, (
         f"Android print preview height too small: {paper_scroll_box}"
@@ -421,34 +421,31 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
     if scratch_dir is not None:
         page.screenshot(path=str(scratch_dir / "android_print_single.png"), full_page=False)
 
-    # Toggle quick options above preview & switch tabs
-    page.click("[data-testid='print_studio.quick_opt_columns']")
-    assert page.get_attribute("[data-testid='print-preview-paper']", "data-columns") == "1"
-    page.click("[data-testid='print_studio.quick_opt_font']")
     page.click("[data-testid='print_studio.tab_options']")
     assert page.locator("[data-testid='print-studio-options-pane']").is_visible()
+    stacked = page.get_by_test_id("print_studio.layout.stacked")
+    stacked.click()
+    assert stacked.get_attribute("aria-pressed") == "true"
+    page.get_by_test_id("print_studio.font_size_select").select_option("large")
     page.click("[data-testid='print_studio.tab_preview']")
 
     # Exercise all output buttons: Print, Save PDF, Save HTML, Save Markdown, Save Text
     page.click("[data-testid='print_studio.print_btn']")
     page.wait_for_function("() => window.__orbAndroidPrinted.length >= 1", timeout=5000)
 
-    page.click("[data-testid='print_studio.save_pdf_btn']")
+    page.get_by_test_id("print_studio.save.pdf").click()
     page.wait_for_function("() => window.__orbAndroidSaved.length >= 1", timeout=5000)
     android_pdf = page.evaluate("window.__orbAndroidSaved[window.__orbAndroidSaved.length - 1]")
     assert bytes(android_pdf["bytes"]).startswith(b"%PDF-1.4")
 
-    for btn_id, ext in [
-        ("print_studio.save_html_btn", ".html"),
-        ("print_studio.save_md_btn", ".md"),
-        ("print_studio.save_txt_btn", ".txt"),
-    ]:
+    for file_format in ("html", "md", "txt"):
         prev_len = page.evaluate("window.__orbAndroidSaved.length")
-        page.click("[data-testid='print_studio.save_as_btn']")
-        page.click(f"[data-testid='menu.item'][data-action-id='{btn_id}']")
+        page.get_by_test_id("print_studio.tab_options").click()
+        page.get_by_test_id("print_studio.format_select").select_option(file_format)
+        page.get_by_test_id(f"print_studio.save.{file_format}").click()
         page.wait_for_function(f"() => window.__orbAndroidSaved.length > {prev_len}", timeout=5000)
         saved_doc = page.evaluate("window.__orbAndroidSaved[window.__orbAndroidSaved.length - 1]")
-        assert saved_doc["name"].endswith(ext)
+        assert saved_doc["name"].endswith(f".{file_format}")
         assert len(saved_doc["bytes"]) > 50
 
     page.click("[data-testid='print_studio.close_btn']")
@@ -458,10 +455,11 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
     page.click("button[aria-label='More options']")
     page.click("button[role='menuitem']:has-text('Print / Export Cookbook')")
     page.wait_for_selector("[data-testid='print-studio-dialog']")
-    assert page.locator("[data-testid='print-preview-paper']").is_visible()
+    page.wait_for_selector("[data-testid='pdf-preview-page-1'][data-status='ready']")
     if scratch_dir is not None:
         page.screenshot(path=str(scratch_dir / "android_print_cookbook.png"), full_page=False)
     page.click("[data-testid='print_studio.tab_options']")
+    page.locator("summary").filter(has_text="Recipes (").click()
     assert page.locator("[data-testid='print_studio.folder_select']").is_visible()
     page.click("[data-testid='print_studio.close_btn']")
 

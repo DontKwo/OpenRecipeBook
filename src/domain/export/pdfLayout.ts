@@ -1,533 +1,400 @@
 import type { Recipe, DictionaryIngredient } from "../recipe/types";
 import { resolveRecipeNutrition, type ResolvedRecipeNutrition } from "./cookbookNutrition";
+import { measurePdfText, sanitizePdfText } from "./pdfFonts";
+import { getPdfFontSize } from "./pdfLayoutTypes";
 import type {
-  CookbookDocumentLayout,
-  CookbookLayoutOptions,
-  EmbeddedPdfImage,
-  LayoutPageData,
-  OutputFormat,
-  PdfDrawImage,
-  PdfDrawLine,
-  PdfDrawOp,
-  PdfDrawRect,
-  PdfDrawStars,
-  PdfDrawText,
-  PdfFontKey,
-  PdfLinkAnnotation
+  CookbookDocumentLayout, CookbookLayoutOptions, EmbeddedPdfImage, LayoutPageData,
+  PdfDrawOp, PdfDrawText, PdfFontKey, PdfFontSection
 } from "./pdfLayoutTypes";
 
-export type {
-  CookbookDocumentLayout,
-  CookbookLayoutOptions,
-  EmbeddedPdfImage,
-  LayoutPageData,
-  OutputFormat,
-  PdfDrawImage,
-  PdfDrawLine,
-  PdfDrawOp,
-  PdfDrawRect,
-  PdfDrawStars,
-  PdfDrawText,
-  PdfFontKey,
-  PdfLinkAnnotation
-};
+export type * from "./pdfLayoutTypes";
+export { sanitizePdfText };
 
 export const PDF_PAGE_WIDTH = 612;
 export const PDF_PAGE_HEIGHT = 792;
-const MARGIN_X = 48;
-const MARGIN_TOP = 54;
-const MARGIN_BOTTOM = 50;
-const CONTENT_WIDTH = PDF_PAGE_WIDTH - MARGIN_X * 2;
-const MIN_Y = MARGIN_BOTTOM + 14;
+const LEFT = 48;
+const RIGHT = PDF_PAGE_WIDTH - LEFT;
+const WIDTH = RIGHT - LEFT;
+const TOP = 724;
+const BOTTOM = 58;
+const INK = "0.13 0.17 0.15";
+const GREEN = "0.13 0.27 0.21";
+const MUTED = "0.34 0.39 0.36";
+const RULE = "0.80 0.85 0.81";
+const PALE = "0.94 0.96 0.94";
 
-const FRACTION_REPLACEMENTS: Array<[RegExp, string]> = [
-  [/\u00BD/g, "1/2"],
-  [/\u00BC/g, "1/4"],
-  [/\u00BE/g, "3/4"],
-  [/\u2153/g, "1/3"],
-  [/\u2154/g, "2/3"],
-  [/\u215B/g, "1/8"],
-  [/\u215C/g, "3/8"],
-  [/\u215D/g, "5/8"],
-  [/\u215E/g, "7/8"],
-  [/\u00B0/g, " deg "],
-  [/[\u2018\u2019]/g, "'"],
-  [/[\u201C\u201D]/g, '"'],
-  [/[\u2013\u2014]/g, "-"],
-  [/\u2022/g, "*"]
-];
-
-/** Normalizes Unicode text to safe 7-bit printable ASCII for Type1 PDF fonts. */
-export function sanitizePdfText(raw: string): string {
-  let out = raw || "";
-  for (const [pattern, replacement] of FRACTION_REPLACEMENTS) {
-    out = out.replace(pattern, replacement);
-  }
-  return out
-    .replace(/\r?\n/g, " ")
-    .replace(/[^\x20-\x7E]/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-function estimateCharWidth(size: number, font: PdfFontKey): number {
-  const coeff = font === "F2" ? 0.50 : font === "F4" ? 0.53 : font === "F5" ? 0.49 : 0.46;
-  return size * coeff;
-}
-
-/** Wraps plain text to fit within the given PDF point width. */
-export function wrapPdfText(text: string, maxWidthPt: number, size: number, font: PdfFontKey): string[] {
+export function wrapPdfText(text: string, width: number, size: number, font: PdfFontKey): string[] {
   const clean = sanitizePdfText(text);
   if (!clean) return [];
-  const maxChars = Math.max(10, Math.floor(maxWidthPt / estimateCharWidth(size, font)));
-  const words = clean.split(" ");
   const lines: string[] = [];
-  let current = "";
-  for (const word of words) {
-    if (!current) {
-      current = word;
+  let line = "";
+  for (let word of clean.split(" ")) {
+    const candidate = line ? line + " " + word : word;
+    if (measurePdfText(candidate, size, font) <= width) {
+      line = candidate;
       continue;
     }
-    if (`${current} ${word}`.length <= maxChars) {
-      current = `${current} ${word}`;
-    } else {
-      lines.push(current);
-      current = word;
+    if (line) lines.push(line);
+    while (measurePdfText(word, size, font) > width && word.length > 1) {
+      let end = 1;
+      while (end < word.length && measurePdfText(word.slice(0, end + 1), size, font) <= width) end += 1;
+      lines.push(word.slice(0, end));
+      word = word.slice(end);
     }
+    line = word;
   }
-  if (current) lines.push(current);
+  if (line) lines.push(line);
   return lines;
 }
 
-interface PageCursor {
-  pageIndex: number;
+function fitLine(text: string, width: number, size: number, font: PdfFontKey): string {
+  let line = sanitizePdfText(text);
+  if (measurePdfText(line, size, font) <= width) return line;
+  while (line && measurePdfText(line + "\u2026", size, font) > width) line = line.slice(0, -1);
+  return line.trimEnd() + "\u2026";
+}
+
+interface Cursor {
+  page: number;
   y: number;
 }
 
-class DocumentCanvas {
-  public readonly pages: LayoutPageData[] = [];
+interface Targets {
+  recipes: Map<string, Cursor>;
+  nutrition: Map<string, Cursor>;
+  appendix?: Cursor;
+}
 
-  constructor() {
-    this.ensurePage(0);
-  }
+class Paper {
+  readonly pages: LayoutPageData[] = [];
+  readonly start = this.newPage(1);
 
-  public ensurePage(idx: number): LayoutPageData {
-    while (this.pages.length <= idx) {
+  newPage(page: number): Cursor {
+    while (this.pages.length < page) {
       this.pages.push({ pageNumber: this.pages.length + 1, ops: [], links: [] });
     }
-    return this.pages[idx];
+    return { page, y: TOP };
   }
 
-  public addPage(): PageCursor {
-    const nextIdx = this.pages.length;
-    this.ensurePage(nextIdx);
-    return { pageIndex: nextIdx, y: PDF_PAGE_HEIGHT - MARGIN_TOP };
+  room(cursor: Cursor, height: number): Cursor {
+    return cursor.y - height < BOTTOM ? this.newPage(cursor.page + 1) : cursor;
   }
 
-  public hasContent(pageIndex: number): boolean {
-    return (this.pages[pageIndex]?.ops.length || 0) > 0;
+  draw(cursor: Cursor, op: PdfDrawOp): void {
+    this.pages[cursor.page - 1].ops.push(op);
   }
 
-  public pushOp(pageIndex: number, op: PdfDrawOp): void {
-    this.ensurePage(pageIndex).ops.push(op);
+  text(cursor: Cursor, text: string, x: number, size: number, font: PdfFontKey, rgb: string = INK, align?: PdfDrawText["align"]): void {
+    this.draw(cursor, { kind: "text", x, y: cursor.y, text, size, font, rgb, align });
   }
 
-  public pushLink(link: PdfLinkAnnotation): void {
-    this.ensurePage(link.sourcePage - 1).links.push(link);
+  rule(cursor: Cursor, x: number = LEFT, width: number = WIDTH, rgb: string = RULE): void {
+    this.draw(cursor, { kind: "line", x1: x, x2: x + width, y1: cursor.y, y2: cursor.y, strokeRgb: rgb, lineWidth: 0.8 });
   }
-}
 
-interface RefTargets {
-  recipeStartPage: Record<string, number>;
-  nutritionAppendixPage: Record<string, number>;
-  appendixStartPage: number | null;
-}
-
-function drawTextFlow(
-  canvas: DocumentCanvas,
-  cursor: PageCursor,
-  text: string,
-  x: number,
-  maxWidth: number,
-  font: PdfFontKey,
-  size: number,
-  leading: number,
-  rgb: string
-): PageCursor {
-  const lines = wrapPdfText(text, maxWidth, size, font);
-  let { pageIndex, y } = cursor;
-  for (const line of lines) {
-    if (y - leading < MIN_Y) {
-      pageIndex += 1;
-      canvas.ensurePage(pageIndex);
-      y = PDF_PAGE_HEIGHT - MARGIN_TOP;
+  flow(cursor: Cursor, text: string, x: number, width: number, size: number, font: PdfFontKey, rgb: string = INK, marker?: string): Cursor {
+    const leading = size * 1.34;
+    for (const [index, line] of wrapPdfText(text, width, size, font).entries()) {
+      cursor = this.room(cursor, leading);
+      if (index === 0 && marker) this.text(cursor, marker, x - 6, Math.min(size, 12), "F4", GREEN, "right");
+      this.text(cursor, line, x, size, font, rgb);
+      cursor = { page: cursor.page, y: cursor.y - leading };
     }
-    canvas.pushOp(pageIndex, { kind: "text", x, y, text: line, font, size, rgb });
-    y -= leading;
+    return cursor;
   }
-  return { pageIndex, y };
-}
 
-function renderIngredientsColumn(
-  canvas: DocumentCanvas,
-  startCursor: PageCursor,
-  recipe: Recipe,
-  x: number,
-  width: number,
-  baseSize: number
-): PageCursor {
-  let cur = drawTextFlow(canvas, startCursor, "INGREDIENTS", x, width, "F4", baseSize + 0.5, baseSize + 6, "0.149 0.243 0.157");
-  canvas.pushOp(cur.pageIndex, {
-    kind: "line",
-    x1: x,
-    y1: cur.y + 3,
-    x2: x + width,
-    y2: cur.y + 3,
-    strokeRgb: "0.86 0.88 0.86",
-    lineWidth: 0.7
-  });
-  cur.y -= 6;
-  for (const group of recipe.ingredientGroups || []) {
-    if (group.heading) {
-      cur = drawTextFlow(canvas, cur, group.heading, x + 2, width - 2, "F2", baseSize, baseSize + 5, "0.2 0.25 0.2");
-    }
-    for (const item of group.items || []) {
-      cur = drawTextFlow(canvas, cur, `* ${item.raw}`, x + 6, width - 6, "F1", baseSize, baseSize + 4.5, "0.12 0.14 0.13");
-    }
-    cur.y -= 4;
-  }
-  return cur;
-}
-
-function renderDirectionsColumn(
-  canvas: DocumentCanvas,
-  startCursor: PageCursor,
-  recipe: Recipe,
-  x: number,
-  width: number,
-  baseSize: number
-): PageCursor {
-  let cur = drawTextFlow(canvas, startCursor, "DIRECTIONS", x, width, "F4", baseSize + 0.5, baseSize + 6, "0.149 0.243 0.157");
-  canvas.pushOp(cur.pageIndex, {
-    kind: "line",
-    x1: x,
-    y1: cur.y + 3,
-    x2: x + width,
-    y2: cur.y + 3,
-    strokeRgb: "0.86 0.88 0.86",
-    lineWidth: 0.7
-  });
-  cur.y -= 6;
-  for (const group of recipe.directionGroups || []) {
-    if (group.heading) {
-      cur = drawTextFlow(canvas, cur, group.heading, x + 2, width - 2, "F2", baseSize, baseSize + 5, "0.2 0.25 0.2");
-    }
-    group.steps.forEach((step, idx: number): void => {
-      const note = step.note ? ` (${step.note})` : "";
-      cur = drawTextFlow(canvas, cur, `${idx + 1}. ${step.text}${note}`, x + 6, width - 6, "F1", baseSize, baseSize + 4.5, "0.12 0.14 0.13");
-      cur.y -= 3;
+  link(cursor: Cursor, target: Cursor | undefined, x: number, width: number, height: number, label: string, anchor: string): void {
+    if (!target) return;
+    this.pages[cursor.page - 1].links.push({
+      sourcePage: cursor.page, targetPage: target.page, targetY: Math.min(PDF_PAGE_HEIGHT, target.y + 40),
+      targetAnchor: anchor, x, y: cursor.y - 4, width, height, label
     });
   }
-  return cur;
 }
 
-function executeLayoutPass(
-  recipes: Recipe[],
-  options: CookbookLayoutOptions,
-  resolvedNutrition: Record<string, ResolvedRecipeNutrition>,
-  targets: RefTargets,
-  embeddedImages: Record<string, EmbeddedPdfImage>
-): CookbookDocumentLayout {
-  const baseSize = options.fontSize === "large" ? 12 : options.fontSize === "compact" ? 9.2 : 10.2;
-  const canvas = new DocumentCanvas();
-  const nextTargets: RefTargets = { recipeStartPage: {}, nutritionAppendixPage: {}, appendixStartPage: null };
-  let cur: PageCursor = { pageIndex: 0, y: PDF_PAGE_HEIGHT - MARGIN_TOP };
+function below(cursor: Cursor, distance: number): Cursor {
+  return { ...cursor, y: cursor.y - distance };
+}
 
+function later(left: Cursor, right: Cursor): Cursor {
+  if (left.page === right.page) return left.y < right.y ? left : right;
+  return left.page > right.page ? left : right;
+}
+
+function section(paper: Paper, cursor: Cursor, label: string, x: number, width: number, size: number): Cursor {
+  cursor = paper.room(cursor, size * 3 + 14);
+  paper.text(cursor, label, x, size, "F4", GREEN);
+  paper.rule(below(cursor, 6), x, width);
+  return below(cursor, size + 14);
+}
+
+function ingredients(paper: Paper, cursor: Cursor, recipe: Recipe, x: number, width: number, size: number): Cursor {
+  cursor = section(paper, cursor, "Ingredients", x, width, size);
+  for (const group of recipe.ingredientGroups) {
+    if (group.heading) {
+      cursor = paper.room(cursor, size * 3);
+      cursor = paper.flow(cursor, group.heading, x, width, size, "F2");
+    }
+    for (const item of group.items) {
+      cursor = below(paper.flow(cursor, item.raw, x + 14, width - 14, size, "F1", INK, "\u2022"), 3);
+    }
+    cursor = below(cursor, 4);
+  }
+  return cursor;
+}
+
+function directions(paper: Paper, cursor: Cursor, recipe: Recipe, x: number, width: number, size: number): Cursor {
+  cursor = section(paper, cursor, "Directions", x, width, size);
+  for (const group of recipe.directionGroups) {
+    if (group.heading) {
+      cursor = paper.room(cursor, size * 3);
+      cursor = paper.flow(cursor, group.heading, x, width, size, "F2");
+    }
+    for (const [index, step] of group.steps.entries()) {
+      const indent = 12 + String(index + 1).length * 7;
+      cursor = paper.flow(cursor, step.text, x + indent, width - indent, size, "F1", INK, String(index + 1) + ".");
+      if (step.note) cursor = paper.flow(cursor, step.note, x + indent, width - indent, size, "F3", MUTED);
+      cursor = below(cursor, 6);
+    }
+  }
+  return cursor;
+}
+
+function cover(paper: Paper, options: CookbookLayoutOptions, size: number): void {
+  const cursor = paper.start;
+  const center = PDF_PAGE_WIDTH / 2;
+  paper.draw(cursor, { kind: "rect", x: 29, y: 29, width: 554, height: 734, fillRgb: PALE });
+  paper.draw(cursor, { kind: "rect", x: 44, y: 44, width: 524, height: 704, strokeRgb: RULE, lineWidth: 1 });
+  let line = { ...cursor, y: 576 };
+  paper.rule(line, center - 30, 60, GREEN);
+  line = below(line, 56);
+  const titleLines = wrapPdfText(options.title, WIDTH - 64, size, "F2");
+  for (const [index, text] of titleLines.slice(0, 5).entries()) {
+    paper.text(line, index === 4 && titleLines.length > 5 ? fitLine(text + " \u2026", WIDTH - 64, size, "F2") : text, center, size, "F2", GREEN, "center");
+    line = below(line, size * 1.13);
+  }
+  line = below(line, 9);
+  const subtitle = wrapPdfText(options.subtitle, WIDTH - 100, 15, "F3");
+  for (const [index, text] of subtitle.slice(0, 4).entries()) {
+    paper.text(line, index === 3 && subtitle.length > 4 ? fitLine(text + " \u2026", WIDTH - 100, 15, "F3") : text, center, 15, "F3", MUTED, "center");
+    line = below(line, 22);
+  }
+  if (options.author) paper.text(below(line, 17), fitLine(options.author, WIDTH - 100, 12, "F4"), center, 12, "F4", GREEN, "center");
+}
+
+function tocRow(paper: Paper, cursor: Cursor, label: string, size: number, target: Cursor | undefined, anchor: string): Cursor {
+  cursor = paper.room(cursor, size + 18);
+  const leading = size * 1.3;
+  const lines = wrapPdfText(label, WIDTH - 68, size, "F1");
+  const rowHeight = Math.min(lines.length, 3) * leading + 9;
+  cursor = paper.room(cursor, rowHeight);
+  paper.text(cursor, target ? String(target.page) : "", RIGHT, size, "F4", GREEN, "right");
+  paper.link(cursor, target, LEFT, WIDTH, size + 5, label, anchor);
+  for (const [index, line] of lines.slice(0, 3).entries()) {
+    paper.text(cursor, index === 2 && lines.length > 3 ? fitLine(line + " \u2026", WIDTH - 68, size, "F1") : line, LEFT, size, "F1");
+    cursor = below(cursor, leading);
+  }
+  paper.rule(below(cursor, 2));
+  return below(cursor, 9);
+}
+
+function drawNutrition(paper: Paper, cursor: Cursor, nutrition: ResolvedRecipeNutrition, size: number): Cursor {
+  const info = nutrition.isEstimated
+    ? "Estimated per serving (USDA, " + nutrition.coveragePercent + "% of ingredients matched)"
+    : "Nutrition supplied with the recipe";
+  cursor = below(paper.flow(cursor, info, LEFT, WIDTH, size, "F3", MUTED), 7);
+  const columnWidth = (WIDTH - 24) / 2;
+  for (let i = 0; i < nutrition.entries.length; i += 2) {
+    const pair = nutrition.entries.slice(i, i + 2);
+    const labels = pair.map(({ label }): string[] => wrapPdfText(label, columnWidth - 20, size, "F4"));
+    const values = pair.map(({ value }): string[] => wrapPdfText(value, columnWidth - 20, size, "F5"));
+    const labelLines = Math.max(...labels.map((lines): number => lines.length));
+    const valueLines = Math.max(...values.map((lines): number => lines.length));
+    const height = 14 + (labelLines + valueLines) * size * 1.3;
+    if (height > TOP - BOTTOM) {
+      for (const entry of pair) cursor = paper.flow(cursor, entry.label + ": " + entry.value, LEFT, WIDTH, size, "F5");
+      continue;
+    }
+    cursor = paper.room(cursor, height);
+    pair.forEach((_entry, column: number): void => {
+      const x = LEFT + column * (columnWidth + 24);
+      paper.rule({ ...cursor, y: cursor.y + size * 0.9 }, x, columnWidth);
+      labels[column].forEach((line: string, row: number): void => {
+        paper.text(below(cursor, row * size * 1.3), line, x + 4, size, "F4", GREEN);
+      });
+      values[column].forEach((line: string, row: number): void => {
+        paper.text(below(cursor, (row + labelLines) * size * 1.3), line, x + 4, size, "F5");
+      });
+    });
+    cursor = below(cursor, height);
+  }
+  return cursor;
+}
+
+function layoutPass(
+  recipes: Recipe[], options: CookbookLayoutOptions, nutrition: Record<string, ResolvedRecipeNutrition>,
+  images: Record<string, EmbeddedPdfImage>, destinations?: Targets
+): { paper: Paper; targets: Targets } {
+  const paper = new Paper();
+  const targets: Targets = { recipes: new Map(), nutrition: new Map() };
+  const size = (sectionId: PdfFontSection): number => getPdfFontSize(sectionId, options.fontSize, options.sectionFontSizes);
+  const appendixRecipes = options.nutritionPlacement === "inline" ? [] : recipes.filter(({ id }): boolean => Boolean(nutrition[id]));
+  let cursor = paper.start;
   if (options.includeCover) {
-    canvas.pushOp(cur.pageIndex, {
-      kind: "rect",
-      x: 34,
-      y: 34,
-      width: PDF_PAGE_WIDTH - 68,
-      height: PDF_PAGE_HEIGHT - 68,
-      strokeRgb: "0.82 0.85 0.82",
-      lineWidth: 1
-    });
-    canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH / 2, y: 550, text: "OPENRECIPEBOOK COLLECTION", font: "F4", size: 9, rgb: "0.45 0.48 0.45", align: "center" });
-    const titleLines = wrapPdfText(options.title || "OpenRecipeBook", CONTENT_WIDTH - 40, 26, "F2");
-    let titleY = 505;
-    for (const line of titleLines) {
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH / 2, y: titleY, text: line, font: "F2", size: 26, rgb: "0.110 0.200 0.125", align: "center" });
-      titleY -= 32;
+    cover(paper, options, size("cover"));
+    if (recipes.length) cursor = paper.newPage(cursor.page + 1);
+  }
+  if (options.includeToc && recipes.length) {
+    const tocSize = size("contents");
+    paper.text(cursor, "Contents", LEFT, tocSize + 12, "F2", GREEN);
+    cursor = below(cursor, 32);
+    for (const [index, recipe] of recipes.entries()) {
+      const rating = options.includeRatings && recipe.rating ? "  (" + recipe.rating + "/5)" : "";
+      cursor = tocRow(paper, cursor, (index + 1) + ". " + recipe.title + rating, tocSize, destinations?.recipes.get(recipe.id), "recipe-" + recipe.id);
     }
-    if (options.subtitle) {
-      const subLines = wrapPdfText(options.subtitle, CONTENT_WIDTH - 60, 13, "F3");
-      for (const sLine of subLines) {
-        canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH / 2, y: titleY - 4, text: sLine, font: "F3", size: 13, rgb: "0.35 0.37 0.35", align: "center" });
-        titleY -= 18;
-      }
-    }
-    canvas.pushOp(cur.pageIndex, { kind: "line", x1: PDF_PAGE_WIDTH / 2 - 42, y1: titleY - 12, x2: PDF_PAGE_WIDTH / 2 + 42, y2: titleY - 12, strokeRgb: "0.792 0.396 0.192", lineWidth: 2.2 });
-    if (options.author) {
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH / 2, y: titleY - 36, text: `Curated by ${sanitizePdfText(options.author)}`, font: "F2", size: 11, rgb: "0.22 0.24 0.22", align: "center" });
-    }
-    canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH / 2, y: titleY - 56, text: `${recipes.length} Recipe${recipes.length === 1 ? "" : "s"}`, font: "F5", size: 10, rgb: "0.45 0.47 0.45", align: "center" });
-    if (recipes.length > 0 || options.includeToc) {
-      cur = canvas.addPage();
-    }
+    if (appendixRecipes.length) cursor = tocRow(paper, cursor, "Nutrition appendix", tocSize, destinations?.appendix, "appendix-nutrition");
+    cursor = paper.newPage(cursor.page + 1);
   }
 
-  const appendixRecipes = options.includeNutrition ? recipes.filter((r) => Boolean(resolvedNutrition[r.id])) : [];
-
-  if (options.includeToc && recipes.length > 0) {
-    canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X, y: cur.y, text: "Table of Contents", font: "F2", size: 16, rgb: "0.110 0.200 0.125" });
-    canvas.pushOp(cur.pageIndex, { kind: "line", x1: MARGIN_X, y1: cur.y - 8, x2: PDF_PAGE_WIDTH - MARGIN_X, y2: cur.y - 8, strokeRgb: "0.110 0.200 0.125", lineWidth: 1.6 });
-    cur.y -= 28;
-    recipes.forEach((recipe: Recipe, idx: number): void => {
-      if (cur.y - 20 < MIN_Y) {
-        cur = canvas.addPage();
-      }
-      const targetPage = targets.recipeStartPage[recipe.id] || cur.pageIndex + 2;
-      const courseStr = recipe.courses.length > 0 ? recipe.courses.join(", ") : "";
-      const ratingStr = options.includeRatings && recipe.rating > 0 ? ` [${recipe.rating}/5]` : "";
-      const leftText = sanitizePdfText(`${idx + 1}. ${recipe.title}${courseStr ? ` - ${courseStr}` : ""}${ratingStr}`);
-      const pageStr = `p. ${targetPage}`;
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 4, y: cur.y, text: leftText.slice(0, 74), font: "F1", size: 10.5, rgb: "0.12 0.15 0.13" });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH - MARGIN_X - 4, y: cur.y, text: pageStr, font: "F4", size: 10, rgb: "0.110 0.200 0.125", align: "right" });
-      canvas.pushOp(cur.pageIndex, { kind: "line", x1: MARGIN_X + 4, y1: cur.y - 5, x2: PDF_PAGE_WIDTH - MARGIN_X - 4, y2: cur.y - 5, strokeRgb: "0.90 0.90 0.90", lineWidth: 0.5 });
-      canvas.pushLink({
-        sourcePage: cur.pageIndex + 1,
-        targetPage,
-        targetY: PDF_PAGE_HEIGHT - MARGIN_TOP,
-        targetAnchor: `recipe-${recipe.id}`,
-        x: MARGIN_X,
-        y: cur.y - 5,
-        width: CONTENT_WIDTH,
-        height: 16,
-        label: recipe.title
-      });
-      cur.y -= 19;
-    });
-
-    if (appendixRecipes.length > 0) {
-      if (cur.y - 22 < MIN_Y) cur = canvas.addPage();
-      const appPage = targets.appendixStartPage || cur.pageIndex + 2;
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 4, y: cur.y - 2, text: "Appendix A: Nutrition Facts", font: "F2", size: 10.5, rgb: "0.792 0.396 0.192" });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH - MARGIN_X - 4, y: cur.y - 2, text: `p. ${appPage}`, font: "F4", size: 10, rgb: "0.792 0.396 0.192", align: "right" });
-      canvas.pushLink({
-        sourcePage: cur.pageIndex + 1,
-        targetPage: appPage,
-        targetY: PDF_PAGE_HEIGHT - MARGIN_TOP,
-        targetAnchor: "appendix-nutrition",
-        x: MARGIN_X,
-        y: cur.y - 7,
-        width: CONTENT_WIDTH,
-        height: 17,
-        label: "Appendix A: Nutrition Facts"
-      });
-    }
-    cur = canvas.addPage();
-  }
-
-  recipes.forEach((recipe: Recipe, rIdx: number): void => {
-    if (rIdx > 0 && options.pageBreakAfterRecipe && canvas.hasContent(cur.pageIndex)) {
-      cur = canvas.addPage();
-    } else if (rIdx > 0) {
-      if (cur.y - 80 < MIN_Y) {
-        cur = canvas.addPage();
+  for (const [index, recipe] of recipes.entries()) {
+    const titleSize = size("title");
+    const image = options.includePhotos ? images[recipe.id] : undefined;
+    const sidePhoto = Boolean(image && image.width < image.height * 1.25);
+    if (index > 0) {
+      const openingSpace = image ? 260 : 110;
+      if (options.pageBreakAfterRecipe || cursor.y - (titleSize + openingSpace) < BOTTOM) {
+        cursor = paper.newPage(cursor.page + 1);
       } else {
-        cur.y -= 12;
-        canvas.pushOp(cur.pageIndex, { kind: "line", x1: MARGIN_X, y1: cur.y, x2: PDF_PAGE_WIDTH - MARGIN_X, y2: cur.y, strokeRgb: "0.84 0.86 0.84", lineWidth: 0.9 });
-        cur.y -= 16;
+        paper.rule(below(cursor, 4));
+        cursor = below(cursor, titleSize + 16);
       }
     }
-
-    nextTargets.recipeStartPage[recipe.id] = cur.pageIndex + 1;
-    const headerStartPage = cur.pageIndex;
-    cur = drawTextFlow(canvas, cur, recipe.title, MARGIN_X, CONTENT_WIDTH - (options.includeRatings && recipe.rating ? 84 : 0), "F2", baseSize + 6.5, baseSize + 10, "0.110 0.200 0.125");
-    if (options.includeRatings && recipe.rating > 0) {
-      canvas.pushOp(headerStartPage, { kind: "stars", x: PDF_PAGE_WIDTH - MARGIN_X - 78, y: cur.y + baseSize + 10, rating: recipe.rating, size: 10 });
+    targets.recipes.set(recipe.id, cursor);
+    const rated = options.includeRatings && recipe.rating > 0;
+    let photoEnd = cursor;
+    let detailWidth = WIDTH;
+    if (image && sidePhoto) {
+      const scale = Math.min(205 / image.width, 168 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      const photoTop = { ...cursor, y: cursor.y + titleSize * 0.64 };
+      paper.draw(cursor, { kind: "image", recipeId: recipe.id, x: RIGHT - width, y: photoTop.y - height, width, height });
+      photoEnd = below(photoTop, height + 17);
+      detailWidth = WIDTH - width - 28;
+    }
+    if (rated && !sidePhoto) {
+      paper.draw(cursor, { kind: "stars", x: RIGHT - 67, y: cursor.y + 3, rating: recipe.rating, size: 11 });
+    }
+    cursor = paper.flow(cursor, recipe.title, LEFT, detailWidth - (rated && !sidePhoto ? 80 : 0), titleSize, "F2", GREEN);
+    const detailsSize = size("details");
+    if (recipe.description) cursor = below(paper.flow(cursor, recipe.description, LEFT, detailWidth, detailsSize, "F3", MUTED), 6);
+    const meta = [
+      recipe.servingsLabel || (recipe.servings ? "Serves " + recipe.servings : ""),
+      recipe.prepMinutes ? "Prep " + recipe.prepMinutes + " min" : "",
+      recipe.cookMinutes ? "Cook " + recipe.cookMinutes + " min" : "",
+      recipe.courses.join(", ")
+    ].filter(Boolean).join("   /   ");
+    if (meta) cursor = below(paper.flow(cursor, meta, LEFT, detailWidth, detailsSize, "F5", MUTED), 8);
+    if (rated && sidePhoto) {
+      cursor = paper.room(cursor, detailsSize + 8);
+      paper.draw(cursor, { kind: "stars", x: LEFT, y: cursor.y + 3, rating: recipe.rating, size: 11 });
+      cursor = below(cursor, detailsSize + 8);
     }
 
-    if (recipe.description) {
-      cur = drawTextFlow(canvas, cur, recipe.description, MARGIN_X, CONTENT_WIDTH, "F3", baseSize, baseSize + 4.5, "0.35 0.37 0.35");
-    }
-
-    const metaParts: string[] = [];
-    if (recipe.servings) metaParts.push(`Servings: ${recipe.servings}`);
-    if (recipe.prepMinutes) metaParts.push(`Prep: ${recipe.prepMinutes}m`);
-    if (recipe.cookMinutes) metaParts.push(`Cook: ${recipe.cookMinutes}m`);
-    if (recipe.courses.length > 0) metaParts.push(`Course: ${recipe.courses.join(", ")}`);
-    if (options.includeRatings && recipe.rating > 0) metaParts.push(`Rating: ${recipe.rating}/5`);
-
-    if (metaParts.length > 0) {
-      if (cur.y - 24 < MIN_Y) cur = canvas.addPage();
-      canvas.pushOp(cur.pageIndex, { kind: "rect", x: MARGIN_X, y: cur.y - 14, width: CONTENT_WIDTH, height: 18, fillRgb: "0.955 0.968 0.955", strokeRgb: "0.87 0.90 0.87", lineWidth: 0.6 });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 8, y: cur.y - 9, text: sanitizePdfText(metaParts.join("  |  ")), font: "F5", size: Math.max(8, baseSize - 1.2), rgb: "0.28 0.32 0.28" });
-      cur.y -= 24;
-    }
-
-    const img = embeddedImages[recipe.id];
-    if (options.includePhotos && img) {
-      const aspect = img.height > 0 && img.width > 0 ? img.height / img.width : 0.6;
-      const drawW = Math.min(280, CONTENT_WIDTH);
-      const drawH = Math.min(132, drawW * aspect);
-      const finalW = drawH / aspect;
-      if (cur.y - drawH - 12 < MIN_Y) cur = canvas.addPage();
-      const drawX = MARGIN_X + (CONTENT_WIDTH - finalW) / 2;
-      canvas.pushOp(cur.pageIndex, { kind: "image", recipeId: recipe.id, x: drawX, y: cur.y - drawH, width: finalW, height: drawH });
-      cur.y -= drawH + 12;
-    }
-
-    if (options.twoColumnLayout) {
-      const leftWidth = 192;
-      const rightX = MARGIN_X + leftWidth + 22;
-      const rightWidth = CONTENT_WIDTH - leftWidth - 22;
-      const startSectionPage = cur.pageIndex;
-      const startY = cur.y;
-      const leftEnd = renderIngredientsColumn(canvas, { pageIndex: startSectionPage, y: startY }, recipe, MARGIN_X, leftWidth, baseSize);
-      const rightEnd = renderDirectionsColumn(canvas, { pageIndex: startSectionPage, y: startY }, recipe, rightX, rightWidth, baseSize);
-      const endPage = Math.max(leftEnd.pageIndex, rightEnd.pageIndex);
-      for (let p = startSectionPage; p <= endPage; p += 1) {
-        const lineTop = p === startSectionPage ? startY + 2 : PDF_PAGE_HEIGHT - MARGIN_TOP;
-        const bottomAtPage = p === endPage ? Math.max(MIN_Y, Math.min(leftEnd.pageIndex === p ? leftEnd.y : PDF_PAGE_HEIGHT, rightEnd.pageIndex === p ? rightEnd.y : PDF_PAGE_HEIGHT)) : MIN_Y;
-        if (lineTop > bottomAtPage + 4) {
-          canvas.pushOp(p, { kind: "line", x1: MARGIN_X + leftWidth + 11, y1: lineTop, x2: MARGIN_X + leftWidth + 11, y2: bottomAtPage, strokeRgb: "0.88 0.90 0.88", lineWidth: 0.7 });
-        }
-      }
-      if (leftEnd.pageIndex > rightEnd.pageIndex) cur = leftEnd;
-      else if (rightEnd.pageIndex > leftEnd.pageIndex) cur = rightEnd;
-      else cur = { pageIndex: endPage, y: Math.min(leftEnd.y, rightEnd.y) };
+    if (image && !sidePhoto) {
+      const scale = Math.min(WIDTH / image.width, 194 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      cursor = paper.room(cursor, height + Math.max(size("ingredients"), size("directions")) * 3 + 32);
+      paper.draw(cursor, { kind: "image", recipeId: recipe.id, x: LEFT + (WIDTH - width) / 2, y: cursor.y - height, width, height });
+      cursor = below(cursor, height + 25);
     } else {
-      cur = renderIngredientsColumn(canvas, cur, recipe, MARGIN_X, CONTENT_WIDTH, baseSize);
-      cur.y -= 6;
-      cur = renderDirectionsColumn(canvas, cur, recipe, MARGIN_X, CONTENT_WIDTH, baseSize);
+      cursor = later(below(cursor, 7), photoEnd);
     }
 
-    if (options.includeNotes && recipe.notes) {
-      cur.y -= 6;
-      cur = drawTextFlow(canvas, cur, `Cook's Notes: ${recipe.notes}`, MARGIN_X + 8, CONTENT_WIDTH - 12, "F3", Math.max(8.8, baseSize - 0.5), baseSize + 4, "0.28 0.30 0.28");
+    const hasIngredients = recipe.ingredientGroups.some(({ items }): boolean => items.length > 0);
+    const hasDirections = recipe.directionGroups.some(({ steps }): boolean => steps.length > 0);
+    if (options.twoColumnLayout && hasIngredients && hasDirections) {
+      const leftWidth = 186;
+      const gap = 26;
+      cursor = paper.room(cursor, Math.max(size("ingredients"), size("directions")) * 3 + 14);
+      const left = ingredients(paper, cursor, recipe, LEFT, leftWidth, size("ingredients"));
+      const right = directions(paper, cursor, recipe, LEFT + leftWidth + gap, WIDTH - leftWidth - gap, size("directions"));
+      cursor = later(left, right);
+    } else {
+      if (hasIngredients) cursor = below(ingredients(paper, cursor, recipe, LEFT, WIDTH, size("ingredients")), 9);
+      if (hasDirections) cursor = directions(paper, cursor, recipe, LEFT, WIDTH, size("directions"));
     }
 
-    if (options.includeNutrition && resolvedNutrition[recipe.id]) {
-      const targetAppPage = targets.nutritionAppendixPage[recipe.id] || targets.appendixStartPage || cur.pageIndex + 2;
-      const rectBottom = cur.y - 22;
-      if (rectBottom >= 42) {
-        cur.y -= 6;
-      } else {
-        cur = canvas.addPage();
-        cur.y -= 6;
-      }
-      canvas.pushOp(cur.pageIndex, { kind: "rect", x: MARGIN_X, y: cur.y - 16, width: CONTENT_WIDTH, height: 20, fillRgb: "0.985 0.960 0.945", strokeRgb: "0.88 0.74 0.66", lineWidth: 0.7 });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 8, y: cur.y - 10, text: `Nutrition Facts: See Appendix A (p. ${targetAppPage})`, font: "F4", size: 8.8, rgb: "0.70 0.32 0.14" });
-      canvas.pushLink({
-        sourcePage: cur.pageIndex + 1,
-        targetPage: targetAppPage,
-        targetY: PDF_PAGE_HEIGHT - MARGIN_TOP,
-        targetAnchor: `appendix-nutrition-${recipe.id}`,
-        x: MARGIN_X,
-        y: cur.y - 16,
-        width: CONTENT_WIDTH,
-        height: 20,
-        label: `Nutrition Appendix for ${recipe.title}`
-      });
-      cur.y -= 24;
+    if (options.includeNotes && recipe.notes?.trim()) {
+      cursor = section(paper, below(cursor, 7), "Cook's notes", LEFT, WIDTH, size("notes"));
+      cursor = paper.flow(cursor, recipe.notes, LEFT, WIDTH, size("notes"), "F3");
     }
-  });
-
-  if (appendixRecipes.length > 0) {
-    cur = canvas.addPage();
-    nextTargets.appendixStartPage = cur.pageIndex + 1;
-    canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X, y: cur.y, text: "APPENDIX A: NUTRITION FACTS", font: "F4", size: 15, rgb: "0.110 0.200 0.125" });
-    canvas.pushOp(cur.pageIndex, { kind: "line", x1: MARGIN_X, y1: cur.y - 8, x2: PDF_PAGE_WIDTH - MARGIN_X, y2: cur.y - 8, strokeRgb: "0.792 0.396 0.192", lineWidth: 1.6 });
-    cur.y -= 28;
-
-    appendixRecipes.forEach((recipe: Recipe, idx: number): void => {
-      const nut = resolvedNutrition[recipe.id];
-      const boxHeight = 38 + Math.ceil(nut.entries.length / 2) * 14;
-      if (cur.y - boxHeight < MIN_Y) {
-        cur = canvas.addPage();
-      }
-      const boxTop = cur.y;
-      nextTargets.nutritionAppendixPage[recipe.id] = cur.pageIndex + 1;
-      const backPage = targets.recipeStartPage[recipe.id] || 1;
-      canvas.pushOp(cur.pageIndex, { kind: "rect", x: MARGIN_X, y: boxTop - boxHeight, width: CONTENT_WIDTH, height: boxHeight, fillRgb: "0.975 0.980 0.975", strokeRgb: "0.84 0.87 0.84", lineWidth: 0.7 });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 10, y: boxTop - 15, text: sanitizePdfText(`${idx + 1}. ${recipe.title}`).slice(0, 56), font: "F2", size: 10.5, rgb: "0.110 0.200 0.125" });
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: PDF_PAGE_WIDTH - MARGIN_X - 10, y: boxTop - 15, text: `Recipe: p. ${backPage}`, font: "F4", size: 8.8, rgb: "0.70 0.32 0.14", align: "right" });
-      canvas.pushLink({
-        sourcePage: cur.pageIndex + 1,
-        targetPage: backPage,
-        targetY: PDF_PAGE_HEIGHT - MARGIN_TOP,
-        targetAnchor: `recipe-${recipe.id}`,
-        x: MARGIN_X + CONTENT_WIDTH - 120,
-        y: boxTop - 22,
-        width: 120,
-        height: 18,
-        label: `Back to ${recipe.title}`
-      });
-      const noteLabel = nut.isEstimated ? `Estimated per serving (USDA, ${nut.servings} servings)` : `Nutrition label (${nut.servings} servings)`;
-      canvas.pushOp(cur.pageIndex, { kind: "text", x: MARGIN_X + 10, y: boxTop - 27, text: noteLabel, font: "F3", size: 8.3, rgb: "0.42 0.44 0.42" });
-
-      nut.entries.forEach((entry, nIdx: number): void => {
-        const col = nIdx % 2;
-        const row = Math.floor(nIdx / 2);
-        const colX = MARGIN_X + 10 + col * (CONTENT_WIDTH / 2 - 4);
-        const rowY = boxTop - 42 - row * 14;
-        canvas.pushOp(cur.pageIndex, { kind: "text", x: colX, y: rowY, text: `${sanitizePdfText(entry.label)}: ${sanitizePdfText(entry.value)}`, font: "F5", size: 8.8, rgb: "0.18 0.20 0.19" });
-      });
-
-      cur.y = boxTop - boxHeight - 10;
-    });
+    if (options.includeNutrition && options.nutritionPlacement === "inline") {
+      const nutritionSize = size("nutrition");
+      cursor = paper.room(below(cursor, 12), nutrition[recipe.id] ? nutritionSize * 6 + 40 : nutritionSize * 4 + 14);
+      cursor = section(paper, cursor, "Nutrition", LEFT, WIDTH, nutritionSize);
+      cursor = nutrition[recipe.id]
+        ? drawNutrition(paper, cursor, nutrition[recipe.id], nutritionSize)
+        : paper.flow(cursor, "Nutrition information unavailable for this recipe.", LEFT, WIDTH, nutritionSize, "F3", MUTED);
+    } else if (options.includeNutrition && appendixRecipes.length && nutrition[recipe.id]) {
+      const target = destinations?.nutrition.get(recipe.id);
+      const linkSize = size("nutrition");
+      cursor = paper.room(below(cursor, 8), linkSize * 2);
+      paper.text(cursor, "Nutrition appendix" + (target ? "  /  Page " + target.page : ""), LEFT, linkSize, "F4", GREEN);
+      paper.link(cursor, target, LEFT, WIDTH, linkSize + 5, "Nutrition for " + recipe.title, "appendix-nutrition-" + recipe.id);
+      cursor = below(cursor, linkSize + 8);
+    }
   }
 
-  const totalPages = canvas.pages.length;
-  const headerTitle = sanitizePdfText(options.title || "OpenRecipeBook");
-  canvas.pages.forEach((page: LayoutPageData, idx: number): void => {
-    if (idx > 0 || !options.includeCover) {
-      page.ops.push({ kind: "text", x: MARGIN_X, y: PDF_PAGE_HEIGHT - 28, text: headerTitle, font: "F5", size: 8.2, rgb: "0.48 0.50 0.48" });
-      page.ops.push({ kind: "text", x: PDF_PAGE_WIDTH - MARGIN_X, y: PDF_PAGE_HEIGHT - 28, text: `Page ${idx + 1} of ${totalPages}`, font: "F5", size: 8.2, rgb: "0.48 0.50 0.48", align: "right" });
+  if (appendixRecipes.length) {
+    const nutritionSize = size("nutrition");
+    cursor = paper.newPage(cursor.page + 1);
+    targets.appendix = cursor;
+    paper.text(cursor, "Nutrition appendix", LEFT, nutritionSize + 12, "F2", GREEN);
+    cursor = below(cursor, 36);
+    for (const recipe of appendixRecipes) {
+      const back = destinations?.recipes.get(recipe.id);
+      cursor = paper.room(cursor, nutritionSize * 6 + 30);
+      targets.nutrition.set(recipe.id, cursor);
+      cursor = paper.flow(cursor, recipe.title, LEFT, WIDTH - 100, nutritionSize + 2, "F2", GREEN);
+      if (back) {
+        const heading = targets.nutrition.get(recipe.id)!;
+        paper.text(heading, "Recipe / " + back.page, RIGHT, nutritionSize, "F4", GREEN, "right");
+        paper.link(heading, back, RIGHT - 94, 94, nutritionSize + 5, "Back to " + recipe.title, "recipe-" + recipe.id);
+      }
+      cursor = below(drawNutrition(paper, cursor, nutrition[recipe.id], nutritionSize), 16);
     }
-    page.ops.push({ kind: "text", x: MARGIN_X, y: 24, text: "OpenRecipeBook", font: "F5", size: 8, rgb: "0.52 0.54 0.52" });
-    page.ops.push({ kind: "text", x: PDF_PAGE_WIDTH - MARGIN_X, y: 24, text: `${idx + 1}`, font: "F4", size: 8.5, rgb: "0.35 0.38 0.35", align: "right" });
-  });
+  }
 
-  return {
-    pageWidth: PDF_PAGE_WIDTH,
-    pageHeight: PDF_PAGE_HEIGHT,
-    pages: canvas.pages,
-    recipeStartPage: nextTargets.recipeStartPage,
-    nutritionAppendixPage: nextTargets.nutritionAppendixPage,
-    appendixStartPage: nextTargets.appendixStartPage,
-    resolvedNutrition
-  };
+  for (const page of paper.pages) {
+    if (page.pageNumber === 1 && options.includeCover) continue;
+    const header = { page: page.pageNumber, y: 759 };
+    paper.text(header, fitLine(options.title, WIDTH - 64, 9, "F5"), LEFT, 9, "F5", MUTED);
+    paper.rule(below(header, 9));
+    paper.text({ ...header, y: 29 }, String(page.pageNumber), RIGHT, 9, "F4", GREEN, "right");
+  }
+  return { paper, targets };
 }
 
-/** Computes exact two-pass cookbook pagination, columns, images, ratings, and Nutrition Appendix links. */
 export function buildCookbookDocumentLayout(
-  recipes: Recipe[],
-  options: CookbookLayoutOptions,
-  userIngredients: DictionaryIngredient[] = [],
+  recipes: Recipe[], options: CookbookLayoutOptions, userIngredients: DictionaryIngredient[] = [],
   embeddedImages: Record<string, EmbeddedPdfImage> = {}
 ): CookbookDocumentLayout {
-  const resolvedNutrition: Record<string, ResolvedRecipeNutrition> = {};
+  const nutrition: Record<string, ResolvedRecipeNutrition> = Object.create(null);
   if (options.includeNutrition) {
-    for (const r of recipes) {
-      const resolved = resolveRecipeNutrition(r, userIngredients);
-      if (resolved) resolvedNutrition[r.id] = resolved;
+    for (const recipe of recipes) {
+      const resolved = resolveRecipeNutrition(recipe, userIngredients);
+      if (resolved) nutrition[recipe.id] = resolved;
     }
   }
-
-  const seedTargets: RefTargets = { recipeStartPage: {}, nutritionAppendixPage: {}, appendixStartPage: null };
-  const pass1 = executeLayoutPass(recipes, options, resolvedNutrition, seedTargets, embeddedImages);
-  return executeLayoutPass(
-    recipes,
-    options,
-    resolvedNutrition,
-    {
-      recipeStartPage: pass1.recipeStartPage,
-      nutritionAppendixPage: pass1.nutritionAppendixPage,
-      appendixStartPage: pass1.appendixStartPage
-    },
-    embeddedImages
-  );
+  const first = layoutPass(recipes, options, nutrition, embeddedImages);
+  const { paper, targets } = layoutPass(recipes, options, nutrition, embeddedImages, first.targets);
+  const pageNumbers = (entries: Map<string, Cursor>): Record<string, number> =>
+    Object.fromEntries(Array.from(entries, ([id, { page }]): [string, number] => [id, page]));
+  return {
+    pageWidth: PDF_PAGE_WIDTH, pageHeight: PDF_PAGE_HEIGHT, pages: paper.pages,
+    recipeStartPage: pageNumbers(targets.recipes), nutritionAppendixPage: pageNumbers(targets.nutrition),
+    appendixStartPage: targets.appendix?.page ?? null, resolvedNutrition: nutrition
+  };
 }

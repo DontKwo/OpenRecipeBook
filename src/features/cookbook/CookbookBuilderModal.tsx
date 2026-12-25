@@ -1,29 +1,15 @@
-import {
-  useState,
-  useMemo,
-  useRef,
-  useEffect,
-  type FC,
-  type ReactElement,
-  type ChangeEvent
-} from "react";
+import { useEffect, useMemo, useRef, useState, type FC, type ReactElement, type ChangeEvent } from "react";
 import type { Recipe, Collection, DictionaryIngredient } from "../../domain/recipe/types";
-import {
-  generateCookbookHtml,
-  generateCookbookMarkdown,
-  generateCookbookText,
-  printCookbookDocument,
-  type CookbookOptions
-} from "../../domain/export/cookbookGenerator";
-import { generateCookbookPdfAsync } from "../../domain/export/pdfGenerator";
-import type { OutputFormat } from "../../domain/export/pdfLayout";
+import { generateCookbookHtml, generateCookbookMarkdown, generateCookbookText } from "../../domain/export/cookbookGenerator";
+import type { CookbookLayoutOptions } from "../../domain/export/pdfLayoutTypes";
 import { saveFileWithPrompt } from "../../domain/export/fileSaveService";
 import { CloseIcon, PrinterIcon, DownloadIcon } from "../../ui/icons";
 import { Button, IconButton } from "../../ui/Button";
-import { Menu } from "../../ui/Menu";
 import { useToast } from "../../ui/Toast";
 import { CookbookPreviewPane } from "./CookbookPreviewPane";
-import { CookbookOptionsPane } from "./CookbookOptionsPane";
+import { CookbookPdfPreview } from "./CookbookPdfPreview";
+import { CookbookOptionsPane, type ExportFormat } from "./CookbookOptionsPane";
+import { useCookbookPdf, type CookbookPdfRequest } from "./useCookbookPdf";
 import styles from "./CookbookBuilderModal.module.css";
 
 export interface CookbookBuilderModalProps {
@@ -35,569 +21,269 @@ export interface CookbookBuilderModalProps {
   onClose: () => void;
 }
 
-type StudioTab = "preview" | "options";
-
-const FORMAT_OPTIONS: Array<{ id: OutputFormat; label: string }> = [
-  { id: "pdf", label: "PDF (.pdf)" },
-  { id: "print", label: "Print Sheet" },
-  { id: "html", label: "HTML (.html)" },
-  { id: "md", label: "Markdown (.md)" },
-  { id: "txt", label: "Text (.txt)" }
-];
+const NO_USER_INGREDIENTS: DictionaryIngredient[] = [];
 
 export const CookbookBuilderModal: FC<CookbookBuilderModalProps> = ({
-  recipes,
-  collections,
-  userIngredients = [],
-  initialCollectionId,
-  initialRecipeId,
-  onClose
+  recipes, collections, userIngredients = NO_USER_INGREDIENTS, initialCollectionId, initialRecipeId, onClose
 }): ReactElement => {
   const { showToast } = useToast();
-
-  const initialSingle = Boolean(initialRecipeId);
-  const singleRecipe = useMemo(
-    () => (initialRecipeId ? recipes.find((r) => r.id === initialRecipeId) : undefined),
-    [recipes, initialRecipeId]
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const singleRecipe = recipes.find(({ id }): boolean => id === initialRecipeId);
+  const initialCollection = collections.find(({ id }): boolean => id === initialCollectionId);
+  const [singleMode, setSingleMode] = useState(Boolean(singleRecipe));
+  const [mobileTab, setMobileTab] = useState<"preview" | "options">("preview");
+  const [format, setFormat] = useState<ExportFormat>("pdf");
+  const [busy, setBusy] = useState<"save" | "print" | null>(null);
+  const [status, setStatus] = useState("");
+  const [folderId, setFolderId] = useState(initialCollectionId || "all");
+  const [filter, setFilter] = useState("");
+  const [orderedIds, setOrderedIds] = useState<string[]>((): string[] =>
+    singleRecipe ? [singleRecipe.id] : recipes.filter((recipe): boolean =>
+      !initialCollectionId || recipe.collectionIds.includes(initialCollectionId)
+    ).map(({ id }): string => id)
   );
-  const initialFolder = collections.find((c) => c.id === initialCollectionId);
+  const [options, setOptions] = useState<CookbookLayoutOptions>((): CookbookLayoutOptions => ({
+    title: singleRecipe?.title || (initialCollection ? initialCollection.name + " Cookbook" : "My Recipe Collection"),
+    subtitle: "",
+    author: "",
+    includeCover: !singleRecipe,
+    includeToc: !singleRecipe,
+    includeNotes: true,
+    includeNutrition: true,
+    includePhotos: true,
+    includeRatings: true,
+    twoColumnLayout: true,
+    pageBreakAfterRecipe: !singleRecipe,
+    fontSize: "standard",
+    nutritionPlacement: singleRecipe ? "inline" : "appendix"
+  }));
 
-  const [expandedToCookbook, setExpandedToCookbook] = useState<boolean>(false);
-  const singleMode = initialSingle && !expandedToCookbook;
-  const [mobileTab, setMobileTab] = useState<StudioTab>("preview");
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>("pdf");
-  const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [actionStatus, setActionStatus] = useState<string | null>(null);
-
-  const [activeFolderId, setActiveFolderId] = useState<string>(
-    initialRecipeId ? "single" : initialCollectionId || "all"
-  );
-  const [bookTitle, setBookTitle] = useState<string>(() => {
-    if (singleRecipe) return singleRecipe.title;
-    if (initialFolder) return `${initialFolder.name} Cookbook`;
-    return "My Recipe Collection";
-  });
-  const [bookSubtitle, setBookSubtitle] = useState<string>(() => {
-    if (singleRecipe) return singleRecipe.description || "";
-    return "Favorite kitchen recipes and traditions";
-  });
-  const [bookAuthor, setBookAuthor] = useState<string>("The Home Chef");
-
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
-    if (initialRecipeId) return new Set([initialRecipeId]);
-    if (initialCollectionId) {
-      const folderRecs = recipes.filter((r) => r.collectionIds?.includes(initialCollectionId));
-      return new Set(folderRecs.map((r) => r.id));
-    }
-    return new Set(recipes.map((r) => r.id));
-  });
-
-  const [orderedRecipeIds, setOrderedRecipeIds] = useState<string[]>(() => {
-    if (initialRecipeId) return [initialRecipeId];
-    if (initialCollectionId) {
-      return recipes
-        .filter((r) => r.collectionIds?.includes(initialCollectionId))
-        .map((r) => r.id);
-    }
-    return recipes.map((r) => r.id);
-  });
-
-  const [includeCover, setIncludeCover] = useState<boolean>(!initialSingle);
-  const [includeToc, setIncludeToc] = useState<boolean>(!initialSingle);
-  const [includeNotes, setIncludeNotes] = useState<boolean>(true);
-  const [includeNutrition, setIncludeNutrition] = useState<boolean>(true);
-  const [includeRatings, setIncludeRatings] = useState<boolean>(true);
-  const [includePhotos, setIncludePhotos] = useState<boolean>(true);
-  const [twoColumnLayout, setTwoColumnLayout] = useState<boolean>(true);
-  const [pageBreakAfterRecipe, setPageBreakAfterRecipe] = useState<boolean>(!initialSingle);
-  const [fontSize, setFontSize] = useState<"compact" | "standard" | "large">("standard");
-  const [searchFilter, setSearchFilter] = useState<string>("");
-
-  const handleFolderChange = (e: ChangeEvent<HTMLSelectElement>): void => {
-    const fId = e.target.value;
-    setActiveFolderId(fId);
-
-    if (fId === "all") {
-      setBookTitle("My Recipe Collection");
-      const allIds = recipes.map((r) => r.id);
-      setSelectedIds(new Set(allIds));
-      setOrderedRecipeIds(allIds);
-      showToast(`Selected all ${recipes.length} recipes`);
-      return;
-    }
-    const folder = collections.find((c) => c.id === fId);
-    if (folder) {
-      setBookTitle(`${folder.name} Cookbook`);
-      const fIds = recipes.filter((r) => r.collectionIds?.includes(fId)).map((r) => r.id);
-      setSelectedIds(new Set(fIds));
-      setOrderedRecipeIds(fIds);
-      showToast(`Selected ${fIds.length} recipes from "${folder.name}"`);
-    }
+  const changeOptions = (patch: Partial<CookbookLayoutOptions>): void => {
+    setOptions((current): CookbookLayoutOptions => ({ ...current, ...patch }));
+    setStatus("");
   };
 
-  const toggleRecipe = (id: string): void => {
-    const nextSet = new Set(selectedIds);
-    if (nextSet.has(id)) {
-      nextSet.delete(id);
-      setOrderedRecipeIds((prev) => prev.filter((rId) => rId !== id));
-    } else {
-      nextSet.add(id);
-      setOrderedRecipeIds((prev) => [...prev, id]);
-    }
-    setSelectedIds(nextSet);
+  const byId = useMemo((): Map<string, Recipe> => new Map(recipes.map((recipe): [string, Recipe] => [recipe.id, recipe])), [recipes]);
+  const selectedRecipes = useMemo((): Recipe[] => orderedIds.flatMap((id): Recipe[] => {
+    const recipe = byId.get(id);
+    return recipe ? [recipe] : [];
+  }), [orderedIds, byId]);
+  const selectedIds = useMemo((): Set<string> => new Set(orderedIds), [orderedIds]);
+  const folderRecipes = recipes.filter((recipe): boolean => folderId === "all" || recipe.collectionIds.includes(folderId));
+  const matchingIds = [...orderedIds, ...folderRecipes.filter(({ id }): boolean => !selectedIds.has(id)).map(({ id }): string => id)]
+    .filter((id): boolean => Boolean(byId.get(id)?.title.toLowerCase().includes(filter.trim().toLowerCase())));
+  const exportOptions = useMemo((): CookbookLayoutOptions => ({
+    ...options,
+    title: options.title.trim() || "Recipe Export",
+    subtitle: options.subtitle.trim(),
+    author: options.author.trim(),
+    nutritionPlacement: format === "pdf" ? options.nutritionPlacement : "appendix"
+  }), [options, format]);
+  const pdfRequest = useMemo((): CookbookPdfRequest | null => {
+    if (format !== "pdf" || !selectedRecipes.length) return null;
+    return { recipes: selectedRecipes, options: exportOptions, userIngredients };
+  }, [selectedRecipes, exportOptions, format, userIngredients]);
+  const pdfResult = useCookbookPdf(pdfRequest);
+  const pdf = pdfResult?.pdf;
+
+  useEffect((): (() => void) => {
+    const opener = document.activeElement;
+    dialogRef.current?.focus();
+    return (): void => { if (opener instanceof HTMLElement) opener.focus(); };
+  }, []);
+
+  useEffect((): (() => void) => {
+    const handleDialogKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape" && !busy) {
+        event.stopPropagation();
+        onClose();
+      }
+      const dialog = dialogRef.current;
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], summary"))
+        .filter((element): boolean => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+      } else if (event.shiftKey && (active === first || !controls.includes(active as HTMLElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !controls.includes(active as HTMLElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKey);
+    return (): void => document.removeEventListener("keydown", handleDialogKey);
+  }, [onClose, busy]);
+
+  const changeFolder = (event: ChangeEvent<HTMLSelectElement>): void => {
+    const id = event.target.value;
+    setFolderId(id);
+    setOrderedIds(recipes.filter((recipe): boolean => id === "all" || recipe.collectionIds.includes(id)).map((recipe): string => recipe.id));
+    const collection = collections.find((item): boolean => item.id === id);
+    changeOptions({ title: collection ? collection.name + " Cookbook" : "My Recipe Collection" });
   };
 
-  const selectAll = (): void => {
-    const allIds = recipes.map((r) => r.id);
-    setSelectedIds(new Set(allIds));
-    setOrderedRecipeIds(allIds);
+  const orderRecipes = (key: "title" | "courses" | "rating"): void => {
+    const sorted = [...selectedRecipes].sort((left, right): number => {
+      if (key === "rating") return right.rating - left.rating || left.title.localeCompare(right.title);
+      if (key === "courses") return (left.courses[0] || "").localeCompare(right.courses[0] || "") || left.title.localeCompare(right.title);
+      return left.title.localeCompare(right.title);
+    });
+    setOrderedIds(sorted.map(({ id }): string => id));
+    setStatus("");
   };
-
-  const selectNone = (): void => {
-    setSelectedIds(new Set());
-    setOrderedRecipeIds([]);
-  };
-
-  const previewScrollRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect((): void => {
-    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
-  }, [outputFormat]);
 
   const moveRecipe = (index: number, direction: "up" | "down"): void => {
-    const targetIdx = direction === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= orderedRecipeIds.length) return;
-    const next = [...orderedRecipeIds];
-    const swappedRecipeId = next[index];
-    next[index] = next[targetIdx];
-    next[targetIdx] = swappedRecipeId;
-    setOrderedRecipeIds(next);
+    const adjacent = index + (direction === "up" ? -1 : 1);
+    if (adjacent < 0 || adjacent >= orderedIds.length) return;
+    const reordered = [...orderedIds];
+    [reordered[index], reordered[adjacent]] = [reordered[adjacent], reordered[index]];
+    setOrderedIds(reordered);
+    setStatus("");
   };
 
-  const sortAlphabetical = (): void => {
-    const sorted = [...orderedRecipeIds].sort((aId, bId) => {
-      const a = recipes.find((r) => r.id === aId)?.title || "";
-      const b = recipes.find((r) => r.id === bId)?.title || "";
-      return a.localeCompare(b);
-    });
-    setOrderedRecipeIds(sorted);
-    showToast("Sorted recipes A-Z");
+  const report = (message: string): void => {
+    showToast(message);
+    setStatus(message);
   };
 
-  const sortCourse = (): void => {
-    const sorted = [...orderedRecipeIds].sort((aId, bId) => {
-      const a = recipes.find((r) => r.id === aId)?.courses[0] || "Z";
-      const b = recipes.find((r) => r.id === bId)?.courses[0] || "Z";
-      return a.localeCompare(b);
-    });
-    setOrderedRecipeIds(sorted);
-    showToast("Sorted recipes by course");
-  };
-
-  const sortByRating = (): void => {
-    const sorted = [...orderedRecipeIds].sort((aId, bId) => {
-      const recA = recipes.find((r) => r.id === aId);
-      const recB = recipes.find((r) => r.id === bId);
-      const diff = (recB?.rating || 0) - (recA?.rating || 0);
-      if (diff !== 0) return diff;
-      return (recA?.title || "").localeCompare(recB?.title || "");
-    });
-    setOrderedRecipeIds(sorted);
-    showToast("Sorted recipes by highest rating");
-  };
-
-  const selectedRecipes: Recipe[] = useMemo(() => {
-    const recipeMap = new Map(recipes.map((r) => [r.id, r]));
-    const list: Recipe[] = [];
-    for (const id of orderedRecipeIds) {
-      if (selectedIds.has(id)) {
-        const found = recipeMap.get(id);
-        if (found) list.push(found);
-      }
-    }
-    return list;
-  }, [recipes, orderedRecipeIds, selectedIds]);
-
-  const currentOptions: CookbookOptions = useMemo(
-    () => ({
-      title: bookTitle.trim() || "My Cookbook",
-      subtitle: bookSubtitle.trim(),
-      author: bookAuthor.trim(),
-      includeCover,
-      includeToc,
-      includeNotes,
-      includeNutrition,
-      includePhotos,
-      includeRatings,
-      twoColumnLayout,
-      pageBreakAfterRecipe,
-      fontSize
-    }),
-    [bookTitle, bookSubtitle, bookAuthor, includeCover, includeToc, includeNotes, includeNutrition, includePhotos, includeRatings, twoColumnLayout, pageBreakAfterRecipe, fontSize]
-  );
-
-  const fileSlug = currentOptions.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "openrecipebook";
-
-  const handlePrint = async (): Promise<void> => {
-    if (selectedRecipes.length === 0) {
-      showToast("Select at least 1 recipe to print");
-      return;
-    }
-    setBusyAction("print");
+  const save = async (): Promise<void> => {
+    if (!selectedRecipes.length || (format === "pdf" && !pdf)) return;
+    setBusy("save");
+    setStatus("");
     try {
-      const res = await printCookbookDocument(selectedRecipes, currentOptions, userIngredients);
-      if (res.ok) {
-        setActionStatus(`Print dialog opened (${res.method})`);
-        showToast("Print dialog opened");
-      } else {
-        const msg = res.error || "Unable to open print dialog";
-        setActionStatus(msg);
-        showToast(msg);
-      }
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleSavePdf = async (): Promise<void> => {
-    if (selectedRecipes.length === 0) {
-      showToast("Select at least 1 recipe to save as PDF");
-      return;
-    }
-    setBusyAction("pdf");
-    try {
-      const { bytes } = await generateCookbookPdfAsync(selectedRecipes, currentOptions, userIngredients);
-      const suggestedName = singleMode ? `${fileSlug}.pdf` : `${fileSlug}-cookbook.pdf`;
-      const res = await saveFileWithPrompt({
-        suggestedName,
-        mimeType: "application/pdf",
-        data: bytes,
-        description: "PDF Document",
-        extensions: [".pdf"]
+      const slug = exportOptions.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "recipe-export";
+      const name = slug + (singleMode ? "" : "-cookbook") + "." + format;
+      const data = format === "pdf" ? pdf!.bytes
+        : format === "html" ? generateCookbookHtml(selectedRecipes, exportOptions, userIngredients, true)
+        : format === "md" ? generateCookbookMarkdown(selectedRecipes, exportOptions, userIngredients)
+        : generateCookbookText(selectedRecipes, exportOptions, userIngredients);
+      const mimeTypes = { pdf: "application/pdf", html: "text/html", md: "text/markdown", txt: "text/plain" };
+      const result = await saveFileWithPrompt({
+        suggestedName: name,
+        mimeType: mimeTypes[format],
+        data,
+        description: format === "pdf" ? "PDF document" : "Recipe export",
+        extensions: ["." + format]
       });
-      if (res.canceled) {
-        setActionStatus("PDF save canceled");
-        return;
-      }
-      if (!res.ok) {
-        const msg = res.error || "Could not save PDF";
-        setActionStatus(msg);
-        showToast(msg);
-        return;
-      }
-      const msg = `Saved PDF: ${res.savedPath || suggestedName}`;
-      setActionStatus(msg);
-      showToast(msg);
+      if (result.canceled) setStatus("Save canceled");
+      else if (result.ok) report("Saved " + (result.savedPath || name));
+      else report(result.error || "Unable to save the document");
+    } catch (error: unknown) {
+      report(error instanceof Error ? error.message : "Unable to save the document");
     } finally {
-      setBusyAction(null);
+      setBusy(null);
     }
   };
 
-  const handleSaveFormat = async (format: "html" | "md" | "txt"): Promise<void> => {
-    if (selectedRecipes.length === 0) {
-      showToast("Select at least 1 recipe to save");
-      return;
-    }
-    setBusyAction(format);
+  const print = async (): Promise<void> => {
+    if (!pdf) return;
+    setBusy("print");
+    setStatus("");
     try {
-      const content =
-        format === "html"
-          ? generateCookbookHtml(selectedRecipes, currentOptions, userIngredients, true)
-          : format === "md"
-            ? generateCookbookMarkdown(selectedRecipes, currentOptions, userIngredients)
-            : generateCookbookText(selectedRecipes, currentOptions, userIngredients);
-      const mimeType =
-        format === "html"
-          ? "text/html;charset=utf-8"
-          : format === "md"
-            ? "text/markdown;charset=utf-8"
-            : "text/plain;charset=utf-8";
-      const description =
-        format === "html" ? "HTML Document" : format === "md" ? "Markdown File" : "Plain Text File";
-      const suggestedName = singleMode ? `${fileSlug}.${format}` : `${fileSlug}-cookbook.${format}`;
-      const res = await saveFileWithPrompt({
-        suggestedName,
-        mimeType,
-        data: content,
-        description,
-        extensions: [`.${format}`]
-      });
-      if (res.canceled) {
-        setActionStatus(`Save .${format} canceled`);
-        return;
-      }
-      if (!res.ok) {
-        const msg = res.error || `Could not save .${format}`;
-        setActionStatus(msg);
-        showToast(msg);
-        return;
-      }
-      const msg = `Saved .${format}: ${res.savedPath || suggestedName}`;
-      setActionStatus(msg);
-      showToast(msg);
+      const { printCookbookPdf } = await import("./pdfReader");
+      const result = await printCookbookPdf(exportOptions.title, pdf.document);
+      if (!result.ok) report(result.error || "Unable to open the print dialog");
+    } catch (error: unknown) {
+      report(error instanceof Error ? error.message : "Unable to print the document");
     } finally {
-      setBusyAction(null);
+      setBusy(null);
     }
   };
-
-  const cycleFontSize = (): void => {
-    setFontSize((prev) => (prev === "standard" ? "large" : prev === "large" ? "compact" : "standard"));
-  };
-
-  const visibleRecipeIds = useMemo(() => {
-    if (!searchFilter.trim()) return orderedRecipeIds;
-    const q = searchFilter.toLowerCase().trim();
-    return orderedRecipeIds.filter((rId) => {
-      const r = recipes.find((item) => item.id === rId);
-      return r && r.title.toLowerCase().includes(q);
-    });
-  }, [orderedRecipeIds, recipes, searchFilter]);
 
   return (
-    <div className={`${styles.backdrop} ui-focus-scrim`} role="dialog" aria-modal="true" aria-label="Print & Cookbook Studio">
-      <div className={`${styles.dialog} ui-mask-reveal`} data-testid="print-studio-dialog">
-        <div className={styles.header}>
+    <div className={styles.backdrop + " ui-focus-scrim"} role="dialog" aria-modal="true" aria-labelledby="cookbook-export-title">
+      <div className={styles.dialog} data-testid="print-studio-dialog" ref={dialogRef} tabIndex={-1}>
+        <header className={styles.header}>
           <div className={styles.headerTitleWrap}>
-            <PrinterIcon width={20} height={20} style={{ color: "var(--accent)", flexShrink: 0 }} />
-            <div style={{ minWidth: 0 }}>
-              <h2 className={styles.headerTitle}>{singleMode ? "Print & Save Recipe" : "Print & Cookbook Studio"}</h2>
-              <div className={styles.headerSub}>Exact format preview with Nutrition Appendix links and native printing</div>
+            <span className={styles.headerIcon}><PrinterIcon width={20} height={20} /></span>
+            <div>
+              <h2 id="cookbook-export-title">{singleMode ? "Recipe export" : "Cookbook export"}</h2>
+              <p>{singleMode ? singleRecipe?.title : selectedRecipes.length === 1 ? "1 recipe selected" : selectedRecipes.length + " recipes selected"}</p>
             </div>
           </div>
+          <IconButton variant="ghost" data-testid="print_studio.close_btn" icon={<CloseIcon width={20} height={20} />} aria-label="Close export" onClick={onClose} disabled={busy !== null} />
+        </header>
 
-          <IconButton variant="ghost" size="sm" data-testid="print_studio.close_btn" icon={<CloseIcon width={18} height={18} />} aria-label="Close" onClick={onClose} />
-        </div>
-
-        <div className={styles.mobileTabs} role="tablist" aria-label="Print Studio Sections">
-          <button
-            type="button"
-            role="tab"
-            data-testid="print_studio.tab_preview"
-            aria-selected={mobileTab === "preview"}
-            className={`${styles.mobileTabBtn} ${mobileTab === "preview" ? styles.mobileTabBtnActive : ""}`.trim()}
-            onClick={(): void => setMobileTab("preview")}
-          >
-            Preview ({selectedRecipes.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="print_studio.tab_options"
-            aria-selected={mobileTab === "options"}
-            className={`${styles.mobileTabBtn} ${mobileTab === "options" ? styles.mobileTabBtnActive : ""}`.trim()}
-            onClick={(): void => setMobileTab("options")}
-          >
-            {singleMode ? "Options" : "Options & Recipes"}
-          </button>
-        </div>
+        <nav className={styles.mobileTabs} aria-label="Export view">
+          <button type="button" data-testid="print_studio.tab_preview" aria-pressed={mobileTab === "preview"} onClick={(): void => setMobileTab("preview")}>Preview</button>
+          <button type="button" data-testid="print_studio.tab_options" aria-pressed={mobileTab === "options"} onClick={(): void => setMobileTab("options")}>Options</button>
+        </nav>
 
         <div className={styles.body}>
-          <CookbookOptionsPane
-            outputFormat={outputFormat}
-            onChangeOutputFormat={setOutputFormat}
-            formatOptions={FORMAT_OPTIONS}
-            singleMode={singleMode}
-            onExpandToCookbook={(): void => {
-              setExpandedToCookbook(true);
-              setActiveFolderId("all");
-              setBookTitle("My Recipe Collection");
-              const allIds = recipes.map((r) => r.id);
-              setSelectedIds(new Set(allIds));
-              setOrderedRecipeIds(allIds);
-              setIncludeCover(true);
-              setIncludeToc(true);
-              setPageBreakAfterRecipe(true);
-            }}
-            mobileHidden={mobileTab !== "options"}
-            recipes={recipes}
-            collections={collections}
-            activeFolderId={activeFolderId}
-            onFolderChange={handleFolderChange}
-            selectedCount={selectedRecipes.length}
-            onSortAlphabetical={sortAlphabetical}
-            onSortCourse={sortCourse}
-            onSortByRating={sortByRating}
-            onSelectAll={selectAll}
-            onSelectNone={selectNone}
-            searchFilter={searchFilter}
-            onChangeSearchFilter={setSearchFilter}
-            visibleRecipeIds={visibleRecipeIds}
-            orderedRecipeIds={orderedRecipeIds}
-            selectedIds={selectedIds}
-            onToggleRecipe={toggleRecipe}
-            onMoveRecipe={moveRecipe}
-            bookTitle={bookTitle}
-            onChangeBookTitle={setBookTitle}
-            bookSubtitle={bookSubtitle}
-            onChangeBookSubtitle={setBookSubtitle}
-            bookAuthor={bookAuthor}
-            onChangeBookAuthor={setBookAuthor}
-            includeCover={includeCover}
-            onChangeIncludeCover={setIncludeCover}
-            includeToc={includeToc}
-            onChangeIncludeToc={setIncludeToc}
-            includePhotos={includePhotos}
-            onChangeIncludePhotos={setIncludePhotos}
-            includeNotes={includeNotes}
-            onChangeIncludeNotes={setIncludeNotes}
-            includeRatings={includeRatings}
-            onChangeIncludeRatings={setIncludeRatings}
-            includeNutrition={includeNutrition}
-            onChangeIncludeNutrition={setIncludeNutrition}
-            twoColumnLayout={twoColumnLayout}
-            onChangeTwoColumnLayout={setTwoColumnLayout}
-            pageBreakAfterRecipe={pageBreakAfterRecipe}
-            onChangePageBreakAfterRecipe={setPageBreakAfterRecipe}
-            fontSize={fontSize}
-            onChangeFontSize={setFontSize}
-          />
+          <fieldset className={styles.optionsFrame + (mobileTab !== "options" ? " " + styles.paneHiddenMobile : "")} disabled={busy !== null} aria-label="Export options">
+            <CookbookOptionsPane
+              outputFormat={format}
+              onChangeOutputFormat={(next): void => { setFormat(next); setStatus(""); }}
+              singleMode={singleMode}
+              onExpandToCookbook={(): void => {
+                setSingleMode(false);
+                setFolderId("all");
+                setOrderedIds(recipes.map(({ id }): string => id));
+                changeOptions({ title: "My Recipe Collection", includeCover: true, includeToc: true, pageBreakAfterRecipe: true, nutritionPlacement: "appendix" });
+              }}
+              recipes={recipes}
+              collections={collections}
+              activeFolderId={folderId}
+              onFolderChange={changeFolder}
+              selectedCount={selectedRecipes.length}
+              onSortAlphabetical={(): void => orderRecipes("title")}
+              onSortCourse={(): void => orderRecipes("courses")}
+              onSortByRating={(): void => orderRecipes("rating")}
+              onSelectAll={(): void => { setOrderedIds(folderRecipes.map(({ id }): string => id)); setStatus(""); }}
+              onSelectNone={(): void => { setOrderedIds([]); setStatus(""); }}
+              searchFilter={filter}
+              onChangeSearchFilter={setFilter}
+              visibleRecipeIds={matchingIds}
+              orderedRecipeIds={orderedIds}
+              selectedIds={selectedIds}
+              onToggleRecipe={(id): void => {
+                setOrderedIds((current): string[] => current.includes(id) ? current.filter((item): boolean => item !== id) : [...current, id]);
+                setStatus("");
+              }}
+              onMoveRecipe={moveRecipe}
+              options={options}
+              onChange={changeOptions}
+            />
+          </fieldset>
 
-          <div
-            data-testid="print-studio-preview-pane"
-            className={`${styles.previewColumn} ${mobileTab !== "preview" ? styles.paneHiddenMobile : ""}`.trim()}
-          >
-            <div className={styles.quickOptionsBar} data-testid="print-quick-options">
-              {FORMAT_OPTIONS.map((fmt) => (
-                <button
-                  key={fmt.id}
-                  type="button"
-                  data-testid="print_studio.quick_format_btn"
-                  data-format={fmt.id}
-                  className={`${styles.quickChip} ${outputFormat === fmt.id ? styles.quickChipActive : ""}`.trim()}
-                  onClick={(): void => setOutputFormat(fmt.id)}
-                >
-                  {fmt.id.toUpperCase()}
-                </button>
-              ))}
-              {!singleMode && (
-                <>
-                  <button
-                    type="button"
-                    data-testid="print_studio.quick_opt_cover"
-                    className={`${styles.quickChip} ${includeCover ? styles.quickChipActive : ""}`.trim()}
-                    onClick={(): void => setIncludeCover((v) => !v)}
-                  >
-                    Cover
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="print_studio.quick_opt_toc"
-                    className={`${styles.quickChip} ${includeToc ? styles.quickChipActive : ""}`.trim()}
-                    onClick={(): void => setIncludeToc((v) => !v)}
-                  >
-                    TOC
-                  </button>
-                </>
-              )}
-              <button type="button" data-testid="print_studio.quick_opt_photos" className={`${styles.quickChip} ${includePhotos ? styles.quickChipActive : ""}`.trim()} onClick={(): void => setIncludePhotos((v) => !v)}>
-                Photos
-              </button>
-              <button type="button" data-testid="print_studio.quick_opt_notes" className={`${styles.quickChip} ${includeNotes ? styles.quickChipActive : ""}`.trim()} onClick={(): void => setIncludeNotes((v) => !v)}>
-                Notes
-              </button>
-              <button type="button" data-testid="print_studio.quick_opt_ratings" className={`${styles.quickChip} ${includeRatings ? styles.quickChipActive : ""}`.trim()} onClick={(): void => setIncludeRatings((v) => !v)}>
-                Ratings
-              </button>
-              <button type="button" data-testid="print_studio.quick_opt_nutrition" className={`${styles.quickChip} ${includeNutrition ? styles.quickChipActive : ""}`.trim()} onClick={(): void => setIncludeNutrition((v) => !v)}>
-                Nutrition
-              </button>
-              <button type="button" data-testid="print_studio.quick_opt_columns" className={`${styles.quickChip} ${twoColumnLayout ? styles.quickChipActive : ""}`.trim()} onClick={(): void => setTwoColumnLayout((v) => !v)}>
-                {twoColumnLayout ? "2-Col" : "1-Col"}
-              </button>
-              <button type="button" data-testid="print_studio.quick_opt_font" className={styles.quickChip} onClick={cycleFontSize}>
-                Font: {fontSize}
-              </button>
-            </div>
-
-            <div ref={previewScrollRef} className={styles.previewScroll}>
-              <CookbookPreviewPane
-                recipes={selectedRecipes}
-                options={currentOptions}
-                outputFormat={outputFormat}
-                userIngredients={userIngredients}
-              />
-            </div>
+          <div className={styles.previewColumn + (mobileTab !== "preview" ? " " + styles.paneHiddenMobile : "")} data-testid="print-studio-preview-pane">
+            {selectedRecipes.length === 0 ? (
+              <p className={styles.placeholder}>Select recipes in Options to create a preview.</p>
+            ) : format === "pdf" ? (
+              pdf ? <CookbookPdfPreview pdf={pdf} /> :
+                <p className={styles.placeholder} role={pdfResult?.error ? "alert" : "status"}>
+                  {pdfResult?.error ? "Couldn't open the PDF. " + pdfResult.error : "Preparing PDF..."}
+                </p>
+            ) : (
+              <CookbookPreviewPane recipes={selectedRecipes} options={exportOptions} outputFormat={format} userIngredients={userIngredients} />
+            )}
           </div>
         </div>
 
-        <div className={styles.footer}>
-          <div className={styles.footerStatus} data-testid="print-studio-status">
-            {actionStatus || `${selectedRecipes.length} recipe(s) ready (${outputFormat.toUpperCase()})`}
+        <footer className={styles.footer}>
+          <div className={styles.footerStatus} role="status" data-testid="print-studio-status">
+            {status || (format === "pdf" && pdf ? pdf.layout.pages.length + (pdf.layout.pages.length === 1 ? " page" : " pages") + " / US Letter" : "")}
           </div>
           <div className={styles.footerActions}>
-            <Button
-              type="button"
-              variant={outputFormat === "print" ? "primary" : "secondary"}
-              size="sm"
-              data-testid="print_studio.print_btn"
-              disabled={busyAction !== null}
-              icon={<PrinterIcon width={16} height={16} />}
-              onClick={(): void => {
-                void handlePrint();
-              }}
-            >
-              {busyAction === "print" ? "Printing..." : `Print (${selectedRecipes.length})`}
+            {format === "pdf" && (
+              <Button type="button" variant="secondary" data-testid="print_studio.print_btn" disabled={busy !== null || !pdf}
+                icon={<PrinterIcon width={17} height={17} />} onClick={(): void => { void print(); }}>
+                {busy === "print" ? "Printing..." : "Print"}
+              </Button>
+            )}
+            <Button type="button" variant="primary" data-testid={`print_studio.save.${format}`}
+              disabled={busy !== null || !selectedRecipes.length || (format === "pdf" && !pdf)}
+              icon={<DownloadIcon width={17} height={17} />} onClick={(): void => { void save(); }}>
+              {busy === "save" ? "Saving..." : "Save " + (format === "md" ? "Markdown" : format === "txt" ? "text" : format.toUpperCase())}
             </Button>
-
-            <Button
-              type="button"
-              variant={outputFormat === "pdf" ? "primary" : "secondary"}
-              size="sm"
-              data-testid="print_studio.save_pdf_btn"
-              disabled={busyAction !== null}
-              icon={<DownloadIcon width={15} height={15} />}
-              onClick={(): void => {
-                void handleSavePdf();
-              }}
-            >
-              {busyAction === "pdf" ? "Saving..." : "Save PDF"}
-            </Button>
-
-            <Menu
-              ariaLabel="Save Formats"
-              trigger={
-                <Button
-                  type="button"
-                  variant={outputFormat === "html" || outputFormat === "md" || outputFormat === "txt" ? "primary" : "secondary"}
-                  size="sm"
-                  data-testid="print_studio.save_as_btn"
-                  disabled={busyAction !== null}
-                >
-                  Save As
-                </Button>
-              }
-              items={[
-                {
-                  id: "save-html",
-                  testId: "print_studio.save_html_btn",
-                  label: "Save HTML (.html)",
-                  disabled: busyAction !== null,
-                  onClick: (): void => {
-                    void handleSaveFormat("html");
-                  }
-                },
-                {
-                  id: "save-md",
-                  testId: "print_studio.save_md_btn",
-                  label: "Save Markdown (.md)",
-                  disabled: busyAction !== null,
-                  onClick: (): void => {
-                    void handleSaveFormat("md");
-                  }
-                },
-                {
-                  id: "save-txt",
-                  testId: "print_studio.save_txt_btn",
-                  label: "Save Text (.txt)",
-                  disabled: busyAction !== null,
-                  onClick: (): void => {
-                    void handleSaveFormat("txt");
-                  }
-                }
-              ]}
-            />
           </div>
-        </div>
+        </footer>
       </div>
     </div>
   );

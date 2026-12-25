@@ -142,6 +142,7 @@ export interface NativeApiBridge {
     filters?: Array<{ name: string; extensions: string[] }>;
   }) => Promise<string | null>;
   fetchPage?: (url: string) => Promise<{ ok: boolean; html?: string; finalUrl?: string; status?: number; error?: string }>;
+  fetchImage?: (url: string) => Promise<{ ok: boolean; base64Data?: string; mimeType?: string }>;
 }
 
 export interface AndroidBridgeGlobal {

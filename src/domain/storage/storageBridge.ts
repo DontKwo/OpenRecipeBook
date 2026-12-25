@@ -71,7 +71,8 @@ function buildTauriBridge(invoke: <T>(cmd: string, args?: Record<string, unknown
         defaultName: options.defaultName ?? null,
         filters: options.filters ?? null
       }),
-    fetchPage: (url: string) => invoke("fetch_page", { url })
+    fetchPage: (url: string) => invoke("fetch_page", { url }),
+    fetchImage: (url: string) => invoke("fetch_image", { url })
   };
 }
 

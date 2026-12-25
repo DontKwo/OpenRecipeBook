@@ -162,6 +162,17 @@ fn fetch_page(url: String) -> Value {
         .unwrap_or_else(|err| json!({ "ok": false, "error": err.to_string() }))
 }
 
+#[tauri::command]
+async fn fetch_image(url: String) -> Value {
+    match tauri::async_runtime::spawn_blocking(move || fetch::fetch_public_image(&url)).await {
+        Ok(Ok((mime_type, bytes))) => json!({
+            "ok": true, "mimeType": mime_type, "base64Data": BASE64_STANDARD.encode(bytes)
+        }),
+        Ok(Err(error)) => json!({ "ok": false, "error": error }),
+        Err(error) => json!({ "ok": false, "error": error.to_string() }),
+    }
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
@@ -214,6 +225,7 @@ fn main() {
             save_export_file,
             save_file_dialog,
             fetch_page,
+            fetch_image,
         ])
         .setup(|app| {
             let win = tauri::WebviewWindowBuilder::new(

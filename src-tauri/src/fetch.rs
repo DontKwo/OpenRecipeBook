@@ -212,6 +212,71 @@ pub fn fetch_public_page(raw_url: &str) -> FetchPagePayload {
     }
 }
 
+pub fn fetch_public_image(raw_url: &str) -> Result<(String, Vec<u8>), String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(10))
+        .redirects(0)
+        .resolver(|address: &str| {
+            let addresses: Vec<_> = address.to_socket_addrs()?.collect();
+            if addresses.is_empty() || addresses.iter().any(|addr| !is_public_ip(addr.ip())) {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "Blocked non-public image host",
+                ));
+            }
+            Ok(addresses)
+        })
+        .build();
+    let mut url = Url::parse(raw_url).map_err(|error| error.to_string())?;
+    for _ in 0..MAX_REDIRECT_HOPS {
+        if !matches!(url.scheme(), "https" | "http")
+            || !matches!(url.port_or_known_default(), Some(80 | 443))
+            || !url.username().is_empty()
+            || url.password().is_some()
+        {
+            return Err("Unsupported image URL".to_string());
+        }
+        let response = agent
+            .get(url.as_str())
+            .set("User-Agent", REQUEST_USER_AGENT)
+            .set("Accept", "image/webp,image/png,image/jpeg,image/gif")
+            .call()
+            .map_err(|error| error.to_string())?;
+        if matches!(response.status(), 301 | 302 | 303 | 307 | 308) {
+            let location = response.header("Location").ok_or("Missing image redirect")?;
+            url = url.join(location).map_err(|error| error.to_string())?;
+            continue;
+        }
+        let mime = response
+            .header("Content-Type")
+            .unwrap_or("")
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if !(200..300).contains(&response.status())
+            || !matches!(
+                mime.as_str(),
+                "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "image/avif"
+            )
+        {
+            return Err("Unsupported photo type".to_string());
+        }
+        let mut bytes = Vec::new();
+        response
+            .into_reader()
+            .take((MAX_RESPONSE_BYTES + 1) as u64)
+            .read_to_end(&mut bytes)
+            .map_err(|error| error.to_string())?;
+        if bytes.len() > MAX_RESPONSE_BYTES {
+            return Err("Photo exceeds download limit".to_string());
+        }
+        return Ok((mime, bytes));
+    }
+    Err("Too many image redirects".to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
