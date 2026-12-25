@@ -381,7 +381,7 @@ export const IngredientTotalsView: FC<IngredientTotalsViewProps> = ({
           {/* Also Needed */}
           {totalsResult.alsoNeeded.length > 0 && (
             <div style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "var(--px-1) solid var(--border)" }}>
-              <h3 style={{ fontSize: "0.875rem", color: "var(--muted)", textTransform: "uppercase", margin: "0 0 var(--px-8) 0" }}>
+              <h3 style={{ fontSize: "0.875rem", color: "var(--muted)", margin: "0 0 var(--px-8) 0" }}>
                 Also Needed (Unscaled items)
               </h3>
               <ul style={{ margin: 0, paddingLeft: "var(--px-20)", color: "var(--text)", fontSize: "0.875rem" }}>

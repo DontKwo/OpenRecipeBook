@@ -168,26 +168,28 @@ export function Menu({
               style={isMobile ? undefined : menuStyle}
             >
               {isMobile && <div className={styles.sheetHandle} />}
-              {items.map((item: MenuItem): ReactElement => (
-                <Fragment key={item.id}>
-                  {item.dividerBefore && <div className={styles.divider} />}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-testid="menu.item"
-                    data-action-id={item.testId}
-                    disabled={item.disabled}
-                    className={`${styles.item} ${item.danger ? styles.danger : ""}`.trim()}
-                    onClick={(): void => {
-                      handleClose();
-                      item.onClick();
-                    }}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                </Fragment>
-              ))}
+              <div className={styles.menuScrollBody}>
+                {items.map((item: MenuItem): ReactElement => (
+                  <Fragment key={item.id}>
+                    {item.dividerBefore && <div className={styles.divider} />}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="menu.item"
+                      data-action-id={item.testId}
+                      disabled={item.disabled}
+                      className={`${styles.item} ${item.danger ? styles.danger : ""}`.trim()}
+                      onClick={(): void => {
+                        handleClose();
+                        item.onClick();
+                      }}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
             </div>
           </>,
           document.body

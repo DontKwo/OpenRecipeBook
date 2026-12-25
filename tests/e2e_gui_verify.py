@@ -467,6 +467,10 @@ def run_android_suite(page: Page, scratch_dir: Path | None) -> None:
 
     # Verify Android Change Save Location + Transfer Files bridge
     _open_settings(page)
+    page.wait_for_function(
+        "() => (document.querySelector('[data-testid=\"settings-storage-path\"]')?.textContent || '').trim() === 'primary:Recipes'",
+        timeout=5000,
+    )
     assert page.inner_text("[data-testid='settings-storage-path']").strip() == "primary:Recipes"
     page.click("[data-testid='settings.change_save_location_btn']")
     page.wait_for_selector("[data-testid='settings-transfer-banner']", timeout=5000)

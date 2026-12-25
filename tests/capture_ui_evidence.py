@@ -23,7 +23,8 @@ import zlib
 from playwright.sync_api import BrowserContext, Page, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(os.environ.get("AI_DEV_TOOLS_DIR") or (Path.home() / "projects" / "ai-dev-tools"))))
+AI_DEV_TOOLS_ROOT = Path(os.environ.get("AI_DEV_TOOLS_DIR") or (Path.home() / "projects" / "ai-dev-tools"))
+sys.path.insert(0, str(AI_DEV_TOOLS_ROOT / "src"))
 
 from e2e_gui_verify import (  # noqa: 4, 12
     QuietHandler,
@@ -33,8 +34,8 @@ from e2e_gui_verify import (  # noqa: 4, 12
     _open_recipes_tab,
     _open_settings,
 )
-from scripts.ui_config import load_ui_config  # noqa: 4, 12
-from scripts.ui_engine import build_manifest  # noqa: 4, 12
+from adt.linter.ui_config import load_ui_config  # noqa: 4, 12
+from adt.linter.ui_engine import build_manifest  # noqa: 4, 12
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO_DIR / "dist"
@@ -207,8 +208,8 @@ def _exercise_empty_library_and_load_samples(page: Page, tmp_dir: Path, sink: li
     if _safe_click(page, "[data-testid='menu.item']:has-text('Select Multiple Recipes')"):
         _safe_click(page, "[data-testid='library.select_all_btn']")
         if _safe_click(page, "[data-testid='library.batch_delete_btn']"):
-            if not _safe_click(page, "[data-testid='ui.button']:has-text('Delete')"):
-                _safe_click(page, "[data-testid='ui.button']:has-text('Move to Trash')")
+            if not _safe_click(page, "[data-testid='confirm_dialog.confirm_btn']"):
+                _safe_click(page, "[role='dialog'] button:has-text('Move to Trash')")
             page.wait_for_selector("[data-testid='library.empty_load_samples_btn']", timeout=8000)
 
     if not page.locator("[data-testid='library.empty_load_samples_btn']").is_visible():
@@ -279,7 +280,7 @@ def _exercise_library_and_folders(page: Page, sink: list[dict[str, Any]]) -> Non
             page.wait_for_timeout(200)
         try:
             page.locator("[data-testid='folder_manager.delete_btn']").last.click(timeout=2000)
-            _safe_click(page, "[data-testid='ui.button']:has-text('Delete')")
+            _safe_click(page, "[data-testid='confirm_dialog.confirm_btn']")
             page.wait_for_timeout(150)
         except Exception:  # noqa: 10
             pass
@@ -359,10 +360,17 @@ def _exercise_library_and_folders(page: Page, sink: list[dict[str, Any]]) -> Non
             seg_btns.nth(2).click()
         _safe_click(page, "[data-testid='library.batch_folder_btn']")
         _safe_select(page, "[data-testid='library.batch_folder_select']", index=1)
-        _safe_click(page, "[data-testid='ui.button']:has-text('Cancel')")
+        _safe_click(page, "[data-testid='library.batch_folder_cancel_btn']")
         _safe_click(page, "[data-testid='library.batch_delete_btn']")
-        _safe_click(page, "[data-testid='ui.button']:has-text('Cancel')")
+        _safe_click(page, "[data-testid='confirm_dialog.cancel_btn']")
         _safe_click(page, "[data-testid='library.batch_done_btn']")
+        if _safe_click(page, "button[aria-label='More options']"):
+            if not _safe_click(page, "[data-testid='menu.item']:has-text('Select Multiple Recipes')"):
+                page.keyboard.press("Escape")
+            _safe_click(page, "[data-testid='library.select_all_btn']")
+            _safe_click(page, "[data-testid='library.batch_folder_btn']")
+            _safe_select(page, "[data-testid='library.batch_folder_select']", index=1)
+            _safe_click(page, "[data-testid='library.batch_folder_assign_btn']")
     _collect_events(page, sink)
 
 
@@ -374,7 +382,7 @@ def _exercise_editor_and_recipe_view(page: Page, tmp_dir: Path, sink: list[dict[
         _safe_click(page, "button[aria-label='Edit recipe']")
         _safe_click(page, "[data-testid='editor.remove_photo_btn']")
         _safe_click(page, "[data-testid='editor.cancel_btn']")
-        _safe_click(page, "[data-testid='ui.button']:has-text('Discard')", timeout=1500)
+        _safe_click(page, "[data-testid='confirm_dialog.confirm_btn']", timeout=1500)
         _safe_click(page, "button[aria-label='Back to Recipes']")
 
     page.click("[data-testid='sidebar.new_recipe_btn']")
@@ -552,12 +560,25 @@ def _exercise_editor_and_recipe_view(page: Page, tmp_dir: Path, sink: list[dict[
             page.click("[data-testid='folder_assignment.add_folder_btn']"),
             _safe_click(page, "[data-testid='folder_assignment.cancel_btn']"),
         )),
+        ("Folders", lambda: (
+            _safe_click(page, "[data-testid='folder_assignment.folder_checkbox']"),
+            _safe_click(page, "[data-testid='folder_assignment.save_btn']"),
+            page.wait_for_timeout(300),
+        )),
         ("Add to meal plan", lambda: (
             page.click("[data-testid='add_to_meal_plan.date_input']"),
             page.fill("[data-testid='add_to_meal_plan.date_input']", "2026-12-10"),
             _safe_select(page, "[data-testid='add_to_meal_plan.slot_select']", index=0),
             page.fill("[data-testid='add_to_meal_plan.servings_input']", "2"),
-            _safe_click(page, "button[aria-label='Close dialog']"),
+            _safe_click(page, "[data-testid='add_to_meal_plan.cancel_btn']"),
+        )),
+        ("Add to meal plan", lambda: (
+            page.click("[data-testid='add_to_meal_plan.date_input']"),
+            page.fill("[data-testid='add_to_meal_plan.date_input']", "2026-12-10"),
+            _safe_select(page, "[data-testid='add_to_meal_plan.slot_select']", index=0),
+            page.fill("[data-testid='add_to_meal_plan.servings_input']", "2"),
+            _safe_click(page, "[data-testid='add_to_meal_plan.save_btn']"),
+            page.wait_for_timeout(300),
         )),
         ("Unit converter", lambda: (
             page.click("[data-testid='unit_converter.amount_input']"),
@@ -567,11 +588,15 @@ def _exercise_editor_and_recipe_view(page: Page, tmp_dir: Path, sink: list[dict[
             _safe_select(page, "[data-testid='unit_converter.density_select']", index=1),
             page.click("[data-testid='unit_converter.ingredient_input']"),
             page.fill("[data-testid='unit_converter.ingredient_input']", "flour"),
-            _safe_click(page, "button[aria-label='Close dialog']"),
+            _safe_click(page, "[data-testid='unit_converter.cancel_btn']"),
+        )),
+        ("Version history", lambda: (
+            _safe_click(page, "[data-testid='recipe_history.close_btn']"),
+            page.wait_for_timeout(150),
         )),
         ("Version history", lambda: (
             _safe_click(page, "[data-testid='recipe_history.restore_btn']"),
-            _safe_click(page, "button[aria-label='Close dialog']"),
+            page.wait_for_timeout(300),
         )),
     ]:
         page.click("button[aria-label='More options']")
@@ -581,7 +606,8 @@ def _exercise_editor_and_recipe_view(page: Page, tmp_dir: Path, sink: list[dict[
             if page.locator("[data-testid='dialog.backdrop']").count() == 0 and page.locator("[data-testid='menu.backdrop']").count() == 0:
                 break
             if not _safe_click(page, "button[aria-label='Close dialog']", timeout=400):
-                page.keyboard.press("Escape")
+                if page.locator("[data-testid='dialog.backdrop']").count() > 0 or page.locator("[data-testid='menu.backdrop']").count() > 0:
+                    page.keyboard.press("Escape")
             page.wait_for_timeout(120)
 
     # Cook Mode
@@ -623,6 +649,8 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     page.click("[data-testid='planner.today_btn']")
 
     _safe_click(page, "[data-testid='planner.add_slot_btn']")
+    _safe_click(page, "[data-testid='planner.add_cancel_btn']")
+    _safe_click(page, "[data-testid='planner.add_slot_btn']")
     page.fill("[data-testid='recipe_picker.search_input']", "Chef")
     _safe_click(page, "[data-testid='recipe_picker.result_item']")
     page.click("[data-testid='planner.add_date_input']")
@@ -635,19 +663,27 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     page.fill("[data-testid='planner.custom_dish_input']", "Salad Side")
     _safe_click(page, "button:has-text('Add to Plan')")
 
-    # Meal Slots modal (new_slot_input, add_slot_submit_btn)
+    # Meal Slots modal (new_slot_input, add_slot_submit_btn, slots_reset_btn)
     page.click("button[aria-label='Meal planner options']")
     if _safe_click(page, "[data-testid='menu.item']:has-text('Meal Slots')"):
         page.fill("[data-testid='planner.new_slot_input']", "Supper")
         page.click("[data-testid='planner.add_slot_submit_btn']")
+        _safe_click(page, "[data-testid='planner.slots_reset_btn']")
         _safe_click(page, "[data-testid='planner.slots_done_btn']")
 
-    # Click meal card -> edit/move modal
+    # Click meal card -> duplicate, move, and remove modal actions
     if _safe_click(page, "[data-testid='planner.meal_card']"):
         page.click("[data-testid='planner.move_date_input']")
-        page.fill("[data-testid='planner.move_date_input']", (date.today() + timedelta(days=1)).isoformat())
+        page.fill("[data-testid='planner.move_date_input']", date.today().isoformat())
+        _safe_select(page, "[data-testid='planner.move_slot_select']", index=1)
+        _safe_click(page, "[data-testid='planner.meal_duplicate_btn']")
+    if _safe_click(page, "[data-testid='planner.meal_card']"):
+        page.click("[data-testid='planner.move_date_input']")
+        page.fill("[data-testid='planner.move_date_input']", date.today().isoformat())
         _safe_select(page, "[data-testid='planner.move_slot_select']", index=0)
-        _safe_click(page, "button:has-text('Save Changes')")
+        _safe_click(page, "[data-testid='planner.meal_move_btn']")
+    if _safe_click(page, "[data-testid='planner.meal_card']"):
+        _safe_click(page, "[data-testid='planner.meal_remove_btn']")
 
     for _ in range(3):
         if page.locator("[data-testid='dialog.backdrop']").count() == 0:
@@ -664,10 +700,20 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
     page.click("[data-testid='planner.save_week_submit_btn']")
 
     page.click("[data-testid='planner.saved_plans_btn']")
+    page.locator("[data-testid='planner.menus_close_btn']").click()
+    page.wait_for_selector("[data-testid='dialog.backdrop']", state="detached", timeout=3000)
+
+    page.click("[data-testid='planner.saved_plans_btn']")
     page.fill("[data-testid='planner.menus_save_name_input']", "Template Plan")
     page.click("[data-testid='planner.menus_save_btn']")
     _safe_click(page, "[data-testid='planner.menu_apply_btn']")
-    page.keyboard.press("Escape")
+    for _ in range(4):
+        if page.locator("[data-testid='dialog.backdrop']").count() == 0:
+            break
+        if not _safe_click(page, "[data-testid='planner.menus_close_btn']", timeout=400):
+            if page.locator("[data-testid='dialog.backdrop']").count() > 0:
+                page.keyboard.press("Escape")
+        page.wait_for_timeout(120)
 
     # Month cell view
     seg = page.locator("[data-testid='segmented_control.option']")
@@ -754,7 +800,7 @@ def _exercise_planner_totals_shopping(page: Page, sink: list[dict[str, Any]]) ->
         page.fill("[data-testid='shopping.custom_aisle_input']", "Bakery Corner")
         page.click("[data-testid='shopping.add_custom_aisle_btn']")
         page.click("[data-testid='shopping.reset_aisles_btn']")
-        _safe_click(page, "[data-testid='ui.button']:has-text('Reset')")
+        _safe_click(page, "[data-testid='confirm_dialog.confirm_btn']")
         page.click("[data-testid='shopping.aisles_done_btn']")
     if page.locator("[data-testid='menu.backdrop']").count() > 0:
         page.keyboard.press("Escape")
@@ -1003,25 +1049,25 @@ def _exercise_settings_and_gallery(page: Page, tmp_dir: Path, sink: list[dict[st
     page.locator("main h3").first.click()
     page.click("button[aria-label='More options']")
     page.click("[data-testid='menu.item']:has-text('Delete recipe')")
-    page.click("[data-testid='ui.button']:has-text('Move to Trash')")
+    page.click("[data-testid='confirm_dialog.confirm_btn']")
     _safe_click(page, "[data-testid='toast.undo_btn']")
     page.wait_for_selector("main h3", timeout=5000)
     page.locator("main h3").first.click()
     page.click("button[aria-label='More options']")
     page.click("[data-testid='menu.item']:has-text('Delete recipe')")
-    page.click("[data-testid='ui.button']:has-text('Move to Trash')")
+    page.click("[data-testid='confirm_dialog.confirm_btn']")
     page.wait_for_timeout(200)
     if page.locator("main h3").count() >= 1:
         page.locator("main h3").first.click()
         page.click("button[aria-label='More options']")
         page.click("[data-testid='menu.item']:has-text('Delete recipe')")
-        page.click("[data-testid='ui.button']:has-text('Move to Trash')")
+        page.click("[data-testid='confirm_dialog.confirm_btn']")
     _open_settings(page)
     if _safe_click(page, "[data-testid='settings.remove_samples_btn']"):
-        _safe_click(page, "[data-testid='ui.button']:has-text('Cancel')")
+        _safe_click(page, "[data-testid='confirm_dialog.cancel_btn']")
     _safe_click(page, "[data-testid='settings.restore_trash_btn']")
     if _safe_click(page, "[data-testid='settings.empty_trash_btn']"):
-        _safe_click(page, "[data-testid='ui.button']:has-text('Empty')")
+        _safe_click(page, "[data-testid='confirm_dialog.confirm_btn']")
     _collect_events(page, sink)
 
 
@@ -1259,11 +1305,12 @@ def main() -> int:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                     sock.bind(("127.0.0.1", 0))
                     dev_port = sock.getsockname()[1]
-                vite_cmd = ["cmd", "/c", "npx", "vite", "--port", str(dev_port), "--strictPort", "--host", "127.0.0.1"] if os.name == "nt" else ["npx", "vite", "--port", str(dev_port), "--strictPort", "--host", "127.0.0.1"]
-                dev_proc = subprocess.Popen(vite_cmd, cwd=str(REPO_DIR), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                vite_bin = REPO_DIR / "node_modules" / "vite" / "bin" / "vite.js"
+                vite_cmd = ["node", str(vite_bin), "--port", str(dev_port), "--strictPort", "--host", "127.0.0.1"]
+                dev_proc = subprocess.Popen(vite_cmd, cwd=str(REPO_DIR), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 try:
                     dev_url = f"http://127.0.0.1:{dev_port}/"
-                    for _ in range(60):
+                    for _ in range(80):
                         try:
                             if urlopen(dev_url, timeout=1).status == 200:
                                 break
@@ -1273,11 +1320,11 @@ def main() -> int:
                     dpage = dev_ctx.new_page()
                     dpage.set_default_timeout(5000)
                     _install_evidence_recorder(dpage, "dev_gallery")
-                    dpage.goto(dev_url, wait_until="domcontentloaded", timeout=15000)
-                    dpage.wait_for_selector("[data-testid='sidebar.tab_gallery']", timeout=15000)
+                    dpage.goto(dev_url, wait_until="domcontentloaded", timeout=45000)
+                    dpage.wait_for_selector("[data-testid='sidebar.tab_gallery']", timeout=25000)
                     dpage.click("[data-testid='sidebar.tab_gallery']")
                     dpage.wait_for_selector("[data-testid='gallery.new_recipe_btn']", timeout=5000)
-                    for tid in ("gallery.new_recipe_btn", "gallery.secondary_btn", "gallery.favorite_btn", "gallery.multiplier_btn", "gallery.star_btn"):
+                    for tid in ("gallery.new_recipe_btn", "gallery.secondary_btn", "gallery.favorite_btn", "ui.button", "gallery.multiplier_btn", "gallery.star_btn"):
                         _safe_click(dpage, f"[data-testid='{tid}']")
                     _collect_events(dpage, captured)
                     dev_ctx.close()

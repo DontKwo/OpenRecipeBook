@@ -4,6 +4,7 @@ import {
   HeartIcon,
   StarIcon
 } from "../../ui/icons";
+import { Button } from "../../ui/Button";
 import { getCoursePlaceholder } from "../../domain/recipe/placeholders";
 import { GALLERY_ICON_INK } from "../../styles/palette";
 
@@ -105,6 +106,10 @@ export const ComponentGallery: FC = (): ReactElement => {
           >
             <HeartIcon fill={isFavorite ? "currentColor" : "none"} width={20} height={20} />
           </button>
+
+          <Button type="button" variant="outline" size="sm" data-testid="ui.button">
+            Outline Action
+          </Button>
         </div>
 
         {/* Multiplier chips */}
@@ -188,7 +193,7 @@ export const ComponentGallery: FC = (): ReactElement => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "rgba(36, 30, 27, 0.7)"
+                    color: "var(--muted)"
                   }}
                 >
                   <img

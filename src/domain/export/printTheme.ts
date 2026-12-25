@@ -44,3 +44,53 @@ export const PRINT_THEME_CSS: string = `:root {
   --white-a015: rgba(255, 255, 255, 0.15);
   --white-a025: rgba(255, 255, 255, 0.25);
 }`;
+
+export const PRINT_TOOLBAR_CSS: string = `.print-toolbar {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--hex-1c3320);
+  color: var(--hex-ffffff);
+  padding: var(--px-10) var(--px-18);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 99999;
+  box-shadow: 0 var(--px-2) var(--px-10) var(--black-a025);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.print-toolbar-brand { font-size: var(--px-14); font-weight: 500; }
+.print-toolbar-actions { display: flex; gap: var(--px-8); align-items: center; }
+.print-toolbar .btn-print,
+.print-toolbar .btn-pdf,
+.print-toolbar .btn-close {
+  cursor: pointer;
+  font-family: inherit;
+  border: var(--px-1) solid var(--white-a025);
+  border-radius: var(--px-6);
+  padding: var(--px-7) var(--px-14);
+  font-size: var(--px-13);
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--px-5);
+}
+.print-toolbar .btn-print { background: var(--hex-ca6531); color: var(--hex-ffffff); }
+.print-toolbar .btn-pdf { background: var(--hex-2e593b); color: var(--hex-ffffff); }
+.print-toolbar .btn-close { background: var(--white-a015); color: var(--hex-ffffff); }`;
+
+export function buildPrintToolbarHtml(brandSubtitleHtml: string, savePdfTooltip: string): string {
+  const savePdfBtn = `<button type="button" class="btn-pdf" data-testid="print_studio.save_pdf" onclick="window.print()" title="${savePdfTooltip}">Save as PDF</button>`; // noqa: 23
+  return `<div class="print-toolbar no-print">
+    <div class="print-toolbar-brand">
+      <strong>OpenRecipeBook</strong> &bull; ${brandSubtitleHtml}
+    </div>
+    <div class="print-toolbar-actions">
+      <button type="button" class="btn-print" data-testid="print_studio.print" onclick="window.print()">Print</button>
+      ${savePdfBtn}
+      <button type="button" class="btn-close" data-testid="print_studio.close" onclick="window.close()">Close</button>
+    </div>
+  </div>`;
+}

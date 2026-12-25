@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:desktop": "tsc && vite build && node scripts/build_desktop_exe.cjs",
-    "build:desktop:unix": "tsc && vite build && node scripts/build_desktop_unix.cjs",
+    "build:desktop": "node scripts/build_desktop.mjs --self-test",
+    "build:desktop:unix": "node scripts/build_desktop.mjs --self-test",
     "preview": "vite preview",
     "test": "vitest run",
     "coverage": "vitest run --coverage --coverage.include=src/domain/** --coverage.thresholds.lines=77",

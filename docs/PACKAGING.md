@@ -6,9 +6,9 @@ OpenRecipeBook builds native desktop packages for Windows, macOS, and Linux, plu
 
 | Platform | Output Artifact | Builder Script |
 | :--- | :--- | :--- |
-| Windows | `build/OpenRecipeBook-Windows.exe` | [Desktop Windows Builder](../scripts/build_desktop_exe.cjs) |
-| macOS | `build/OpenRecipeBook-macOS.zip` | [Desktop Unix Builder](../scripts/build_desktop_unix.cjs) |
-| Linux | `build/OpenRecipeBook-Linux.tar.gz` | [Desktop Unix Builder](../scripts/build_desktop_unix.cjs) |
+| Windows | `build/OpenRecipeBook-Windows.exe` | [Desktop Tauri Builder](../scripts/build_desktop.mjs) |
+| macOS | `build/OpenRecipeBook-macOS.zip` | [Desktop Tauri Builder](../scripts/build_desktop.mjs) |
+| Linux | `build/OpenRecipeBook-Linux.tar.gz` | [Desktop Tauri Builder](../scripts/build_desktop.mjs) |
 | Android | `build/OpenRecipeBook-Android.apk` | Gradle (`android/`) |
 
 ## Desktop Storage Location

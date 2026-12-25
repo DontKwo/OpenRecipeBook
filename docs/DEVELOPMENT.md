@@ -4,8 +4,8 @@ Build, test, lint, and package OpenRecipeBook from source across Windows, macOS,
 
 ## Prerequisites
 
-- **Node.js 20+** and `npm`
-- **Python 3.12+** and [`uv`](UV_INSTALLATION.md) (for macOS/Linux PyInstaller bundles and running repository lint checks)
+- **Node.js 20+**, `npm`, and **Rust toolchain** (`cargo`) for desktop Tauri v2 builds
+- **Python 3.12+** and [`uv`](UV_INSTALLATION.md) (for E2E Playwright checks and repository lint checks)
 - **JDK 17+** and **Gradle 8.6+** (for building the Android APK)
 
 ---
@@ -15,9 +15,8 @@ Build, test, lint, and package OpenRecipeBook from source across Windows, macOS,
 ```powershell
 npm ci
 npm test
+cargo test -p openrecipebook-desktop
 npm run build:desktop
-.\build\OpenRecipeBook-Windows.exe --self-test
-node scripts/verify_desktop_exe.cjs
 ```
 
 ---
@@ -27,9 +26,8 @@ node scripts/verify_desktop_exe.cjs
 ```bash
 npm ci
 npm test
-npm run build
-pip install pyinstaller pillow
-node scripts/build_desktop_unix.cjs --platform macos --self-test
+cargo test -p openrecipebook-desktop
+npm run build:desktop
 ```
 
 ---
@@ -39,9 +37,8 @@ node scripts/build_desktop_unix.cjs --platform macos --self-test
 ```bash
 npm ci
 npm test
-npm run build
-pip install pyinstaller pillow
-node scripts/build_desktop_unix.cjs --platform linux --self-test
+cargo test -p openrecipebook-desktop
+npm run build:desktop
 ```
 
 ---

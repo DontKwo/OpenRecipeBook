@@ -485,6 +485,10 @@ a:hover {
   transition: opacity var(--motion-frequent) ease, filter var(--motion-frequent) ease, transform var(--motion-frequent) ease;
 }
 
+.ui-sr-only {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-pulse-confirm,
   [data-pulse="true"],

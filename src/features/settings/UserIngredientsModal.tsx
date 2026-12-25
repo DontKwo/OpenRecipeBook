@@ -48,7 +48,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
   }, [userIngredients]);
 
   const filtered = useMemo((): DictionaryIngredient[] => {
-    const q = searchQuery.toLowerCase().trim();
+    const normalizedQuery = searchQuery.toLowerCase().trim();
     return allIngredients.filter((item: DictionaryIngredient): boolean => {
       const subs = item.substitutions && item.substitutions.length > 0
         ? item.substitutions
@@ -58,14 +58,14 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
         return false;
       }
 
-      if (!q) return true;
+      if (!normalizedQuery) return true;
 
-      const matchName = item.name.toLowerCase().includes(q);
-      const matchAlias = item.aliases.some((a: string): boolean => a.toLowerCase().includes(q));
-      const matchSub = subs.some((s) =>
-        s.substituteIngredient.toLowerCase().includes(q) ||
-        s.why.toLowerCase().includes(q) ||
-        s.when.toLowerCase().includes(q)
+      const matchName = item.name.toLowerCase().includes(normalizedQuery);
+      const matchAlias = item.aliases.some((aliasText: string): boolean => aliasText.toLowerCase().includes(normalizedQuery));
+      const matchSub = subs.some((subItem) =>
+        subItem.substituteIngredient.toLowerCase().includes(normalizedQuery) ||
+        subItem.why.toLowerCase().includes(normalizedQuery) ||
+        subItem.when.toLowerCase().includes(normalizedQuery)
       );
       return matchName || matchAlias || matchSub;
     });
@@ -77,7 +77,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
 
     const aliasList = aliases
       .split(",")
-      .map((a: string): string => a.trim())
+      .map((aliasText: string): string => aliasText.trim())
       .filter(Boolean);
 
     const newItem: DictionaryIngredient = {
@@ -206,11 +206,12 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
             data-testid="ingredients.import_input"
             aria-label="Import custom ingredients JSON"
             type="file"
+            hidden
+            className="ui-sr-only"
             accept=".json,application/json"
             onChange={(e): void => {
               void handleImportJson(e);
             }}
-            style={{ display: "none" }}
           />
           <Button type="button" variant="secondary" size="sm" data-testid="ingredients.import_btn" icon={<UploadIcon width={15} height={15} />} onClick={(): void => importInputRef.current?.click()}>
             Import JSON
@@ -224,7 +225,9 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
               padding: "var(--px-8) var(--px-12)",
               borderRadius: "var(--radius-sm)",
               fontSize: "0.8125rem",
-              background: ioStatus.kind === "error" ? "rgba(184, 76, 42, 0.14)" : "rgba(46, 125, 50, 0.12)",
+              background: ioStatus.kind === "error"
+                ? "color-mix(in srgb, var(--hex-b84c2a) 14%, transparent)"
+                : "color-mix(in srgb, var(--hex-2e7d32) 12%, transparent)",
               color: ioStatus.kind === "error" ? "var(--hex-b84c2a)" : "var(--hex-2e7d32)",
               border: `var(--px-1) solid ${ioStatus.kind === "error" ? "var(--hex-b84c2a)" : "var(--hex-2e7d32)"}`
             }}
@@ -465,7 +468,7 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                     <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--accent)" }}>
                       Culinary Substitutions for {item.name}:
                     </div>
-                    {subs.map((s: IngredientSubstitution, idx: number): ReactElement => (
+                    {subs.map((sub: IngredientSubstitution, idx: number): ReactElement => (
                       <div
                         key={idx}
                         style={{
@@ -480,25 +483,25 @@ export const UserIngredientsModal: FC<UserIngredientsModalProps> = ({
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
-                          <strong>{s.substituteIngredient}</strong>
+                          <strong>{sub.substituteIngredient}</strong>
                           <span
                             style={{
                               fontWeight: 700,
                               padding: "var(--px-1) var(--px-6)",
                               borderRadius: 4,
-                              background: s.qualityGrade.startsWith("A") ? "var(--hex-e8f5e9)" : "var(--hex-fff3e0)",
-                              color: s.qualityGrade.startsWith("A") ? "var(--hex-2e7d32)" : "var(--hex-b26a00)"
+                              background: sub.qualityGrade.startsWith("A") ? "var(--hex-e8f5e9)" : "var(--hex-fff3e0)",
+                              color: sub.qualityGrade.startsWith("A") ? "var(--hex-2e7d32)" : "var(--hex-b26a00)"
                             }}
                           >
-                            Grade {s.qualityGrade} ({s.ratio}x ratio)
+                            Grade {sub.qualityGrade} ({sub.ratio}x ratio)
                           </span>
                         </div>
-                        {s.amountNote && (
-                          <div style={{ color: "var(--warning)", fontWeight: 600 }}>{s.amountNote}</div>
+                        {sub.amountNote && (
+                          <div style={{ color: "var(--warning)", fontWeight: 600 }}>{sub.amountNote}</div>
                         )}
-                        <div><strong>Why:</strong> {s.why}</div>
-                        <div><strong>When:</strong> {s.when}</div>
-                        <div><strong>How:</strong> {s.how}</div>
+                        <div><strong>Why:</strong> {sub.why}</div>
+                        <div><strong>When:</strong> {sub.when}</div>
+                        <div><strong>How:</strong> {sub.how}</div>
                       </div>
                     ))}
                   </div>

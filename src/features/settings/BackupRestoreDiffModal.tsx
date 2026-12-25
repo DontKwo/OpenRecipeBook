@@ -192,7 +192,7 @@ export const BackupRestoreDiffModal: FC<BackupRestoreDiffModalProps> = ({
             {/* Added Recipes */}
             {diff.added.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontWeight: 700, fontSize: "0.8125rem", textTransform: "uppercase", color: "var(--hex-2e7d32)" }}>
+                <div style={{ fontWeight: 700, fontSize: "0.8125rem", color: "var(--hex-2e7d32)" }}>
                   + New Recipes in Backup ({diff.added.length})
                 </div>
                 {diff.added.map((entry) => {
@@ -207,7 +207,7 @@ export const BackupRestoreDiffModal: FC<BackupRestoreDiffModalProps> = ({
                         padding: "var(--px-8) var(--px-10)",
                         borderRadius: "var(--radius-sm)",
                         border: "var(--px-1) solid var(--border)",
-                        background: checked ? "rgba(46,125,50,0.06)" : "var(--surface)",
+                        background: checked ? "color-mix(in srgb, var(--hex-2e7d32) 8%, transparent)" : "var(--surface)",
                         cursor: "pointer"
                       }}
                     >
@@ -224,7 +224,7 @@ export const BackupRestoreDiffModal: FC<BackupRestoreDiffModalProps> = ({
             {diff.modified.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                  <span style={{ fontWeight: 700, fontSize: "0.8125rem", textTransform: "uppercase", color: "var(--hex-b24d1e)" }}>
+                  <span style={{ fontWeight: 700, fontSize: "0.8125rem", color: "var(--hex-b24d1e)" }}>
                     ~ Modified Recipes ({diff.modified.length})
                   </span>
                   <div style={{ display: "flex", gap: 6 }}>

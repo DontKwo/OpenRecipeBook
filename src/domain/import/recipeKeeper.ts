@@ -1,7 +1,7 @@
 import { unzipSync, strFromU8 } from "fflate";
 import type { Recipe, Step, RecipeRating, IngredientGroup, DirectionGroup } from "../recipe/types";
 import { normalizeRecipe } from "../recipe/normalize";
-import { parseIsoDuration, unescapeHtmlEntities } from "./jsonld";
+import { parseIsoDuration, unescapeHtmlEntities } from "./jsonldHelpers";
 
 export interface ImportedPhotoRecord {
   id: string;

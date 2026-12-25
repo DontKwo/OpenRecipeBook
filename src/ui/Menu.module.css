@@ -41,13 +41,20 @@
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: var(--space-2) 0 calc(var(--space-4) + var(--safe-bottom)) 0;
+  padding: var(--space-2) 0 var(--safe-bottom) 0;
   display: flex;
   flex-direction: column;
   animation: slideUp 180ms ease;
   max-height: 80dvh;
+  overflow: hidden;
+}
+
+.menuScrollBody {
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding-bottom: calc(var(--space-6) + var(--safe-bottom));
 }
 
 .sheetHandle {

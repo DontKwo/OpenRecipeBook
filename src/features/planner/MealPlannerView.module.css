@@ -108,8 +108,6 @@
 .dayName {
   font-weight: 700;
   font-size: 0.8125rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -155,7 +153,7 @@
   border-radius: var(--radius-md);
   background-color: var(--surface-alt);
   border: var(--px-1) solid transparent;
-  transition: all var(--duration-fast);
+  transition: border-color var(--motion-frequent, 85ms) ease, background-color var(--motion-frequent, 85ms) ease;
 }
 
 .slotHeaderRow {
@@ -171,9 +169,7 @@
 }
 
 .slotLabel {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -202,8 +198,8 @@
 }
 
 .mealThumb {
-  width: var(--px-42);
-  height: var(--px-42);
+  width: var(--px-36);
+  height: var(--px-36);
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
@@ -211,14 +207,14 @@
 }
 
 .mealThumbFallback {
-  width: var(--px-42);
-  height: var(--px-42);
+  width: var(--px-36);
+  height: var(--px-36);
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--surface-alt) 0%, color-mix(in srgb, var(--accent) 15%, var(--surface)) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.125rem;
+  font-size: 1.05rem;
   flex-shrink: 0;
   border: var(--px-1) solid var(--border);
 }
@@ -240,7 +236,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .mealMeta {
@@ -278,7 +275,7 @@
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--duration-fast);
+  transition: border-color var(--motion-frequent, 85ms) ease, background-color var(--motion-frequent, 85ms) ease;
 }
 
 .addSlotBtn:hover {

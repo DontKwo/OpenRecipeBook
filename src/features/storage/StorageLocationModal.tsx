@@ -1,13 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-  type FC,
-  type ReactElement,
-  type ChangeEvent,
-  type DragEvent
-} from "react";
+import { useState, useEffect, useRef, useMemo, type FC, type ReactElement, type ChangeEvent, type DragEvent } from "react";
 import type { Recipe } from "../../domain/recipe/types";
 import {
   getStorageLocationInfo,
@@ -27,21 +18,12 @@ import {
 } from "../../domain/storage/recipeStorageService";
 import { saveFileWithPrompt } from "../../domain/export/fileSaveService";
 import { ChangeSaveLocationModal } from "./ChangeSaveLocationModal";
-import {
-  FolderIcon,
-  PlusIcon,
-  SearchIcon,
-  TrashIcon,
-  CopyIcon,
-  DownloadIcon,
-  FileTextIcon,
-  SyncIcon,
-  XIcon
-} from "../../ui/icons";
+import { FolderIcon, SearchIcon, TrashIcon, DownloadIcon, FileTextIcon, XIcon } from "../../ui/icons";
 import { Dialog } from "../../ui/Dialog";
 import { Button, IconButton } from "../../ui/Button";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { SyncGuideModal } from "./SyncGuideModal";
+import { StorageLocationHeader } from "./StorageLocationHeader";
 import styles from "./StorageLocationModal.module.css";
 
 export interface StorageLocationModalProps {
@@ -88,8 +70,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     setLoading(true);
     setErrorMessage(null);
     try {
-      const next = await getStorageLocationInfo(recipes);
-      setInfo(next);
+      setInfo(await getStorageLocationInfo(recipes));
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to inspect storage folder");
     } finally {
@@ -105,23 +86,19 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     if (!info) return [];
     const q = query.trim().toLowerCase();
     if (!q) return info.files;
-    return info.files.filter((entry: StorageFileEntry): boolean => {
-      return (
+    return info.files.filter(
+      (entry) =>
         entry.name.toLowerCase().includes(q) ||
         (entry.recipeTitle || "").toLowerCase().includes(q) ||
         entry.kind.toLowerCase().includes(q)
-      );
-    });
+    );
   }, [info, query]);
 
   const handleOpenFolder = async (): Promise<void> => {
     setErrorMessage(null);
     const res = await openSystemStorageFolder();
-    if (res.message) {
-      setStatusMessage(res.message);
-    } else if (res.storagePath) {
-      setStatusMessage(`Folder path: ${res.storagePath}`);
-    }
+    if (res.message) setStatusMessage(res.message);
+    else if (res.storagePath) setStatusMessage(`Folder path: ${res.storagePath}`);
   };
 
   const handleChooseFolder = async (customPath?: string): Promise<void> => {
@@ -158,9 +135,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
         setErrorMessage(res.error || "Transfer failed");
         return;
       }
-      setStatusMessage(
-        `Transferred ${res.transferredCount} file(s) from ${res.fromPath || "old location"} to ${res.toPath || "new location"}.`
-      );
+      setStatusMessage(`Transferred ${res.transferredCount} file(s) from ${res.fromPath || "old location"} to ${res.toPath || "new location"}.`);
       await onSyncFromStorage();
       await loadStorageInfo();
     } finally {
@@ -184,12 +159,9 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
   const handleAddResult = async (res: AddStorageFilesResult): Promise<void> => {
     await onFilesImported(res);
     await loadStorageInfo();
-    if (res.errors.length > 0) {
-      setErrorMessage(res.errors.join("; "));
-    } else if (res.addedFiles.length > 0) {
-      setStatusMessage(
-        `Added ${res.addedFiles.length} file(s) (${res.importedRecipes.length} recipe(s) imported)`
-      );
+    if (res.errors.length > 0) setErrorMessage(res.errors.join("; "));
+    else if (res.addedFiles.length > 0) {
+      setStatusMessage(`Added ${res.addedFiles.length} file(s) (${res.importedRecipes.length} recipe(s) imported)`);
     }
   };
 
@@ -197,9 +169,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     setErrorMessage(null);
     const nativeRes = await pickAndAddNativeFiles();
     if (nativeRes !== null) {
-      if (nativeRes.addedFiles.length > 0 || nativeRes.errors.length > 0) {
-        await handleAddResult(nativeRes);
-      }
+      if (nativeRes.addedFiles.length > 0 || nativeRes.errors.length > 0) await handleAddResult(nativeRes);
       return;
     }
     fileInputRef.current?.click();
@@ -210,8 +180,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     if (!fileList || fileList.length === 0) return;
     setBusy(true);
     try {
-      const res = await addFilesToStorage(Array.from(fileList));
-      await handleAddResult(res);
+      await handleAddResult(await addFilesToStorage(Array.from(fileList)));
     } finally {
       setBusy(false);
       e.target.value = "";
@@ -225,15 +194,14 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     if (!dropped || dropped.length === 0) return;
     setBusy(true);
     try {
-      const res = await addFilesToStorage(Array.from(dropped));
-      await handleAddResult(res);
+      await handleAddResult(await addFilesToStorage(Array.from(dropped)));
     } finally {
       setBusy(false);
     }
   };
 
   const handleOpenFileEntry = async (entry: StorageFileEntry): Promise<void> => {
-    if (entry.recipeId && recipes.some((targetRecipe: Recipe): boolean => targetRecipe.id === entry.recipeId)) {
+    if (entry.recipeId && recipes.some((targetRecipe) => targetRecipe.id === entry.recipeId)) {
       onOpenRecipe(entry.recipeId);
       onClose();
       return;
@@ -246,12 +214,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     try {
       const parsed = parseRecipeFromStorageText(entry.name, text);
       if (parsed.length > 0) {
-        await onFilesImported({
-          addedFiles: [],
-          importedRecipes: parsed,
-          reviewCandidates: [],
-          errors: []
-        });
+        await onFilesImported({ addedFiles: [], importedRecipes: parsed, reviewCandidates: [], errors: [] });
         onOpenRecipe(parsed[0].id);
         onClose();
         return;
@@ -275,11 +238,8 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
       description: "Recipe File",
       extensions: [".json"]
     });
-    if (saveRes.ok) {
-      setStatusMessage(`Saved ${entry.name}`);
-    } else if (!saveRes.canceled && saveRes.error) {
-      setErrorMessage(saveRes.error);
-    }
+    if (saveRes.ok) setStatusMessage(`Saved ${entry.name}`);
+    else if (!saveRes.canceled && saveRes.error) setErrorMessage(saveRes.error);
   };
 
   const handleConfirmDeleteFile = async (): Promise<void> => {
@@ -289,9 +249,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     setBusy(true);
     try {
       const res = await deleteStorageFile(target.name);
-      if (res.ok && target.recipeId && onDeleteRecipeById) {
-        await onDeleteRecipeById(target.recipeId);
-      }
+      if (res.ok && target.recipeId && onDeleteRecipeById) await onDeleteRecipeById(target.recipeId);
       await loadStorageInfo();
       setStatusMessage(`Deleted ${target.name}`);
     } finally {
@@ -299,13 +257,14 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
     }
   };
 
-  const handleCopyPath = async (): Promise<void> => {
-    if (!info?.storagePath) return;
+  const handleCopyPath = async (explicitPath?: string): Promise<void> => {
+    const pathToCopy = explicitPath ?? info?.storagePath;
+    if (!pathToCopy) return;
     try {
-      await navigator.clipboard.writeText(info.storagePath);
-      setStatusMessage("Storage folder path copied.");
+      await navigator.clipboard.writeText(pathToCopy);
+      setStatusMessage(explicitPath ? `Copied: ${pathToCopy}` : "Storage folder path copied.");
     } catch {
-      setStatusMessage(info.storagePath);
+      setStatusMessage(pathToCopy);
     }
   };
 
@@ -323,9 +282,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
         maxWidth={640}
         footer={
           <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
-            <Button type="button" variant="secondary" data-testid="storage_modal.done_btn" onClick={onClose}>
-              Done
-            </Button>
+            <Button type="button" variant="secondary" data-testid="storage_modal.done_btn" onClick={onClose}>Done</Button>
           </div>
         }
       >
@@ -333,185 +290,37 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
           <input
             ref={fileInputRef}
             type="file"
+            hidden
+            className="ui-sr-only"
             data-testid="storage_modal.file_input"
             aria-label="Add recipe files to storage"
             multiple
             accept=".json,.recipe.json,.zip,.openrecipebook.zip,.paprikarecipes,.txt,.md,.jsonld"
-            onChange={(e): void => {
-              void handleFileInputChange(e);
-            }}
-            style={{ display: "none" }}
+            onChange={(e): void => { void handleFileInputChange(e); }}
           />
 
-          <div className={styles.pathCard}>
-            <span className={styles.pathLabel}>
-              {browserDemo
-                ? "Browser Web Storage"
-                : info?.platform === "android"
-                  ? "Android Recipe Folder"
-                  : "Desktop Recipe Folder"}
-            </span>
-            <div className={styles.pathValue} data-testid="storage-path-value">
-              {loading ? "Loading storage path..." : info?.storagePath || "Unavailable"}
-            </div>
-            <div className={styles.pathActions}>
-              {info?.canOpenSystemFolder && (
-                <Button type="button" variant="primary" size="sm" icon={<FolderIcon width={15} height={15} />} data-testid="storage_modal.open_folder_btn" onClick={(): void => {
-                    void handleOpenFolder();
-                  }}>
-                  Open Folder
-                </Button>
-              )}
-              {info?.canChooseFolder && (
-                <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.change_location_btn" disabled={busy} onClick={(): void => {
-                    void handleChooseFolder();
-                  }}>
-                  Change Save Location...
-                </Button>
-              )}
-              <Button type="button" variant="secondary" size="sm" icon={<CopyIcon width={14} height={14} />} data-testid="storage_modal.copy_path_btn" onClick={(): void => {
-                  void handleCopyPath();
-                }}>
-                Copy Path
-              </Button>
-              <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.rescan_btn" disabled={busy} onClick={(): void => {
-                  void handleRescan();
-                }}>
-                Rescan
-              </Button>
-              <Button type="button" variant="secondary" size="sm" icon={<SyncIcon width={14} height={14} />} data-testid="storage_modal.sync_guide_btn" onClick={(): void => setShowSyncGuide(true)}>
-                Sync Across Devices
-              </Button>
-            </div>
-          </div>
-
-          <div
-            className={`${styles.dropZone} ${isDragging ? styles.dropZoneActive : ""}`.trim()}
-            onDragOver={(e: DragEvent<HTMLDivElement>): void => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={(): void => setIsDragging(false)}
-            onDrop={(e: DragEvent<HTMLDivElement>): void => {
-              void handleDropFiles(e);
-            }}
-          >
-            <div className={styles.dropText}>
-              <span className={styles.dropTitle}>Add Recipe Files to Storage</span>
-              <span className={styles.dropHint}>
-                Supports .recipe.json, .json, .zip backups, .paprikarecipes, .txt, and .md
-              </span>
-            </div>
-            <Button type="button" variant="primary" size="sm" disabled={busy} icon={<PlusIcon width={16} height={16} />} data-testid="storage_modal.add_files_btn" onClick={(): void => {
-                void handlePickFilesClick();
-              }}>
-              Add Files
-            </Button>
-          </div>
-
-          {statusMessage && <div className={styles.statusBanner}>{statusMessage}</div>}
-          {errorMessage && <div className={styles.errorBanner}>{errorMessage}</div>}
-
-          {info?.previousStoragePath && (
-            <div
-              data-testid="storage-modal-transfer-banner"
-              style={{
-                padding: "var(--px-10) var(--px-12)",
-                borderRadius: "var(--radius-sm)",
-                border: "var(--px-1) solid var(--accent)",
-                background: "var(--surface-alt)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                fontSize: "0.8125rem"
-              }}
-            >
-              <div>
-                <strong>Old location:</strong> <code>{info.previousStoragePath}</code>
-                {typeof info.previousFileCount === "number" ? ` (${info.previousFileCount} file(s))` : ""}
-              </div>
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  data-testid="storage_modal.remove_old_checkbox"
-                  checked={removeOldAfterTransfer}
-                  onChange={(e): void => setRemoveOldAfterTransfer(e.target.checked)}
-                />
-                Remove files from old location after transfer
-              </label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Button type="button" variant="primary" size="sm" data-testid="storage_modal.transfer_btn" disabled={busy || isTransferring} onClick={(): void => {
-                    setIsTransferring(true);
-                    void handleTransferOldFiles();
-                  }}>
-                  {isTransferring ? "Transferring..." : "Transfer Files from Old Location"}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.dismiss_transfer_btn" disabled={busy || isTransferring} onClick={(): void => {
-                    void dismissPendingLocationTransfer().then(loadStorageInfo);
-                  }}>
-                  Dismiss
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {info?.locationHistory && info.locationHistory.length > 0 && (
-            <div
-              data-testid="storage-modal-location-history"
-              style={{
-                padding: "var(--px-10) var(--px-12)",
-                borderRadius: "var(--radius-sm)",
-                border: "var(--px-1) solid var(--border)",
-                background: "var(--surface-alt)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 6,
-                fontSize: "0.8125rem"
-              }}
-            >
-              <div style={{ fontWeight: 600, color: "var(--muted)" }}>
-                Saved Location History ({info.locationHistory.length})
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                {info.locationHistory.map((item) => (
-                  <div
-                    key={item.path}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 8,
-                      padding: "var(--px-4) var(--px-6)",
-                      borderRadius: "var(--radius-sm)",
-                      background: item.path === info.storagePath
-                        ? "color-mix(in srgb, var(--accent) 10%, var(--surface))"
-                        : "var(--surface)"
-                    }}
-                  >
-                    <code style={{ fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {item.path}
-                      {item.path === info.storagePath ? " (Current)" : ""}
-                    </code>
-                    <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                      <Button type="button" variant="ghost" size="sm" data-testid="storage_modal.history_copy_btn" onClick={(): void => {
-                          void navigator.clipboard?.writeText(item.path);
-                          setStatusMessage(`Copied: ${item.path}`);
-                        }}>
-                        Copy
-                      </Button>
-                      {item.path !== info.storagePath && (
-                        <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.history_switch_btn" onClick={(): void => {
-                            void handleChooseFolder(item.path);
-                          }}>
-                          Switch
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <StorageLocationHeader
+            browserDemo={browserDemo}
+            loading={loading}
+            busy={busy}
+            info={info}
+            isDragging={isDragging}
+            statusMessage={statusMessage}
+            errorMessage={errorMessage}
+            removeOldAfterTransfer={removeOldAfterTransfer}
+            isTransferring={isTransferring}
+            onChangeRemoveOld={setRemoveOldAfterTransfer}
+            onOpenFolder={handleOpenFolder}
+            onChooseFolder={handleChooseFolder}
+            onCopyPath={handleCopyPath}
+            onRescan={handleRescan}
+            onOpenSyncGuide={(): void => setShowSyncGuide(true)}
+            onDragOverChange={setIsDragging}
+            onDropFiles={handleDropFiles}
+            onPickFilesClick={handlePickFilesClick}
+            onTransferOldFiles={handleTransferOldFiles}
+            onDismissPendingTransfer={(): Promise<void> => dismissPendingLocationTransfer().then(loadStorageInfo)}
+          />
 
           <div className={styles.filterRow}>
             <SearchIcon width={16} height={16} style={{ color: "var(--muted)", flexShrink: 0 }} />
@@ -544,7 +353,7 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                   : "No files in storage folder yet. Click Add Files above to import or add recipes."}
               </div>
             ) : (
-              filteredFiles.map((entry: StorageFileEntry): ReactElement => (
+              filteredFiles.map((entry) => (
                 <div key={entry.name} className={styles.fileRow}>
                   <FileTextIcon width={18} height={18} style={{ color: "var(--accent)", flexShrink: 0 }} />
                   <div className={styles.fileInfo}>
@@ -560,30 +369,14 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
                   <div className={styles.fileActions}>
                     {(entry.kind === "recipe" || entry.kind === "text") && (
                       <>
-                        <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.open_file_btn" onClick={(): void => {
-                            void handleOpenFileEntry(entry);
-                          }}>
+                        <Button type="button" variant="secondary" size="sm" data-testid="storage_modal.open_file_btn" onClick={(): void => { void handleOpenFileEntry(entry); }}>
                           Open
                         </Button>
-                        <IconButton
-                          variant="ghost"
-                          size="sm"
-                          icon={<DownloadIcon width={15} height={15} />}
-                          aria-label={`Export ${entry.name}`}
-                          onClick={(): void => {
-                            void handleDownloadFile(entry);
-                          }}
-                        />
+                        <IconButton variant="ghost" size="sm" icon={<DownloadIcon width={15} height={15} />} aria-label={`Export ${entry.name}`} onClick={(): void => { void handleDownloadFile(entry); }} />
                       </>
                     )}
                     {entry.kind !== "metadata" && (
-                      <IconButton
-                        variant="ghost"
-                        size="sm"
-                        icon={<TrashIcon width={15} height={15} />}
-                        aria-label={`Delete ${entry.name}`}
-                        onClick={(): void => setFileToDelete(entry)}
-                      />
+                      <IconButton variant="ghost" size="sm" icon={<TrashIcon width={15} height={15} />} aria-label={`Delete ${entry.name}`} onClick={(): void => setFileToDelete(entry)} />
                     )}
                   </div>
                 </div>
@@ -600,29 +393,17 @@ export const StorageLocationModal: FC<StorageLocationModalProps> = ({
           message={`Delete "${fileToDelete.name}" from disk storage?`}
           confirmLabel="Delete File"
           isDanger
-          onConfirm={(): void => {
-            void handleConfirmDeleteFile();
-          }}
+          onConfirm={(): void => { void handleConfirmDeleteFile(); }}
           onCancel={(): void => setFileToDelete(null)}
         />
       )}
 
       {showSyncGuide && (
-        <SyncGuideModal
-          storagePath={info?.storagePath}
-          initialTab={info?.platform === "android" ? "android" : "windows"}
-          onClose={(): void => setShowSyncGuide(false)}
-        />
+        <SyncGuideModal storagePath={info?.storagePath} initialTab={info?.platform === "android" ? "android" : "windows"} onClose={(): void => setShowSyncGuide(false)} />
       )}
 
       {showChangeLocationModal && (
-        <ChangeSaveLocationModal
-          currentPath={info?.storagePath || ""}
-          onConfirmPath={async (nextPath: string): Promise<void> => {
-            await handleChooseFolder(nextPath);
-          }}
-          onClose={(): void => setShowChangeLocationModal(false)}
-        />
+        <ChangeSaveLocationModal currentPath={info?.storagePath || ""} onConfirmPath={handleChooseFolder} onClose={(): void => setShowChangeLocationModal(false)} />
       )}
     </>
   );
