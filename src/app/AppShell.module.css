@@ -1,0 +1,219 @@
+.shellContainer {
+  display: flex;
+  flex-direction: row;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  background-color: var(--bg);
+  color: var(--text);
+  border-top: var(--px-3) solid var(--accent);
+}
+
+/* LEFT SIDEBAR on Desktop >= 1024px */
+.sidebar {
+  display: none;
+  width: var(--px-240);
+  min-width: var(--px-240);
+  height: 100dvh;
+  background-color: var(--surface);
+  border-right: var(--px-1) solid var(--border);
+  flex-direction: column;
+  padding: var(--space-4) var(--space-3);
+  z-index: var(--z-nav);
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    display: flex;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  margin-bottom: var(--space-4);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.brandIcon {
+  color: var(--accent);
+}
+
+.newRecipeButton {
+  margin-bottom: var(--space-4);
+  width: 100%;
+}
+
+.navItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+.navButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  min-height: var(--px-44);
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.navButton:hover {
+  background-color: var(--surface-alt);
+  color: var(--text);
+}
+
+.navButtonActive {
+  background-color: var(--surface-alt);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ICON RAIL on Tablet 768px - 1023px */
+.iconRail {
+  display: none;
+  width: var(--px-72);
+  min-width: var(--px-72);
+  height: 100dvh;
+  background-color: var(--surface);
+  border-right: var(--px-1) solid var(--border);
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4) var(--space-1);
+  z-index: var(--z-nav);
+  box-sizing: border-box;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .iconRail {
+    display: flex;
+  }
+}
+
+.railBrand {
+  margin-bottom: var(--space-3);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.railButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--px-56);
+  height: var(--px-52);
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  gap: var(--px-2);
+}
+
+.railButton:hover {
+  background-color: var(--surface-alt);
+  color: var(--text);
+}
+
+.railButtonActive {
+  background-color: var(--surface-alt);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* MAIN CONTENT */
+.mainContent {
+  flex: 1;
+  min-width: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* MOBILE BOTTOM TAB BAR under 768px */
+.bottomTabBar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--px-56) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background-color: var(--surface);
+  border-top: var(--px-1) solid var(--border);
+  z-index: var(--z-nav);
+  align-items: center;
+  justify-content: space-around;
+  box-sizing: border-box;
+}
+
+.tabButton {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--px-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: var(--px-4) var(--px-2);
+  min-height: var(--px-44);
+}
+
+.tabButton:hover {
+  color: var(--text);
+}
+
+.tabButtonActive {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tabButtonActive svg {
+  color: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .bottomTabBar {
+    display: flex;
+  }
+  .mainContent {
+    padding-bottom: calc(var(--px-64) + var(--safe-bottom, var(--px-0)));
+  }
+  .shellContainer {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,220 @@
+.container {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--px-840);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--px-80) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.titleArea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 var(--px-180);
+}
+
+.titleSelect {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  max-width: 100%;
+  padding-inline: var(--space-2);
+  min-height: var(--px-44);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.headerActions button {
+  min-height: var(--px-44);
+}
+
+.addForm {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-full);
+  padding: var(--px-10) var(--px-16);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9375rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.addInput:focus {
+  border-color: var(--accent);
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: var(--px-8);
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-full);
+  padding: var(--px-6) var(--px-14);
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.searchBar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 var(--px-2) color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.searchInput:focus,
+.searchInput:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.statusStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding: 0 var(--space-1);
+}
+
+.aisleSection {
+  background: var(--surface);
+  border: var(--px-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-shadow: var(--shadow-sm);
+}
+
+.aisleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-1);
+  border-bottom: var(--px-1) solid var(--border);
+}
+
+.aisleTitle {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0;
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--px-6) 0;
+  border-bottom: var(--px-1) solid var(--border);
+  min-height: var(--px-44);
+}
+
+.itemRow:last-child {
+  border-bottom: none;
+}
+
+.itemCheckbox {
+  width: var(--px-20);
+  height: var(--px-20);
+  cursor: pointer;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.itemText {
+  flex: 1;
+  font-size: 0.9375rem;
+  color: var(--text);
+  cursor: pointer;
+  word-break: break-word;
+}
+
+.itemTextChecked {
+  flex: 1;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: line-through;
+  cursor: pointer;
+  word-break: break-word;
+}
+
+.itemActions {
+  display: flex;
+  align-items: center;
+  gap: var(--px-2);
+  flex-shrink: 0;
+}
+
+.emptyState {
+  text-align: center;
+  padding: var(--space-12) var(--space-4);
+  color: var(--muted);
+}
+
+@media (pointer: coarse) {
+  .itemRow {
+    min-height: var(--touch-target-min);
+  }
+}
+.pageTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  margin: 0;
+}
+
+.filterEmpty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--muted);
+  padding-block: var(--space-3);
+  border-block: var(--px-1) solid var(--border);
+  overflow-wrap: anywhere;
+}

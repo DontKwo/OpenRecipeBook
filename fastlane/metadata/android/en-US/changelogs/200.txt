@@ -1,0 +1,3 @@
+- Persist desktop meal plans, shopping lists, folders and settings across launches.
+- Combine only identical ingredients in the shopping list instead of merging by unit alone.
+- Display the release version in Settings About and fold Latin accents in recipe file names.

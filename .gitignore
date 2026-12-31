@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+target/
+*.apk
+*.aab
+*.exe
+
+# Cache and temporary files
+.ai_context_index.sqlite*
+.triage/
+.ai_checkpoints/
+.pi/
+__pycache__/
+*.pyc
+.cache/
+.lint_cache.json
+.ruff_cache/
+lint_report*.txt
+scripts/lint_report*.txt
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Environment variables, local configs, and release secrets
+.env
+.env.local
+*.local
+android/app/release-keystore.jks
+
+# Test coverage and temporary browser profiles
+coverage/
+test-results/
+/screenshots/
+temp-*-profile/

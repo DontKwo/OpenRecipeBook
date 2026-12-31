@@ -1,0 +1,565 @@
+name: CI & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AITOOLS_REF: 6b7ec558fa8ff623aa1bc9442b9249c9d5afa237
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: python
+            build-mode: none
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OpenRecipeBook
+        uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Fetch ai-dev-tools at pinned commit
+        shell: bash
+        run: |
+          git init -q "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" fetch -q --depth 1 https://github.com/DontKwo/ai-dev-tools.git "$AITOOLS_REF"
+          git -C "${{ runner.temp }}/_aitools" checkout -q FETCH_HEAD
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Unit Tests and Web Build
+        run: |
+          npm test
+          npm run build
+
+      - name: Run Strict Linter and Link Check
+        shell: bash
+        run: |
+          if ! uv run --no-project python "${{ runner.temp }}/_aitools/scripts/ai_linter.py" . --level strict --full --no-cache; then
+            cat "${{ runner.temp }}/_aitools/scripts"/lint_report_*.txt || true
+            exit 1
+          fi
+          uv run --no-project python "${{ runner.temp }}/_aitools/scripts/link_checker.py" .
+
+  version:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      code: ${{ steps.resolve.outputs.code }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Resolve Version
+        id: resolve
+        run: node scripts/resolve_version.cjs
+
+  build-windows:
+    needs: [version]
+    runs-on: windows-latest
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Install, Test, and Build Windows Tauri Executable
+        shell: pwsh
+        env:
+          RUSTC_WRAPPER: sccache
+          SCCACHE_GHA_ENABLED: "true"
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci
+          npm test
+          npm run build
+          cargo test -p openrecipebook-desktop
+          cargo build --release -p openrecipebook-desktop
+          $exe = Get-Item target\release\OpenRecipeBook.exe
+          Write-Host "Windows binary bytes: $($exe.Length)"
+          if ($exe.Length -gt 12582912) { throw "Desktop binary exceeds 12 MB budget" }
+          .\target\release\OpenRecipeBook.exe --self-test
+          New-Item -ItemType Directory -Path build -Force | Out-Null
+          Copy-Item target\release\OpenRecipeBook.exe build\OpenRecipeBook-Windows.exe
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-package
+          path: build/OpenRecipeBook-Windows.exe
+
+  build-macos:
+    needs: [version]
+    runs-on: macos-latest
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Run macOS Unit Tests & Build Tauri Desktop Binary
+        env:
+          RUSTC_WRAPPER: sccache
+          SCCACHE_GHA_ENABLED: "true"
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cargo test -p openrecipebook-desktop
+          cargo build --release -p openrecipebook-desktop
+          BIN_BYTES=$(stat -f %z target/release/OpenRecipeBook)
+          echo "macOS binary bytes: $BIN_BYTES"
+          if [ "$BIN_BYTES" -gt 12582912 ]; then echo "Desktop binary exceeds 12 MB budget" >&2; exit 1; fi
+          ./target/release/OpenRecipeBook --self-test
+          mkdir -p build
+          cp target/release/OpenRecipeBook build/OpenRecipeBook-macOS
+          zip -j build/OpenRecipeBook-macOS.zip build/OpenRecipeBook-macOS
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-package
+          path: build/OpenRecipeBook-macOS.zip
+
+  build-linux:
+    needs: [version]
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Linux Tauri System Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev pkg-config xvfb
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Build Linux Tauri Desktop Binary
+        env:
+          RUSTC_WRAPPER: sccache
+          SCCACHE_GHA_ENABLED: "true"
+        run: |
+          npm ci
+          npm run build
+          cargo test -p openrecipebook-desktop
+          cargo build --release -p openrecipebook-desktop
+          BIN_BYTES=$(stat -c %s target/release/OpenRecipeBook)
+          echo "Linux binary bytes: $BIN_BYTES"
+          if [ "$BIN_BYTES" -gt 12582912 ]; then echo "Desktop binary exceeds 12 MB budget" >&2; exit 1; fi
+          WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 xvfb-run -a ./target/release/OpenRecipeBook --self-test
+          mkdir -p build
+          cp target/release/OpenRecipeBook build/OpenRecipeBook-Linux
+          cp scripts/install-tarball.sh build/install.sh
+          chmod +x build/install.sh build/OpenRecipeBook-Linux
+          tar -C build -czf build/OpenRecipeBook-Linux.tar.gz OpenRecipeBook-Linux install.sh
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-package
+          path: build/OpenRecipeBook-Linux.tar.gz
+
+  build-android:
+    needs: [version]
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Apply Release Version to Gradle
+        env:
+          APP_VERSION_CODE: ${{ needs.version.outputs.code }}
+        run: |
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${APP_VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"${APP_VERSION}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Build and Sync Web Assets
+        run: |
+          npm run build
+          mkdir -p android/app/src/main/assets
+          cp -r dist/* android/app/src/main/assets/
+
+      - name: Require Keystore on Push
+        if: env.HAS_KEYSTORE != 'true' && github.event_name == 'push'
+        run: |
+          echo "Missing ANDROID_KEYSTORE_BASE64 secret" >&2
+          exit 1
+
+      - name: Configure Keystore and Build Signed APK
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PATH: release-keystore.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Missing ANDROID_KEYSTORE_BASE64 secret" >&2
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+          cd android
+          gradle assembleRelease
+          rm -f app/release-keystore.jks
+          CERT_INFO=$(keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk)
+          echo "$CERT_INFO"
+          if echo "$CERT_INFO" | grep -q "CN=Android Debug"; then
+            echo "ERROR: Debug signature detected" >&2
+            exit 1
+          fi
+          if ! echo "$CERT_INFO" | grep -q "CN=OpenRecipeBook"; then
+            echo "ERROR: Missing CN=OpenRecipeBook certificate" >&2
+            exit 1
+          fi
+
+      - name: Prepare Android APK Artifact
+        if: env.HAS_KEYSTORE == 'true'
+        run: |
+          mkdir -p build
+          cp android/app/build/outputs/apk/release/app-release.apk build/OpenRecipeBook-Android.apk
+
+      - name: Upload Android Artifact
+        if: env.HAS_KEYSTORE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-package
+          path: build/OpenRecipeBook-Android.apk
+
+  e2e:
+    name: Playwright E2E Flows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-linux-chromium
+      - name: Install Playwright browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: uv run --no-project --with playwright python -m playwright install --with-deps chromium
+      - name: Install Playwright OS deps on cache hit
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: uv run --no-project --with playwright python -m playwright install-deps chromium
+      - name: Build Bundle and Run Plan-to-Shopping Flow
+        run: |
+          npm ci
+          npm run build
+          uv run --no-project --with playwright python tests/e2e_plan_to_shopping.py
+          uv run --no-project --with playwright python tests/e2e_recipe_experience.py
+
+  release:
+    needs: [lint-and-test, version, build-windows, build-macos, build-linux, build-android, e2e]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Download Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Collect Release Assets
+        run: |
+          mkdir -p dist-release
+          cp artifacts/windows-package/OpenRecipeBook-Windows.exe dist-release/
+          cp artifacts/macos-package/OpenRecipeBook-macOS.zip dist-release/
+          cp artifacts/linux-package/OpenRecipeBook-Linux.tar.gz dist-release/
+          cp artifacts/android-package/OpenRecipeBook-Android.apk dist-release/
+
+      - name: Checksums
+        run: |
+          cd dist-release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist-release/OpenRecipeBook-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist-release/*"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: OpenRecipeBook ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: false
+          make_latest: "true"
+          generate_release_notes: true
+          files: |
+            dist-release/OpenRecipeBook-Windows.exe
+            dist-release/OpenRecipeBook-macOS.zip
+            dist-release/OpenRecipeBook-Linux.tar.gz
+            dist-release/OpenRecipeBook-Android.apk
+            dist-release/SHA256SUMS.txt
+            dist-release/OpenRecipeBook-sbom.spdx.json
+
+  update-screenshots:
+    name: Refresh Out-of-Sync Screenshots
+    needs: lint-and-test
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]')) || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Fetch ai-dev-tools at pinned commit
+        shell: bash
+        run: |
+          git init -q "${{ runner.temp }}/_aitools"
+          git -C "${{ runner.temp }}/_aitools" fetch -q --depth 1 https://github.com/DontKwo/ai-dev-tools.git "$AITOOLS_REF"
+          git -C "${{ runner.temp }}/_aitools" checkout -q FETCH_HEAD
+
+      - name: Build Bundle, Capture and Sync Screenshots
+        run: |
+          npm ci
+          npm run build
+          uv run --no-project --with playwright --with pillow python -m playwright install --with-deps chromium
+          uv run --no-project --with playwright --with pillow python scripts/capture_screenshots.py --out-dir /tmp/orb-shots
+          uv run --no-project --with pillow python "${{ runner.temp }}/_aitools/scripts/capture_screenshots.py" --sync-dir /tmp/orb-shots assets/screenshots --threshold 2.0
+          if [ -n "$(git status --porcelain assets/screenshots)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add assets/screenshots
+            git commit -m "chore(screenshots): refresh app screenshots [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi
+
+  deploy-pages:
+    name: Deploy Web Demo to GitHub Pages
+    needs: [version]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]')) || github.event_name == 'workflow_dispatch'
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+      actions: read
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies and Build Static Demo
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - name: Wait for Pages Artifact Index
+        run: sleep 5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --no-banner
